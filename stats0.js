@@ -1,6 +1,8 @@
 'use strict';
 // Detailed ratings: the data and the formulas (loaded early so the game loop can use them from the first frame).
-const FT=k=>typeof feat=='function'&&feat(k),DS2=()=>FT('ds2');
+// feat lives in opts.js, which loads later. In the bundle every file shares one scope, so touching feat before opts.js has run
+// throws (the opening kickoff can call FT) instead of reading as undefined. Until then every switch counts as off.
+const FT=k=>{try{return typeof feat=='function'&&feat(k)}catch(e){return false}},DS2=()=>FT('ds2');
 // realistic (NFL-like) tuning: NF(old,new) picks the new number when the switch is on
 const NF=(a,b)=>FT('nfl')?b:a;
 const DGRP={ath:['Athletic',['spd','acc','agi','pow','sta','jmp']],pass:['Passing',['tpw','sac','dac','tor','rel','vis','pkt']],car:['Ball carrying',['elu','btk','bsc','cvi']],
