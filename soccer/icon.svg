@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#065f46"/></linearGradient>
+<radialGradient id="ball" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#e5e7eb"/><stop offset="1" stop-color="#9ca3af"/></radialGradient>
+<clipPath id="r"><rect width="512" height="512" rx="112"/></clipPath><clipPath id="c"><circle cx="256" cy="256" r="180"/></clipPath></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<g fill="#ffffff" opacity=".12" clip-path="url(#r)"><rect x="0" y="0" width="512" height="64"/><rect x="0" y="128" width="512" height="64"/><rect x="0" y="256" width="512" height="64"/><rect x="0" y="384" width="512" height="64"/></g>
+<rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="#e2e8f0" stroke-width="12"/>
+<circle cx="262" cy="270" r="182" fill="#000" opacity=".3"/>
+<circle cx="256" cy="256" r="182" fill="url(#ball)" stroke="#111827" stroke-width="10"/>
+<g clip-path="url(#c)" fill="#111827" stroke="#111827" stroke-width="10" stroke-linejoin="round">
+<polygon points="256,186 322,234 297,312 215,312 190,234"/>
+<polygon points="256,70 300,96 290,136 222,136 212,96"/>
+<polygon points="422,206 440,262 412,292 376,262 384,214"/>
+<polygon points="90,206 128,214 136,262 100,292 72,262"/>
+<polygon points="152,392 198,380 220,424 186,456 140,436"/>
+<polygon points="360,392 372,436 326,456 292,424 314,380"/>
+<g fill="none"><line x1="256" y1="136" x2="256" y2="186"/><line x1="322" y1="234" x2="384" y2="214"/><line x1="190" y1="234" x2="128" y2="214"/><line x1="215" y1="312" x2="198" y2="380"/><line x1="297" y1="312" x2="314" y2="380"/></g></g>
+<ellipse cx="200" cy="150" rx="60" ry="26" fill="#fff" opacity=".5" transform="rotate(-30 200 150)"/>
+</svg>

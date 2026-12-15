@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><clipPath id="r"><rect width="512" height="512" rx="112"/></clipPath><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22a04b"/><stop offset="1" stop-color="#0f5a2a"/></linearGradient>
+<linearGradient id="ball" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8743e"/><stop offset=".55" stop-color="#8a4e22"/><stop offset="1" stop-color="#5c3213"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<g stroke="#ffffff" stroke-opacity=".18" stroke-width="10" clip-path="url(#r)"><line x1="96" y1="0" x2="96" y2="512"/><line x1="176" y1="0" x2="176" y2="512"/><line x1="256" y1="0" x2="256" y2="512"/><line x1="336" y1="0" x2="336" y2="512"/><line x1="416" y1="0" x2="416" y2="512"/></g>
+<rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="#fde047" stroke-width="12"/>
+<g transform="rotate(-35 256 256)">
+<ellipse cx="256" cy="262" rx="200" ry="124" fill="#000" opacity=".25"/>
+<ellipse cx="256" cy="252" rx="196" ry="120" fill="url(#ball)" stroke="#3b1d08" stroke-width="10"/>
+<path d="M96 196 q20 56 0 112" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<path d="M416 196 q-20 56 0 112" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<line x1="176" y1="252" x2="336" y2="252" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<g stroke="#fff" stroke-width="14" stroke-linecap="round"><line x1="196" y1="224" x2="196" y2="280"/><line x1="236" y1="224" x2="236" y2="280"/><line x1="276" y1="224" x2="276" y2="280"/><line x1="316" y1="224" x2="316" y2="280"/></g>
+<ellipse cx="226" cy="186" rx="96" ry="26" fill="#fff" opacity=".16"/>
+</g></svg>

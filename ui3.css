@@ -1,0 +1,145 @@
+/* Gridiron Lab menu look ("New menu look" on the Game features page). Everything here is scoped to body.ui3, so
+   switching it off brings back the old menus exactly. Type: Barlow Condensed for headings, numbers and buttons,
+   Barlow for reading text. Colors: stadium-night navy panels, chalk-white text, stadium-light gold, and your team
+   color (from Team-colored menus) for the lit tab, banner and card edges. */
+body.ui3{--n0:#0d1828;--n1:#142236;--n2:#1b2d46;--n3:#24395a;--chalk:#f3f1e7;--mut:#93a4ba;--line:#ffffff17;--gold:#ffd14a;--go:#e5483a;--goD:#b8322a;--ok:#5ee08f;--bad:#ff8a78;
+ --tc:var(--t1,#2563eb);--tc2:var(--t2,#1e3a8a);--tc3:var(--t3,#ffd14a);--disp:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;--body:"Barlow","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+html body.ui3{font-family:var(--body);background:var(--n0);color:var(--chalk)}
+html body.ui3 button{font-family:var(--disp);font-weight:700;font-size:15px;letter-spacing:.2px;border-radius:5px;background:var(--n3);color:var(--chalk);border:1px solid #ffffff1f;padding:8px 14px;transition:background .12s,border-color .12s,transform .06s}
+html body.ui3 button:hover{background:#2e4870;border-color:#ffffff40}
+html body.ui3 button:active{transform:translateY(1px)}
+html body.ui3 button.on{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+html body.ui3 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+html body.ui3 button.dim{opacity:.45}
+/* primary actions: the broadcast "slash" shape */
+html body.ui3 button.go,html body.ui3 .grid button.big,html body.ui3 #modal .main button.go,html body.ui3 .cardx button.go{background:var(--go);border-color:#ff8f84;color:#fff;font-size:17px;padding:10px 22px;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);border-radius:0}
+html body.ui3 button.go:hover,html body.ui3 .grid button.big:hover{background:#f25a4c}
+/* ---------- page frame ---------- */
+html body.ui3 #modal{background:#050a12e6}
+html body.ui3 #modal>div{background:var(--n1)}
+html body.ui3 #modal>div.shellwrap{background:var(--n1)}
+html body.ui3 .shell{grid-template-columns:228px 1fr}
+html body.ui3 .side{background:linear-gradient(180deg,var(--t2a,#1e3a8a44),transparent 260px),var(--n0);border-right:1px solid var(--line);padding:12px 10px;gap:2px}
+html body.ui3 .side .brand{padding:6px 6px 14px;margin-bottom:8px;border-bottom:1px solid var(--line);gap:12px}
+html body.ui3 .side .brand b{font:800 19px/1.05 var(--disp);font-style:italic;letter-spacing:.2px}
+html body.ui3 .side .brand span{font-size:12.5px;color:var(--mut);opacity:1}
+html body.ui3 .side .logo{width:44px;height:44px;border-radius:50%;background:linear-gradient(150deg,var(--tc),var(--tc2));border:2px solid var(--tc3);font:800 italic 17px var(--disp);box-shadow:0 3px 10px #0008}
+html body.ui3 .side .ni{font:600 16px var(--disp);letter-spacing:.3px;color:#c9d4e3;background:transparent;border:0;border-radius:4px;padding:8px 12px;position:relative;clip-path:none}
+html body.ui3 .side .ni:hover{background:#ffffff0d;color:#fff}
+html body.ui3 .side .ni.on{background:linear-gradient(90deg,var(--tc),transparent 140%);color:#fff;box-shadow:none;font-weight:700}
+html body.ui3 .side .ni.on::before{content:"";position:absolute;left:0;top:5px;bottom:5px;width:4px;background:var(--tc3);border-radius:2px}
+html body.ui3 .side .ni.hot{background:var(--go);color:#fff;font:800 italic 18px var(--disp);margin:6px 0;padding:10px 16px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);border-radius:0}
+html body.ui3 .side .ni.hot:hover{background:#f25a4c}html body.ui3 .side .ni.hot.on{background:var(--goD)}html body.ui3 .side .ni.hot.on::before{display:none}
+/* yard lines behind the page, very faint */
+html body.ui3 .main{padding:22px 28px 40px;background:repeating-linear-gradient(90deg,transparent 0 119px,#ffffff06 119px 121px),linear-gradient(180deg,var(--t1b,#2563eb1a),transparent 360px),var(--n1)}
+html body.ui3 .main h1,html body.ui3 .pg h1,html body.ui3 #modal h1{font:800 italic 34px/1.05 var(--disp);letter-spacing:.3px;margin:0 0 6px;color:#fff}
+html body.ui3 .main h2,html body.ui3 .pg h2{font:700 italic 24px var(--disp)}
+html body.ui3 .pg h3,html body.ui3 .main h3{font:700 italic 21px var(--disp);color:#fff;margin:22px 0 8px;padding-left:12px;border-left:4px solid var(--tc3);letter-spacing:.2px}
+html body.ui3 .pg p{line-height:1.45}
+html body.ui3 .dim{color:var(--mut);opacity:1}
+html body.ui3 .small{font-size:13px}
+html body.ui3 .warn{color:var(--bad)}html body.ui3 .good{color:var(--ok)}
+html body.ui3 .pg a,html body.ui3 .main a{color:#9cc8ff;text-decoration:none;font-weight:600}html body.ui3 .pg a:hover,html body.ui3 .main a:hover{text-decoration:underline}
+html body.ui3 .hdr{margin-bottom:16px}html body.ui3 .hdr p{color:var(--mut)}
+/* ---------- team banner ---------- */
+html body.ui3 .tbanner{position:relative;overflow:hidden;border-radius:10px;padding:18px 22px;gap:18px;background:linear-gradient(105deg,var(--tc2) 0%,var(--tc) 62%,var(--tc) 100%);box-shadow:0 8px 26px #0007;margin-bottom:18px}
+html body.ui3 .tbanner::after{content:"";position:absolute;right:-40px;top:0;bottom:0;width:46%;background:repeating-linear-gradient(115deg,#ffffff12 0 14px,transparent 14px 34px);pointer-events:none}
+html body.ui3 .tbanner>*{position:relative;z-index:1}
+html body.ui3 .tbanner .tl{width:70px;height:70px;font:800 italic 26px var(--disp);background:#0000003a;border:3px solid var(--tc3);box-shadow:0 4px 14px #0006}
+html body.ui3 .tbanner h1{font:800 italic 40px/1 var(--disp);text-shadow:0 2px 0 #0004}
+html body.ui3 .tbanner .sub{color:#ffffffe0;font-size:14px;margin-top:4px}
+html body.ui3 .tbanner .chip{background:#0b1626a8;border:1px solid #ffffff22;border-radius:6px;padding:7px 12px;min-width:70px}
+html body.ui3 .tbanner .chip b{font:800 24px/1.05 var(--disp);font-variant-numeric:tabular-nums}
+html body.ui3 .tbanner .chip span{font-size:12px;opacity:.85}
+/* ---------- cards ---------- */
+html body.ui3 .dash{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+html body.ui3 .cardx{background:linear-gradient(180deg,#ffffff07,transparent 60px),var(--n2);border:1px solid var(--line);border-top:0;border-radius:8px;padding:14px 16px 16px;box-shadow:0 6px 18px #0005;position:relative}
+html body.ui3 .cardx::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:8px 8px 0 0;background:var(--tc)}
+html body.ui3 .cardx.hot{box-shadow:0 0 0 1px var(--gold),0 8px 22px #0006}html body.ui3 .cardx.hot::before{background:var(--gold)}
+html body.ui3 .cardx h4{font:700 italic 19px var(--disp);text-transform:none;letter-spacing:.2px;color:#fff;margin:2px 0 10px}
+html body.ui3 .cardx .big{font:800 30px/1.05 var(--disp);letter-spacing:.2px;margin:2px 0 4px}
+html body.ui3 .cardx p{font-size:14px}
+html body.ui3 .cardx .btns{margin-top:12px;gap:8px}
+html body.ui3 .vs .big{font-style:italic}
+html body.ui3 .stats3{gap:8px;grid-template-columns:repeat(3,1fr)}
+html body.ui3 .stats3 div{background:#0d182866;border:1px solid var(--line);border-radius:6px;padding:9px 6px 8px}
+html body.ui3 .stats3 b{font:800 24px/1.05 var(--disp);color:var(--gold);font-variant-numeric:tabular-nums}
+html body.ui3 .stats3 span{font-size:12px;color:var(--mut);opacity:1}
+html body.ui3 .news{font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+html body.ui3 .bar{height:10px;border-radius:5px;background:#0d1828}
+html body.ui3 .bar i{background:linear-gradient(90deg,var(--ok),var(--gold))}
+html body.ui3 b.w,html body.ui3 .cardx .big.w{color:var(--ok)}html body.ui3 b.l,html body.ui3 .cardx .big.l{color:var(--bad)}
+/* ---------- tables ---------- */
+html body.ui3 .pg table,html body.ui3 table.mini{font-size:14px;border-collapse:separate;border-spacing:0}
+html body.ui3 .pg th{font:700 13px var(--disp);letter-spacing:.6px;color:var(--mut);background:#0d182899;position:sticky;top:0;z-index:1;border-bottom:1px solid #ffffff2a;padding:8px 9px}
+html body.ui3 .pg td{padding:7px 9px;border-bottom:1px solid var(--line)}
+html body.ui3 .pg tbody tr:hover td,html body.ui3 .pg tr:hover td{background:#ffffff07}
+html body.ui3 .pg tr.me td,html body.ui3 table.mini tr.me td{color:var(--gold);background:#ffd14a12}
+html body.ui3 table.mini td{border-bottom:1px solid var(--line);padding:6px 6px}
+html body.ui3 td.num{font-variant-numeric:tabular-nums}
+html body.ui3 .pg td button{padding:4px 10px;font-size:13px}
+html body.ui3 .pg select,html body.ui3 .pg input{background:#0d1828;color:var(--chalk);border:1px solid #ffffff2e;border-radius:5px;padding:8px 10px;font:500 15px var(--body)}
+html body.ui3 .ovb{font-family:var(--disp);font-size:14px;border-radius:4px;padding:1px 6px}
+html body.ui3 .pcrd{background:#0d182880;border:1px solid var(--line);border-radius:6px}
+html body.ui3 .rbar .tr{background:#0d1828;height:10px}
+/* ---------- in-game menu (lobby during a game) ---------- */
+html body.ui3 .grid{gap:12px}
+html body.ui3 .grid button{font:700 italic 21px var(--disp);padding:24px 12px;background:var(--n2);border:1px solid #ffffff22;border-radius:6px}
+html body.ui3 .grid button:hover{background:var(--n3);border-color:var(--gold)}
+/* ---------- Game features switches ---------- */
+html body.ui3 .feats{gap:6px}
+html body.ui3 .feat{background:#0d182866;border:1px solid var(--line);border-radius:6px;padding:10px 12px;gap:14px}
+html body.ui3 .feat b{font:700 17px var(--disp);letter-spacing:.2px}
+html body.ui3 .feat .small{color:var(--mut);opacity:1;font-size:13.5px;line-height:1.4}
+html body.ui3 .tg,html body.ui3 #modal .tg{position:relative;min-width:54px;width:54px;height:28px;padding:0;border-radius:14px;background:#3a4a61;border:0;color:transparent;font-size:0;overflow:hidden;clip-path:none}
+html body.ui3 .tg::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#e6ebf2;box-shadow:0 1px 3px #0008;transition:left .15s}
+html body.ui3 .tg.on,html body.ui3 #modal .tg.on{background:var(--ok)}html body.ui3 .tg.on::after{left:29px}
+/* ---------- Neighborhood panels ---------- */
+html body.ui3 #hood{font-family:var(--body)}
+html body.ui3 #hood .hdp{background:var(--n2);border:1px solid #ffffff22;border-radius:10px}
+html body.ui3 #hood .hdph h2{font:800 italic 28px var(--disp)}
+html body.ui3 #hood .hdpb h3{font:700 italic 18px var(--disp);text-transform:none;letter-spacing:.2px;color:#fff}
+html body.ui3 #hood .hdi{background:#0d182866;border:1px solid var(--line);border-radius:6px}
+html body.ui3 #hood button{font-family:var(--disp);font-size:15px;border-radius:5px;background:var(--n3);color:var(--chalk)}
+html body.ui3 #hood button.go{background:var(--go);color:#fff}
+/* ---------- on the field: buttons, playbook, hint ---------- */
+html body.ui3 #top button,html body.ui3 #plays button,html body.ui3 #dctl button,html body.ui3 #rpb{background:#0d1828e0;color:var(--chalk);border:1px solid #ffffff2e;box-shadow:0 3px 10px #0007;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+html body.ui3 #top button,html body.ui3 #plays button,html body.ui3 #dctl button,html body.ui3 #mv button{font:600 15px var(--disp);letter-spacing:.3px}
+html body.ui3 #top button:hover,html body.ui3 #plays button:hover,html body.ui3 #dctl button:hover{background:var(--n3);border-color:var(--gold)}
+html body.ui3 #plays button.on{border-color:var(--gold);color:var(--gold)}
+html body.ui3 #snap{background:var(--go)!important;color:#fff!important;border:1px solid #ff8f84!important;font:800 italic 20px var(--disp)!important;padding:9px 34px!important;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);border-radius:0!important;box-shadow:none}
+html body.ui3 #snap:hover{background:#f25a4c!important}
+html body.ui3 #hint{background:#0d1828d9;border:1px solid #ffffff1f;font:500 14px var(--body);border-radius:6px}
+html body.ui3 #pb{background:#0d1828f2;border:1px solid #ffffff2e;border-radius:10px;box-shadow:0 14px 40px #000a}
+html body.ui3 #pb h3{font:800 italic 22px var(--disp);color:#fff}
+html body.ui3 .card{background:var(--n2);border:1px solid #ffffff1f;border-radius:6px;font:600 14px var(--disp);letter-spacing:.2px;padding:6px 6px 7px}
+html body.ui3 .card:hover{border-color:#ffffff55}
+html body.ui3 .card.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+html body.ui3 .card svg{border-radius:4px}
+html body.ui3 #msg{font-family:var(--body);font-weight:600}
+html body.ui3 #tip{background:var(--n1);border:1px solid var(--gold);border-radius:8px;font-family:var(--body)}
+/* scoreboard: same layout, broadcast type */
+html body.ui3 #sb{border-radius:6px;border-color:#ffffff2a;box-shadow:0 6px 18px #000a}
+html body.ui3 #sb .nm{font:700 15px var(--disp);letter-spacing:1px}
+html body.ui3 #sb .sc{font:800 30px/1 var(--disp);font-variant-numeric:tabular-nums}
+html body.ui3 #sb .mid{background:var(--n0)}
+html body.ui3 #sb .q{font:700 17px var(--disp);letter-spacing:.5px}
+html body.ui3 #sb .dd{font:700 13px var(--disp);letter-spacing:.6px}
+html body.ui3 #res .t{font-family:var(--disp);font-style:italic;font-weight:800;letter-spacing:1px}
+html body.ui3 #lt{font-family:var(--body)}html body.ui3 #lt b{font:800 italic 21px var(--disp)}
+/* player photos are drawn smooth now, so don't pixelate them */
+html body.ui3 img.mphoto,html body.ui3 #uph,html body.ui3 #upa{image-rendering:auto!important;border-radius:8px!important}
+/* phones held sideways */
+@media (max-width:820px),(pointer:coarse) and (max-height:520px){
+ html body.ui3 .shell{grid-template-columns:158px 1fr}
+ html body.ui3 .side{padding:8px 6px}html body.ui3 .side .ni{font-size:14.5px;padding:7px 9px}html body.ui3 .side .ni.hot{font-size:15.5px;padding:8px 12px}
+ html body.ui3 .side .logo{width:34px;height:34px;font-size:14px}html body.ui3 .side .brand b{font-size:16px}
+ html body.ui3 .main{padding:12px 14px 30px}
+ html body.ui3 .main h1,html body.ui3 .pg h1,html body.ui3 #modal h1{font-size:26px}
+ html body.ui3 .tbanner{padding:12px 14px;gap:12px}html body.ui3 .tbanner h1{font-size:28px}html body.ui3 .tbanner .tl{width:52px;height:52px;font-size:20px}html body.ui3 .tbanner .chip b{font-size:19px}
+ html body.ui3 .dash{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+ html body.ui3 .cardx{padding:11px 12px 12px}html body.ui3 .cardx .big{font-size:24px}html body.ui3 .stats3 b{font-size:20px}
+ html body.ui3 .grid button{font-size:18px;padding:16px 8px}
+ html body.ui3 #snap{font-size:17px!important;padding:8px 26px!important}
+}
+@media (prefers-reduced-motion:reduce){html body.ui3 button,html body.ui3 .tg::after{transition:none}}

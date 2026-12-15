@@ -1,0 +1,32 @@
+# lab-full
+
+The full version of Gridiron Lab (football), Hardwood Lab (basketball, `hoops/`) and Pitch Lab (soccer, `soccer/`).
+Plain HTML, CSS and JavaScript. Open `index.html` to play.
+
+## Editing and building (important)
+
+The pages you play (`index.html`, `hoops/index.html`, `hoops/street.html`, `soccer/index.html`, `soccer/street.html`,
+`town/index.html`) load **one bundle each** (`index.bundle.js`, `hoops/index.bundle.js`, ...), which is every script joined
+and minified. Do not edit the bundles or those six pages by hand: they are generated.
+
+- The real source is the `.js` files plus the matching `*.src.html` page (e.g. `hoops/index.src.html`). The `.src.html`
+  pages list every script in order, and they still work if you open them directly, which is handy for debugging.
+- To add a script, add its `<script>` tag to the `*.src.html` page (and to `street.src.html` too where it applies).
+- After any change run `cd build && npm install` (once), then `python3 build/build.py` from the repo root. It rebuilds the
+  bundles and pages, refreshes the offline cache list in `sw.js` and bumps the cache version. Commit the results.
+- Every script must start with `'use strict';` (the build stops with a message if one does not).
+- `build/` is not part of the game download.
+
+Access codes are checked against the owner's Google Sheet (`sheetlock.js`, settings at the top).
+`owner-tools/` holds the script that goes in that Sheet. It is not part of the game download.
+
+The career Neighborhood (football's `hood.js` and the files after it) also runs in Hardwood Lab and Pitch Lab: `townlink.js`
+opens `town/index.html` in a frame over the game and passes your career back and forth (`town/t-shim.js` stands in for the
+football parts the Neighborhood uses, `town/t-port.js` does the basketball and soccer gear).
+
+Street basketball and street soccer in the Neighborhood run on the real game engines: `realstreet.js` opens
+`hoops/street.html` (a 2 on 2 on the Hardwood Lab court) or `soccer/street.html` (a 5 a side on the Pitch Lab pitch) in a
+frame over the map, sends your ratings and the crew, and takes the score back. Those two pages are copies of `hoops/index.html`
+and `soccer/index.html` without the menus and the town link, plus `h-street.js` / `s-street.js` (nothing on them is ever
+saved). If the scripts in either `index.src.html` change, change them in its `street.src.html` too. If a street page cannot load,
+the old top-down game (`smini.js`) opens instead.
