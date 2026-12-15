@@ -2,8 +2,8 @@
 // Online play: rooms with short codes, connected through PeerJS (WebRTC, browser to browser).
 //
 // One browser HOSTS: it runs the real game. Friends JOIN with the room code: they send only their inputs and draw
-// what the host sends back. Nothing in this file knows about football; the dot test (online/dot.html) uses it now
-// and the game will use it later.
+// what the host sends back. Nothing in this file knows about football; the dot test (online/dot.html) and the game
+// (online/football.html + watch.js) both use it.
 //
 //   netHost(cb, name)        make a room. NET.code is the code to give your friends.
 //   netJoin(code, cb, name)  join a room.
@@ -18,9 +18,9 @@
 //
 // The free public PeerJS server only introduces the two browsers to each other; after that the game data goes
 // directly between them. Add ?broker=host:port to the page address to use your own PeerJS server instead.
-const NET_PROTO=1,NET_PREFIX='gridiron-online-',NET_MAX=4,NET_TIMEOUT=6000;
+const NET_PROTO=2,NET_PREFIX='gridiron-online-',NET_MAX=4,NET_TIMEOUT=6000,NET_CHUNK=15000;
 const NET_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I/L, so codes are easy to read out loud
-const NET={peer:null,role:null,code:null,myId:null,conns:new Map(),host:null,n:0,rtt:null,lag:0,cb:{},timer:null};
+const NET={peer:null,role:null,code:null,myId:null,conns:new Map(),host:null,n:0,rtt:null,lag:0,cb:{},timer:null,sent:0,pk:0};
 
 function netCode(){let s='';for(let i=0;i<4;i++)s+=NET_CHARS[Math.floor(Math.random()*NET_CHARS.length)];return s}
 function netOpts(){
@@ -33,8 +33,24 @@ function netErr(e){
  if(t=='network'||t=='server-error'||t=='socket-error'||t=='socket-closed')return"Can't reach the matchmaking server. Check your internet and try again.";
  if(t=='browser-incompatible')return"This browser can't do online play. Try Chrome, Edge, Firefox or Safari.";
  return'Connection problem: '+((e&&e.message)||t||'unknown')}
-// every send goes through here, so "pretend lag" can hold messages back
-function netRaw(c,m){if(!c||!c.open)return;if(NET.lag>0)setTimeout(()=>{if(c.open)c.send(m)},NET.lag);else c.send(m)}
+// every send goes through here, so "pretend lag" can hold messages back. PeerJS quietly drops any message longer than
+// about 16 KB, so a big one (a whole team, say) is cut into pieces that each stay under NET_CHUNK once written out.
+function netRaw(c,m){if(!c||!c.open)return;
+ const s=JSON.stringify(m),out=[];NET.sent+=s.length;
+ if(s.length<=NET_CHUNK)out.push(m);
+ else{const k=++NET.pk,parts=[];
+  for(let i=0,n=NET_CHUNK*.75|0;i<s.length;){const p=s.slice(i,i+n);
+   if(n>500&&JSON.stringify(p).length>NET_CHUNK-100){n=n/2|0;continue}  // lots of quotes: written out, the piece grew too big
+   parts.push(p);i+=p.length}
+  parts.forEach((p,i)=>out.push({t:'_pt',k,i,n:parts.length,s:p}))}
+ const go=()=>{for(const x of out)if(c.open)c.send(x)};
+ if(NET.lag>0)setTimeout(go,NET.lag);else go()}
+// put a cut-up message back together. Returns the whole message, or null while pieces are still on the way.
+function netPart(c,m){if(m.t!='_pt')return m;
+ const P=c.parts=c.parts||{},e=P[m.k]=P[m.k]||{n:m.n,got:0,s:[]};
+ if(e.s[m.i]==null){e.s[m.i]=String(m.s);e.got++}
+ if(e.got<e.n)return null;delete P[m.k];
+ try{return JSON.parse(e.s.join(''))}catch(x){return null}}
 // ping/pong: measures the round trip (rtt) to each connection. Returns true if the message was one of these.
 function netSys(c,m){
  if(m.t=='ping'){netRaw(c,{t:'pong',a:m.a});return true}
@@ -62,7 +78,7 @@ function netHost(cb,name,tries){
 function netGreet(c){
  let id=null;const t=setTimeout(()=>{if(!id)c.close()},8000);
  c.on('data',m=>{
-  if(!m||typeof m!='object')return;c.seen=performance.now();
+  if(!m||typeof m!='object')return;c.seen=performance.now();m=netPart(c,m);if(!m)return;
   if(!id){
    if(m.t!='hello')return;clearTimeout(t);
    if(m.proto!==NET_PROTO){netRaw(c,{t:'reject',why:'You and the host have different versions of the game. Both of you refresh the page, then try again.'});return setTimeout(()=>c.close(),500)}
@@ -85,7 +101,7 @@ function netJoin(code,cb,name){
   const c=peer.connect(NET_PREFIX+code,{serialization:'json',reliable:true});NET.host=c;
   c.on('open',()=>{c.seen=performance.now();netRaw(c,{t:'hello',proto:NET_PROTO,name})});
   c.on('data',m=>{
-   if(!m||typeof m!='object')return;c.seen=performance.now();
+   if(!m||typeof m!='object')return;c.seen=performance.now();m=netPart(c,m);if(!m)return;
    if(m.t=='welcome'){clearTimeout(t);NET.myId=m.id;NET.code=code;netTimers();netStatus('Joined room '+code+'.','ok');if(NET.cb.onJoined)NET.cb.onJoined(m.id);return}
    if(m.t=='reject'){clearTimeout(t);const cb=NET.cb;netLeave();if(cb.onStatus)cb.onStatus(m.why,'bad');return}
    if(netSys(c,m))return;

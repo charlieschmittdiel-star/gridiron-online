@@ -1,0 +1,1 @@
+{"private":true,"description":"Online test for Gridiron Lab: a local PeerJS server. Run: npm install, then node watch-test.js from the repo root (see the top of watch-test.js)","dependencies":{"peer":"^1.0.2"}}

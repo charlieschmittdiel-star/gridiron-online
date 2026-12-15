@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Gridiron Lab Online</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui3.css">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14211a"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><style>
+/* the online panel (online/watch.js). Under the access-code screens (z-index 100 and 200) on purpose. */
+#golp{position:fixed;left:8px;top:8px;z-index:50;max-width:min(560px,calc(100vw - 16px));font:13px/1.35 system-ui,sans-serif;color:#e8f0ea}
+#golp>button,#golp .golrow,#golp .gols,#golp .golsub{background:#14211aee;border:1px solid #3d5a47;border-radius:10px;padding:6px 10px}
+#golp .golrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#golp .golsub{margin-top:4px;color:#9fb5a6;font-size:12px}
+#golp .gols{margin-top:4px}#golp .gols.ok{color:#8ee6a6}#golp .gols.bad{color:#ff9b8f}
+#golp button,#golp input{font:inherit;border-radius:8px;border:1px solid #3d5a47;background:#22382b;color:#e8f0ea;padding:5px 10px;cursor:pointer}
+#golp>button{font-weight:700;padding:6px 14px}
+#golp .golpill{font-weight:600;padding:5px 12px;color:#f5c542}
+#golp .golbig{background:#2f7d4a;border-color:#3fa363;font-weight:700}
+#golp input{width:8.5em;cursor:text}#golp .golci{width:5em;text-transform:uppercase;letter-spacing:.15em}
+#golp .golcode{font:700 17px/1 ui-monospace,monospace;letter-spacing:.2em;color:#f5c542}
+#golp .golkb{color:#9fb5a6;font-size:12px}
+#golov{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:6;background:#000b;color:#fff;padding:10px 18px;border-radius:10px;font:700 18px "Trebuchet MS",sans-serif;pointer-events:none}
+/* watching: the field and the scoreboard only. Your own game's menus and buttons stay hidden (they would do nothing). */
+body.golw #modal,body.golw #pre,body.golw #bar,body.golw #stick,body.golw #mv,body.golw #act,body.golw #top,body.golw #pb,body.golw #help{display:none!important}
+body.golw #c{pointer-events:none}
+</style></head>
+<body>
+<!-- Gridiron Lab online (milestone 1: watch a friend's game). The <base> above makes every address on this page
+     start from the game's folder, so this is the normal game page (index.html, copied: keep its markup the same
+     when index.src.html changes) plus the online scripts at the end. See online/README.md. -->
+
+<div id="wrap">
+<canvas id="c" width="960" height="540"></canvas>
+<div id="hud"></div><div id="msg"></div>
+<div id="top"><button id="pbb">Playbook</button><button id="hlp">Controls</button><button id="rb">Lobby</button></div>
+<div id="pb"></div>
+<div id="pre"><div id="hint"></div><div id="plays"></div><button id="snap">Snap</button></div>
+<div id="bar"></div>
+<div id="stick"><i></i></div><div id="mv"></div><button id="act">Juke / Pump</button>
+<p id="help"></p>
+</div>
+<div id="rot">Turn your phone sideways to play.<br><small>(tap to dismiss)</small></div>
+<div id="modal" hidden></div>
+<script src="index.bundle.js"></script>
+<script src="online/vendor/peerjs.min.js"></script><script src="online/net.js"></script><script src="online/watch.js"></script>
+</body></html>
