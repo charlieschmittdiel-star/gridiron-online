@@ -1,0 +1,105 @@
+'use strict';
+// Online play: rooms with short codes, connected through PeerJS (WebRTC, browser to browser).
+//
+// One browser HOSTS: it runs the real game. Friends JOIN with the room code: they send only their inputs and draw
+// what the host sends back. Nothing in this file knows about football; the dot test (online/dot.html) uses it now
+// and the game will use it later.
+//
+//   netHost(cb, name)        make a room. NET.code is the code to give your friends.
+//   netJoin(code, cb, name)  join a room.
+//   netSend(msg, toId)       host: to one guest (toId) or to everyone (no toId). Guest: to the host.
+//   netLeave()               close everything.
+//
+//   cb (all optional): onStatus(text, kind) onJoin(id, name) onJoined(myId) onLeave(id) onMsg(msg, fromId)
+//   The host's id is always 'h'; guests are 'g1', 'g2', ...
+//
+// Both sides must run the same NET_PROTO. Bump it whenever the messages change, so a friend with an old cached copy
+// is told to refresh instead of getting a game that behaves strangely.
+//
+// The free public PeerJS server only introduces the two browsers to each other; after that the game data goes
+// directly between them. Add ?broker=host:port to the page address to use your own PeerJS server instead.
+const NET_PROTO=1,NET_PREFIX='gridiron-online-',NET_MAX=4,NET_TIMEOUT=6000;
+const NET_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I/L, so codes are easy to read out loud
+const NET={peer:null,role:null,code:null,myId:null,conns:new Map(),host:null,n:0,rtt:null,lag:0,cb:{},timer:null};
+
+function netCode(){let s='';for(let i=0;i<4;i++)s+=NET_CHARS[Math.floor(Math.random()*NET_CHARS.length)];return s}
+function netOpts(){
+ const b=new URLSearchParams(location.search).get('broker');if(!b)return{debug:0};
+ const[host,port]=b.split(':'),p=+port||443;return{host,port:p,path:'/',secure:p==443,debug:0}}
+function netStatus(text,kind){if(NET.cb.onStatus)NET.cb.onStatus(text,kind||'')}
+function netErr(e){
+ const t=e&&e.type;
+ if(t=='peer-unavailable')return"No room with that code. Check it, or the host's page may have closed.";
+ if(t=='network'||t=='server-error'||t=='socket-error'||t=='socket-closed')return"Can't reach the matchmaking server. Check your internet and try again.";
+ if(t=='browser-incompatible')return"This browser can't do online play. Try Chrome, Edge, Firefox or Safari.";
+ return'Connection problem: '+((e&&e.message)||t||'unknown')}
+// every send goes through here, so "pretend lag" can hold messages back
+function netRaw(c,m){if(!c||!c.open)return;if(NET.lag>0)setTimeout(()=>{if(c.open)c.send(m)},NET.lag);else c.send(m)}
+// ping/pong: measures the round trip (rtt) to each connection. Returns true if the message was one of these.
+function netSys(c,m){
+ if(m.t=='ping'){netRaw(c,{t:'pong',a:m.a});return true}
+ if(m.t=='pong'){const r=performance.now()-m.a;c.rtt=c.rtt==null?r:c.rtt*.7+r*.3;if(c===NET.host)NET.rtt=c.rtt;return true}
+ return false}
+function netTick(){
+ const now=performance.now(),all=NET.role=='host'?[...NET.conns.values()]:NET.host?[NET.host]:[];
+ all.forEach(c=>{
+  if(c.seen&&now-c.seen>NET_TIMEOUT){c.close();return}  // nothing heard for 6 seconds: treat as gone
+  netRaw(c,{t:'ping',a:now})})}
+function netTimers(){clearInterval(NET.timer);NET.timer=setInterval(netTick,1000)}
+
+function netHost(cb,name,tries){
+ netLeave();NET.cb=cb||{};NET.role='host';NET.myId='h';tries=tries||0;
+ const code=netCode(),peer=new Peer(NET_PREFIX+code,netOpts());NET.peer=peer;
+ netStatus('Making a room...');
+ peer.on('open',()=>{NET.code=code;netTimers();netStatus('Room '+code+' is open. Give your friend the code.','ok');if(NET.cb.onJoined)NET.cb.onJoined('h')});
+ peer.on('error',e=>{
+  if(e.type=='unavailable-id'&&tries<5){peer.destroy();return netHost(cb,name,tries+1)}  // someone has that code: pick another
+  if(e.type=='peer-unavailable')return;
+  netStatus(netErr(e),'bad')});
+ // losing the matchmaking server does not break games already running, but nobody new can join until it is back
+ peer.on('disconnected',()=>{if(NET.peer===peer&&!peer.destroyed)setTimeout(()=>{if(!peer.destroyed)peer.reconnect()},2000)});
+ peer.on('connection',netGreet)}
+function netGreet(c){
+ let id=null;const t=setTimeout(()=>{if(!id)c.close()},8000);
+ c.on('data',m=>{
+  if(!m||typeof m!='object')return;c.seen=performance.now();
+  if(!id){
+   if(m.t!='hello')return;clearTimeout(t);
+   if(m.proto!==NET_PROTO){netRaw(c,{t:'reject',why:'You and the host have different versions of the game. Both of you refresh the page, then try again.'});return setTimeout(()=>c.close(),500)}
+   if(NET.conns.size>=NET_MAX-1){netRaw(c,{t:'reject',why:'That room is full.'});return setTimeout(()=>c.close(),500)}
+   id='g'+(++NET.n);c.id=id;NET.conns.set(id,c);
+   netRaw(c,{t:'welcome',id,proto:NET_PROTO});
+   if(NET.cb.onJoin)NET.cb.onJoin(id,String(m.name||'Friend').slice(0,16));return}
+  if(netSys(c,m))return;
+  if(NET.cb.onMsg)NET.cb.onMsg(m,id)});
+ c.on('close',()=>{clearTimeout(t);if(id&&NET.conns.get(id)===c){NET.conns.delete(id);if(NET.cb.onLeave)NET.cb.onLeave(id)}});
+ c.on('error',()=>{})}
+
+function netJoin(code,cb,name){
+ netLeave();NET.cb=cb||{};NET.role='guest';
+ code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(code.length!=4){netStatus('Room codes are 4 letters or numbers.','bad');return}
+ const peer=new Peer(netOpts());NET.peer=peer;netStatus('Connecting to room '+code+'...');
+ const t=setTimeout(()=>{if(NET.peer===peer&&!NET.myId)netStatus("Couldn't connect. Some networks (school or work Wi-Fi) block direct connections; try another network.",'bad')},15000);
+ peer.on('open',()=>{
+  const c=peer.connect(NET_PREFIX+code,{serialization:'json',reliable:true});NET.host=c;
+  c.on('open',()=>{c.seen=performance.now();netRaw(c,{t:'hello',proto:NET_PROTO,name})});
+  c.on('data',m=>{
+   if(!m||typeof m!='object')return;c.seen=performance.now();
+   if(m.t=='welcome'){clearTimeout(t);NET.myId=m.id;NET.code=code;netTimers();netStatus('Joined room '+code+'.','ok');if(NET.cb.onJoined)NET.cb.onJoined(m.id);return}
+   if(m.t=='reject'){clearTimeout(t);const cb=NET.cb;netLeave();if(cb.onStatus)cb.onStatus(m.why,'bad');return}
+   if(netSys(c,m))return;
+   if(NET.cb.onMsg)NET.cb.onMsg(m,'h')});
+  c.on('close',()=>{if(NET.host===c){clearTimeout(t);const cb=NET.cb;netLeave();if(cb.onStatus)cb.onStatus('The host left, or the connection dropped.','bad');if(cb.onLeave)cb.onLeave('h')}});
+  c.on('error',()=>{})});
+ peer.on('error',e=>{clearTimeout(t);netStatus(netErr(e),'bad')})}
+
+function netSend(m,to){
+ if(NET.role=='host'){if(to)netRaw(NET.conns.get(to),m);else NET.conns.forEach(c=>netRaw(c,m))}
+ else if(NET.role=='guest')netRaw(NET.host,m)}
+function netRtt(id){if(NET.role=='guest')return id=='h'?NET.rtt:null;const c=NET.conns.get(id);return c?c.rtt:null}
+function netLeave(){
+ clearInterval(NET.timer);NET.timer=null;
+ const p=NET.peer;Object.assign(NET,{peer:null,role:null,code:null,myId:null,host:null,n:0,rtt:null,cb:{}});NET.conns=new Map();
+ if(p&&!p.destroyed)p.destroy()}
+addEventListener('pagehide',()=>{if(NET.peer)netLeave()});

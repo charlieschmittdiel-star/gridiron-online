@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Gridiron Online: connection test</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#14211a;color:#e8f0ea;font:15px/1.4 system-ui,sans-serif}
+#app{max-width:980px;margin:0 auto;padding:12px}
+h1{font-size:20px;margin:4px 0 2px}
+.sub{color:#9fb5a6;font-size:13px;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button,input,select{font:inherit;border-radius:8px;border:1px solid #3d5a47;background:#22382b;color:#e8f0ea;padding:8px 12px}
+button{cursor:pointer;font-weight:600}button:hover{background:#2c4a38}
+button.big{background:#2f7d4a;border-color:#3fa363}
+input{width:7.5em;text-transform:uppercase;letter-spacing:.15em}
+#name{text-transform:none;letter-spacing:0;width:9em}
+#status{min-height:1.4em;margin:6px 0;color:#cfe0d4}#status.ok{color:#8ee6a6}#status.bad{color:#ff9b8f}
+#room{display:none;align-items:center;gap:14px;flex-wrap:wrap;background:#1b2e22;border:1px solid #2f4a39;border-radius:10px;padding:8px 12px}
+#code{font:700 28px/1 ui-monospace,monospace;letter-spacing:.2em;color:#f5c542}
+#who{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
+#who span{padding:2px 8px;border-radius:999px;background:#0e1812}
+canvas{display:block;width:100%;height:auto;border-radius:10px;background:#2e6b3b;touch-action:none;margin-top:8px}
+#info{font:12px/1.4 ui-monospace,monospace;color:#9fb5a6;margin-top:6px;min-height:1.4em}
+label{font-size:13px;color:#cfe0d4}
+details{margin-top:10px;color:#9fb5a6;font-size:13px}
+</style></head>
+<body><div id="app">
+<h1>Gridiron Online: connection test</h1>
+<p class="sub">Two (or up to four) browsers moving dots in one room. If this works on your devices and networks, the real game can work too.</p>
+
+<div id="lobby">
+ <div class="row"><label>Your name <input id="name" maxlength="16" placeholder="Name"></label></div>
+ <div class="row"><button class="big" id="hostB">Host a room</button><span>or</span><input id="joinC" maxlength="4" placeholder="CODE"><button id="joinB">Join</button></div>
+</div>
+<div id="room" class="row"><div>Room code<br><span id="code">----</span></div><div id="who"></div><button id="leaveB">Leave</button></div>
+<div id="status"></div>
+
+<canvas id="cv" width="960" height="480"></canvas>
+<div id="info"></div>
+
+<div class="row">
+ <label><input type="checkbox" id="smooth" checked style="width:auto"> Smooth other players (guests only)</label>
+ <label>Pretend extra lag <select id="lag"><option value="0">none</option><option value="50">+50 ms</option><option value="100">+100 ms</option><option value="200">+200 ms</option><option value="400">+400 ms</option></select></label>
+</div>
+<details><summary>What am I looking at?</summary>
+<p>The host's browser runs the "real" game: it moves every dot. Guests only send which way they want to go, and draw what the host sends back 20 times a second.</p>
+<p>Move with WASD or the arrow keys, or hold your finger or mouse on the field and your dot heads toward it.</p>
+<p><b>Ping</b> is the round trip between you and the host, in milliseconds. As a guest your own dot waits for the host, so you feel the whole ping. The real game will hide most of that by moving your own player right away (prediction).</p>
+<p><b>Smooth other players</b> draws everyone a tenth of a second in the past and glides between updates. Turn it off to see the raw, jumpy updates.</p>
+<p><b>Pretend extra lag</b> holds back everything you send, so you can feel what a slower connection is like.</p>
+</details>
+</div>
+<script src="vendor/peerjs.min.js"></script>
+<script src="net.js"></script>
+<script src="dot.js"></script>
+</body></html>
