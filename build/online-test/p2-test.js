@@ -9,6 +9,9 @@
 // defender nearest the ball and the F key gives him the hit stick; things a guest makes up (a play that does not exist,
 // a key that is not a button, a huge stick value) change nothing; "Just watch" hands the team back to the CPU and puts
 // the host's setting back; no errors on either page. --shots saves the guest's screen with the "YOU" ring.
+// From the offense on, both pages hold every message back 40 ms (a ping of about 100 ms, like a real connection), and
+// the test measures how soon the guest's own QB moves on the guest's screen after a key, with and without the
+// moving-ahead (gp2Pred), and that he ends up where the host has him.
 const path=require('path'),fs=require('fs'),{setup,arg}=require('./lib.js');
 const SHOTS=arg('--shots',null);
 (async()=>{
@@ -49,10 +52,21 @@ const SHOTS=arg('--shots',null);
   const want=calls&&calls.n.find(n=>n!=calls.cur&&n=='Verts')||calls&&calls.n.find(n=>n!=calls.cur);
   if(want){await g.click(`#gp2bar [data-c="${want}"]`);await g.waitForTimeout(500)}
   check(want&&await h.evaluate(n=>P.name==n,want),'Player 2 picks the offense play from the bar',want);
+  await h.evaluate(()=>{NET.lag=40});await g.evaluate(()=>{NET.lag=40});await g.waitForTimeout(2500);   // (ping is measured every second or so)
   await h.keyboard.press('Enter');   // the host snaps
   await h.waitForFunction(()=>G.phase=='play'&&P.b.st=='qb'&&P.t>1.0,null,{timeout:8000}).catch(()=>{});
+  // the guest notes, every frame, where its screen shows its QB (y) and where he would be without moving ahead (iy)
+  await g.evaluate(()=>{window._sm=null;const f=gp2Pred;gp2Pred=function(n){const q=P&&P.off&&P.off[0],iy=q?q.y:0;f(n);
+   if(!window._sm&&GP2.k.s&&q)window._sm={t0:n,y0:q.y,iy0:iy,a:null,b:null};const s=window._sm;
+   if(s&&q){if(s.a==null&&q.y-s.y0>.1)s.a=n-s.t0;if(s.b==null&&iy-s.iy0>.1)s.b=n-s.t0}}});
   const y0=await h.evaluate(()=>P.off[0].y);await g.keyboard.down('s');await g.waitForTimeout(500);
   const steer=await h.evaluate(()=>({in:p2in(),y:P.off[0].y,st:P.b.st}));await g.keyboard.up('s');
+  const sm=await g.evaluate(()=>({...window._sm,rtt:NET.rtt}));
+  check(sm.a!=null&&sm.b!=null&&sm.a<90&&sm.a<sm.b-80,'your own QB moves at once on your screen',
+   `after ${sm.a==null?'-':Math.round(sm.a)} ms; without moving ahead ${sm.b==null?'-':Math.round(sm.b)} ms; ping ${Math.round(sm.rtt)} ms`);
+  await g.waitForTimeout(700);
+  const hy=await h.evaluate(()=>P.off[0].y),gy=await g.evaluate(()=>P.off[0].y);
+  check(Math.abs(hy-gy)<.35,'after you let go, your QB settles where the host has him',`host ${hy.toFixed(2)}, guest ${gy.toFixed(2)}`);
   check(steer.in[1]>.9&&steer.y>y0+.5,'Player 2 steers the QB with the keyboard',`QB y ${y0.toFixed(1)} -> ${steer.y.toFixed(1)}, ball ${steer.st}`);
   if(SHOTS){fs.mkdirSync(SHOTS,{recursive:true});await g.screenshot({path:path.join(SHOTS,'p2-offense.png')})}
   if(steer.st=='qb'){await g.keyboard.press('1');await h.waitForFunction(()=>P.b.st!='qb',null,{timeout:3000}).catch(()=>{});

@@ -101,9 +101,16 @@ and `p2.js` feeds the guest's input in where Player 2's keys would be:
 - Each update tells a guest whether it is Player 2, whether couch mode is running, and (when they change) the plays it
   can pick. The guest draws a "YOU" ring on its player and numbers over its receivers, on top of the game's picture.
 
-What Player 2 feels: their key reaches the host in about half the ping, and they see the result 110 ms (the smoothing)
-plus the other half of the ping later. Over a good connection that's roughly 150 ms, fine for this kind of game; it is
-the first thing to improve if it feels slow (e.g. moving your own player at once on your own screen).
+**Your own player moves at once** (`gp2Pred`). Everything else on a guest's screen is 110 ms in the past (the smoothing)
+and the host hears the stick half a ping later, so without help Player 2's player would answer about 150-250 ms late.
+On Player 2's screen only, their player (the one with the "YOU" ring, and the ball in his hands) is moved ahead: from
+the newest place the host sent, as far as the stick takes him in the time the host is behind (the ping plus how old
+that update is), turning and slowing the way couch mode moves him (`mv` in `game.js`). Each frame he moves with the
+stick and is eased toward that spot, so a wrong guess (a tackle, a collision) fades out instead of jumping, and when
+the play ends he glides back. Nothing of it goes to the host, whose game stays the only real one; replays record what
+the host sent. In the test, with a 76 ms ping: the QB moves 33 ms after the key (217 ms without), and stops within a
+few hundredths of a yard of where the host has him. Other people's players (and the ball in the air) still show 110 ms
+plus half a ping late, which is what keeps them smooth.
 
 **Not shown to guests:** the host's tutorial tips (they are about the host's controls), highlight reels, and whatever
 the host does outside a football game (the Neighborhood, the career screens: the guest sees "... is in the menus").

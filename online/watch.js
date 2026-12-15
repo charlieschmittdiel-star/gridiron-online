@@ -210,7 +210,9 @@ function golGuestTick(){
  const now=performance.now();if(GOL.off==null)return golOverlay();
  const rt=now-GOL.off-GOL_DELAY,q=GOL.q;
  while(q.length&&q[0].tm<=rt){const m=q.shift();golApply(m,rt-m.tm>500)}
- golLerp(q[0],rt);golOverlay()}
+ golLerp(q[0],rt);
+ if(typeof gp2Pred=='function')try{gp2Pred(now)}catch(e){}   // Player 2's own player, moved ahead (p2.js)
+ golOverlay()}
 
 // ---------- watch mode: the guest's own game steps aside ----------
 function golWatchOn(){

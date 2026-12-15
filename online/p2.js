@@ -94,6 +94,40 @@ function gp2Who(){
  if(G.poss=='C')return b.st=='qb'||b.st=='pre'?P.off[0]:null;
  if(G.phase!='play'||P.over)return null;const t=b.st=='carry'&&b.c?b.c:b;
  return P.def.filter(p=>!p.gone&&!p.fall).reduce((a,p)=>!a||dist(p,t)<dist(a,t)?p:a,null)}
+// ---------- your own player moves at once (guest) ----------
+// Everything on a guest's screen is shown 110 ms in the past, and the host only hears your stick half a ping later, so
+// without help your player would answer your keys about 150 ms late. So, on your screen only, your player is moved
+// ahead: from the newest place the host sent, as far as your stick (or, with no stick, his own speed) takes him in the
+// time the host is behind (the ping, plus how old that update is), the way couch mode moves him (mv in game.js: turn
+// at his turn rate, slower while turning). Each frame he moves with your stick and is eased toward that spot, so a
+// wrong guess (a tackle, a collision) fades away instead of jumping. Nothing of this goes back to the host: the host's
+// game is still the only real one, and replays record what the host sent.
+function gp2Pred(now){
+ const dt=Math.min(.05,Math.max(0,(now-(GP2.pt||now))/1000));GP2.pt=now;
+ const b=P&&P.b,me=gp2Mine()&&GP2.act&&G&&G.phase=='play'&&P&&P.off&&!P.over?gp2Who():null;let r=GP2.pr;
+ if(!me||me.fall||me.gone||!(me.spd>0)){   // not steering anyone: let a guess left over fade back over a moment
+  if(r&&r.p&&(r.fade=(r.fade||0)+dt)<.35&&!r.p.fall){const k=Math.min(1,dt*10);r.x+=(r.p.x-r.x)*k;r.y+=(r.p.y-r.y)*k;gp2Put(r.p,r.x,r.y,null)}
+  else GP2.pr=null;return}
+ const pl=[...P.off,...P.def],i=pl.indexOf(me);if(i<0)return;
+ // the newest place the host sent (the queue holds what is not shown yet)
+ let n=null;for(let j=GOL.q.length-1;j>=0;j--){const m=GOL.q[j];if(m.gg!==GOL.cur.gg||m.pg!==GOL.cur.pg)break;if(m.pos){n=m;break}}
+ const pos=n?n.pos:GOL.cur.pos,tm=n?n.tm:GOL.cur.tm;if(!pos||pos.length<i*3+3)return;
+ const lead=Math.min(.45,((NET.rtt==null?100:NET.rtt)+Math.max(0,now-GOL.off-tm))/1000);
+ if(!r||r.p!==me)r=GP2.pr={p:me,x:me.x,y:me.y,fa:me.fa||0};r.fade=0;
+ const s=gp2Stick(),sm=Math.hypot(s[0],s[1]);
+ let vx=+me.vx||0,vy=+me.vy||0;
+ if(sm>.2){let sp=me.spd;try{if(typeof moveSpd=='function')sp*=moveSpd(me)}catch(e){}
+  const want=Math.atan2(s[1],s[0]);let df=want-r.fa;df=Math.atan2(Math.sin(df),Math.cos(df));
+  const ap=Math.min(Math.abs(df),(me.tr||8)*dt);r.fa+=Math.sign(df)*ap;sp*=Math.min(1,Math.max(.2,Math.cos(Math.abs(df)-ap)));
+  vx=Math.cos(r.fa)*sp;vy=Math.sin(r.fa)*sp;r.x+=vx*dt;r.y+=vy*dt}
+ else r.fa=me.fa||0;
+ const tx=pos[i*3]+vx*lead,ty=pos[i*3+1]+vy*lead,dx=tx-r.x,dy=ty-r.y;
+ if(dx*dx+dy*dy>16){r.x=tx;r.y=ty}else{const k=Math.min(1,dt*6);r.x+=dx*k;r.y+=dy*k}
+ gp2Put(me,r.x,r.y,sm>.2?r.fa:null)}
+// show a player somewhere else, the ball in his hands going along
+function gp2Put(p,x,y,fa){
+ const b=P&&P.b,ox=x-p.x,oy=y-p.y;p.x=x;p.y=y;if(fa!=null)p.fa=fa;
+ if(b&&((b.st=='carry'&&b.c===p)||(b.st=='qb'&&p===P.off[0]))){b.x+=ox;b.y+=oy}}
 // drawn over the game on the guest: a ring on your player, numbers over your receivers while your QB has the ball
 {const _d=draw;draw=function(...a){const r=_d.apply(this,a);try{if(gp2Mine()&&GP2.act)gp2Draw()}catch(e){}return r}}
 function gp2Draw(){
