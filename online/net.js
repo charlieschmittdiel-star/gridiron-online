@@ -18,7 +18,7 @@
 //
 // The free public PeerJS server only introduces the two browsers to each other; after that the game data goes
 // directly between them. Add ?broker=host:port to the page address to use your own PeerJS server instead.
-const NET_PROTO=3,NET_PREFIX='gridiron-online-',NET_MAX=4,NET_TIMEOUT=6000,NET_CHUNK=15000;
+const NET_PROTO=4,NET_PREFIX='gridiron-online-',NET_MAX=4,NET_TIMEOUT=6000,NET_CHUNK=15000;
 const NET_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I/L, so codes are easy to read out loud
 const NET={peer:null,role:null,code:null,myId:null,conns:new Map(),host:null,n:0,rtt:null,lag:0,cb:{},timer:null,sent:0,pk:0};
 

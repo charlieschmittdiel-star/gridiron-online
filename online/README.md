@@ -57,6 +57,29 @@ Both need the access code as usual: the online panel sits under the access-code 
   which brings back the guest's own game and career exactly as they were.
 - Values the drawing works out by itself are not sent: names starting with `_`, `pbT`, `cv`, `rin` (the same list as the
   replay test in `build/replay`).
+- Lists that only grow (the play-by-play, up to 400 lines) send just their new end (`{$a:[new lines], n:old length}`).
+  If a guest ever finds its copy out of step it asks for everything again (`rs`).
+
+### Pop-ups and sounds
+
+Most of what pops up is drawn from `G` and `P` (the result banner, the crowd level and its voice, the scoreboard), so
+the guest's own drawing makes it. A few things are started by the rules instead, and the guest does not run the rules.
+For those, `watch.js` wraps the game functions in `GOL_FXN` (`sfx`, `sReact`, `ltShow`, `xBanner`, `xConf`, `puff`): when
+the host calls one *outside of drawing* (calls made while drawing happen on the guest by themselves), the call is
+noted and sent with the next update as `fx`, and the guest makes the same call when it shows that update. Only the
+outermost call counts (`sfx('big')` plays an "ooh" itself). Players go as `{pid}` (a stat card only needs to know
+who), text is cleaned, numbers are kept in range, and only those names (plus `shake`, a screen shake) are accepted.
+The play-by-play line pops up on the guest when a new line arrives. Sound starts on the guest's first click or key.
+
+### Instant replays
+
+A play's recording (`P.rf`, a frame every frame) is far too big to send. Instead the guest **records the play itself**,
+from what it shows, on the host's play clock (each update carries `rt`, the host's `P.rT`, which glides like the
+positions). When the host starts a replay, `G.rp` goes as a short note (`golRpNote`: this play or the one before, and
+the replay controls' speed, camera and pause), each update carries the host's playhead (`rpt`), and the guest plays
+its own recording at that spot. So pausing, rewinding and speed follow the host. The host decides when a replay ends
+(the guest's `rpEnd` does nothing); the guest's "any key to skip" note says whose replay it is. A replay of a play the
+guest did not see (joined in the middle, or a highlight reel) shows "... is watching a replay" over the field instead.
 
 ## How Player 2 works (p2.js)
 
@@ -82,16 +105,15 @@ What Player 2 feels: their key reaches the host in about half the ping, and they
 plus the other half of the ping later. Over a good connection that's roughly 150 ms, fine for this kind of game; it is
 the first thing to improve if it feels slow (e.g. moving your own player at once on your own screen).
 
-**Not shown to guests yet:** instant replays (the recording is too big to send 20 times a second; the guest keeps seeing
-the field), the pop-ups the host's page makes when something happens (the play-by-play line, stat cards like "SACK",
-tips), sounds, and whatever the host does outside a football game (the Neighborhood, the career screens: the guest sees
-"... is in the menus").
+**Not shown to guests:** the host's tutorial tips (they are about the host's controls), highlight reels, and whatever
+the host does outside a football game (the Neighborhood, the career screens: the guest sees "... is in the menus").
 
 ## Testing
 
 `build/online-test/` runs a host and guests in hidden browsers with a local PeerJS server (no internet needed):
-`watch-test.js` checks watching (milestone 1), `p2-test.js` checks playing as Player 2 (milestone 2). See the top of each
-file for how to run them; `lib.js` is what they share.
+`watch-test.js` checks watching (milestone 1), `fx-test.js` checks replays, pop-ups and sounds on the guest,
+`p2-test.js` checks playing as Player 2 (milestone 2). See the top of each file for how to run them; `lib.js` is what
+they share.
 
 ## Rules for later work
 
@@ -102,3 +124,5 @@ file for how to run them; `lib.js` is what they share.
   scripts). If the markup in `index.src.html` changes (outside the script list), copy the change here too.
 - New per-frame values on players or `P` cost bandwidth for every guest. If one is only for looks, start its name with
   `_` (it is then never sent); if it is a countdown that runs below zero, add it to `GOL_TIMERS` in `watch.js`.
+- A new game function that the *rules* call to show or play something (not the drawing) is not seen by guests until it
+  is added to `GOL_FXN` and `GOL_FXF` in `watch.js`.
