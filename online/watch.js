@@ -1,5 +1,6 @@
 'use strict';
-// Gridiron Lab online, milestone 1: watch a friend's game live (online/football.html).
+// Gridiron Lab online, milestone 1: watch a friend's game live (online/football.html). Milestone 2 (a friend plays as
+// Player 2) is p2.js, which this file calls where it says so.
 //
 // HOST: plays the real game on this page, exactly as usual. 20 times a second it sends each guest what changed in
 // the game: G (score, clock, down...), P (the play: players, ball...), the controlled defender and the selected
@@ -77,7 +78,9 @@ function golHostSend(now){
   st.m.forEach((v,k)=>{if(full||!g.base.has(k)||g.base.get(k)[0]!==v[0])s.push(k,v[1])});
   if(g.base)g.base.forEach((v,k)=>{if(!st.m.has(k))d.push(k)});   // (also when sending everything: G outlives a play)
   const pj=JSON.stringify(st.pos),pos=full||pj!==g.pos?st.pos:undefined;   // nobody moved (between plays): no positions
-  netSend({t:'st',tm:now,gg:GOL.gg,pg:GOL.pg,no:st.no,nd:st.nd,s,d,pos,mn:menu,f:full?1:0},id);
+  const msg={t:'st',tm:now,gg:GOL.gg,pg:GOL.pg,no:st.no,nd:st.nd,s,d,pos,mn:menu,f:full?1:0};
+  if(typeof golP2Extra=='function')Object.assign(msg,golP2Extra(id,g));   // Player 2 (p2.js)
+  netSend(msg,id);
   g.base=st.m;g.gg=GOL.gg;g.pg=GOL.pg;g.pos=pj})}
 
 // ---------- drawing what the host sends (guest) ----------
@@ -143,32 +146,39 @@ function golWatchOn(){
  try{const S=Storage.prototype;S.setItem=function(){};S.removeItem=function(){};S.clear=function(){}}catch(e){}
  try{save=function(){}}catch(e){}try{if(typeof optSave=='function')optSave=function(){}}catch(e){}
  gameTick=golGuestTick;
- $('modal').hidden=true;
- const stop=e=>{if(e.target&&e.target.closest&&e.target.closest('#golp'))return;e.stopImmediatePropagation();if(e.type=='keydown'&&(e.key==' '||e.key.startsWith('Arrow')))e.preventDefault()};
- ['keydown','keyup','keypress'].forEach(t=>addEventListener(t,stop,true))}
+ $('modal').hidden=true}
+// every key on this page comes here first (a little script in football.html, ahead of the game's own handlers). While
+// watching, none reach the guest's own game; Player 2's keys go to p2.js. Typing in the online panel works as usual.
+function golKeyFirst(e){
+ if(!document.body.classList.contains('golw')||(e.target&&e.target.closest&&e.target.closest('#golp')))return;
+ if(typeof golP2Key=='function')golP2Key(e);
+ e.stopImmediatePropagation();if(e.type=='keydown'&&(e.key==' '||e.key.startsWith('Arrow')))e.preventDefault()}
 function golLeave(why){
  const g=NET.role=='guest';netLeave();
  // a guest's page holds the host's game now, so start it fresh; a host just closes the room and plays on
  if(g||document.body.classList.contains('golw'))return location.replace('online/football.html?bye='+(why||'left'));
- GOL.role=null;GOL.guests.clear();golUI()}
+ if(typeof golP2Left=='function')golP2Left(null);GOL.role=null;GOL.guests.clear();golUI()}
 
 // ---------- connection callbacks ----------
 const golHostCb={
  onStatus:golStatus,
  onJoined(){GOL.role='host';GOL.mini=null;golUI()},
  onJoin(id,name){GOL.guests.set(id,{name,base:null,cast:0});if(GOL.mini==null)GOL.mini=1;golWho();golUI()},
- onLeave(id){GOL.guests.delete(id);golWho();golUI()},
- onMsg(){}};   // milestone 1: guests only watch, so there is nothing to take from them yet
+ onLeave(id){if(typeof golP2Left=='function')golP2Left(id);GOL.guests.delete(id);golWho();golUI()},
+ onMsg(m,id){if(typeof golP2HostMsg=='function')golP2HostMsg(m,id)}};   // guests only send what Player 2 does (p2.js)
 const golGuestCb={
  onStatus:golStatus,
- onJoined(){GOL.role='guest';GOL.mini=1;golWatchOn();golUI()},
+ onJoined(){GOL.role='guest';GOL.mini=0;golWatchOn();golUI()},   // open, so "Play as Player 2" is in sight
  onLeave(){golLeave('host')},
  onMsg(m){
   if(m.t=='cast'){m=golClean(m);GOL.host=String(m.name||'Host').slice(0,16);
-   try{if(m.R&&m.R.pl){R=m.R;GOL.rpl=new Map(R.pl.map(p=>[p.id,p]));GOL.rset=new Set(R.pl)}}catch(e){}try{if(m.OPT&&typeof OPT!='undefined')OPT=m.OPT}catch(e){}
+   try{if(m.R&&m.R.pl){R=m.R;GOL.rpl=new Map(R.pl.map(p=>[p.id,p]));GOL.rset=new Set(R.pl)}}catch(e){}
+   // the host's settings, but couch mode off: its "PLAYER 2: I J K L" sign is for a second keyboard, not for us
+   try{if(m.OPT&&typeof OPT!='undefined'){OPT=m.OPT;OPT.p2=0}}catch(e){}
    GOL.cast=1;golFresh();golUI();return}
   if(m.t=='who'){GOL.who=m.list;golUI();return}
-  if(m.t!='st')return;
+  if(m.t!='st'){if(typeof golP2GuestMsg=='function')golP2GuestMsg(m);return}
+  if(typeof golP2St=='function')golP2St(m);
   const now=performance.now(),off=now-m.tm;
   GOL.off=GOL.off==null||off<GOL.off?off:GOL.off+(off-GOL.off)*.01;   // the host's clock vs ours; see dot.js
   // a full update makes everything before it unnecessary
@@ -186,16 +196,20 @@ function golUI(){
  if(GOL.role=='host'&&NET.code){
   const n=GOL.guests.size,who=[...GOL.guests.values()].map(g=>golEsc(g.name)).join(', '),
    pings=[...GOL.guests.keys()].map(id=>{const r=netRtt(id);return r==null?'...':Math.round(r)+' ms'}).join(', ');
-  if(GOL.mini){el.innerHTML=`<button id="golm" class="golpill" title="Show the room">● ${NET.code} · ${n} watching</button>${s}`;$('golm').onclick=()=>{GOL.mini=0;golUI()};return}
+  const p2=typeof golP2Pill=='function'?golP2Pill():'';
+  if(GOL.mini){el.innerHTML=`<button id="golm" class="golpill" title="Show the room">● ${NET.code} · ${n} in the room${p2}</button>${s}`;$('golm').onclick=()=>{GOL.mini=0;golUI()};return}
   el.innerHTML=`<div class="golrow"><button id="golm" title="Make this small">–</button><span class="golcode">${NET.code}</span><span>${n?who+' watching · ping '+pings:'Give a friend the code'}</span>
    ${n&&GOL.rate?`<span class="golkb">${Math.round(GOL.rate)} KB/s</span>`:''}<button id="golcp">Invite link</button><button id="golx">Close room</button></div>${s}`;
   $('golcp').onclick=()=>{const u=new URL('online/football.html?join='+NET.code,document.baseURI).href;try{navigator.clipboard.writeText(u);golStatus('Invite link copied.','ok')}catch(e){prompt('Invite link',u)}};
-  $('golx').onclick=()=>{golLeave();golStatus('Room closed.')};$('golm').onclick=()=>{GOL.mini=1;golUI()};return}
+  $('golx').onclick=()=>{golLeave();golStatus('Room closed.')};$('golm').onclick=()=>{GOL.mini=1;golUI()};
+  if(n&&typeof golP2UI=='function')golP2UI(el);return}
  if(GOL.role=='guest'){
   const r=NET.rtt;
-  if(GOL.mini){el.innerHTML=`<button id="golm" class="golpill" title="Show more">● Watching ${golEsc(GOL.host||'...')}</button>${s}`;$('golm').onclick=()=>{GOL.mini=0;golUI()};return}
+  const p2=typeof golP2Pill=='function'?golP2Pill():'';
+  if(GOL.mini){el.innerHTML=`<button id="golm" class="golpill" title="Show more">● Watching ${golEsc(GOL.host||'...')}${p2}</button>${s}`;$('golm').onclick=()=>{GOL.mini=0;golUI()};return}
   el.innerHTML=`<div class="golrow"><button id="golm" title="Make this small">–</button><b>Watching ${golEsc(GOL.host||'...')}</b><span>ping ${r==null?'...':Math.round(r)+' ms'}</span><button id="golx">Leave</button></div>${s}`;
-  $('golx').onclick=()=>golLeave('left');$('golm').onclick=()=>{GOL.mini=1;golUI()};return}
+  $('golx').onclick=()=>golLeave('left');$('golm').onclick=()=>{GOL.mini=1;golUI()};
+  if(GOL.cast&&typeof golP2UI=='function')golP2UI(el);return}
  if(!GOL.open){el.innerHTML=`<button id="golo">Online</button>${s}`;$('golo').onclick=()=>{GOL.open=1;golUI()};return}
  el.innerHTML=`<div class="golrow"><b>Online</b><input id="goln" placeholder="Your name" maxlength="16" value="${golEsc(GOL.name)}">
   <button id="golh" class="golbig">Host a room</button><span>or</span><input id="golc" class="golci" placeholder="CODE" maxlength="4" value="${golEsc(GOL.code||'')}"><button id="golj">Watch</button><button id="golc2">✕</button></div>
