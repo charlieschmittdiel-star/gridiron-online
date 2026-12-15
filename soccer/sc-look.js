@@ -24,8 +24,9 @@ const lkInk=c=>lkLum(c)>.58?'#0f172a':'#f8fafc';
 // ---------- kits ----------
 // each club's home kit pattern comes from its name: plain, stripes, hoops, halves, a sash or a chest band
 const LK_PAT=['plain','plain','stripes','plain','hoops','halves','sash','band','plain','stripes'];
-function lkHash(s){let h=0;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),2654435761)>>>0;return h}
-function lkHome(T){const[c0,c1]=T.col,pat=LK_PAT[lkHash(T.n)%LK_PAT.length],shorts=lkDist(c0,c1)>60?c1:lkLum(c0)>.5?'#111827':'#f8fafc';
+// (named lkKitHash, not lkHash: s-lock.js has its own lkHash for access codes and loads later, so it used to replace this one)
+function lkKitHash(s){let h=0;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),2654435761)>>>0;return h}
+function lkHome(T){const[c0,c1]=T.col,pat=LK_PAT[lkKitHash(T.n)%LK_PAT.length],shorts=lkDist(c0,c1)>60?c1:lkLum(c0)>.5?'#111827':'#f8fafc';
  return{shirt:c0,p2:c1,pat,trim:c1,shorts,socks:pat=='hoops'?c1:c0,sockT:c1,num:lkInk(c0)==='#0f172a'&&lkLum(c1)>.58?'#0f172a':lkDist(c0,c1)>90?c1:lkInk(c0)}}
 function lkAways(T){const[c0,c1]=T.col;return[
  {shirt:c1,p2:c0,pat:'plain',trim:c0,shorts:c0,socks:c1,sockT:c0,num:lkDist(c1,c0)>90?c0:lkInk(c1)},
@@ -40,7 +41,7 @@ function lkKits(){if(!G||!G.tm||!R)return null;const key=G.home+':'+G.tm.join(',
  const hk=G.tm.indexOf(G.home)<0?0:G.tm.indexOf(G.home),ak=1-hk,TH=R.t[G.tm[hk]],TA=R.t[G.tm[ak]];if(!TH||!TA)return null;const home=lkHome(TH);
  const cands=[lkHome(TA)].concat(lkAways(TA)).map(k=>Object.assign({},k));let away=cands.find((k,i)=>i>0&&lkDist(k.shirt,home.shirt)>140&&lkDist(k.shorts,home.shorts)>40)||cands.find((k,i)=>i>0&&lkDist(k.shirt,home.shirt)>140)||cands[1];
  if(lkDist(cands[0].shirt,home.shirt)>150&&!G.awayAlt)away=cands[0];  // the visitors keep their home colors when there is no clash at all
- const out={key};out[hk]=home;out[ak]=away;out['g'+hk]=lkGkKit([home.shirt,away.shirt],lkHash(TH.n)>>3);out['g'+ak]=lkGkKit([home.shirt,away.shirt,out['g'+hk].shirt],lkHash(TA.n)>>5);G._kits=out;return out}
+ const out={key};out[hk]=home;out[ak]=away;out['g'+hk]=lkGkKit([home.shirt,away.shirt],lkKitHash(TH.n)>>3);out['g'+ak]=lkGkKit([home.shirt,away.shirt,out['g'+hk].shirt],lkKitHash(TA.n)>>5);G._kits=out;return out}
 function lkKitOf(e){const K=lkKits();if(!K)return lkHome({n:'x',col:['#64748b','#e2e8f0']});return e.pos=='GK'?K['g'+e.t]:K[e.t]}
 // hair, skin, boots and beards (the same look as the portraits)
 function lkLook(p){if(typeof look=='function')return look(p);const h=p.id*2654435761>>>0;return{hair:h%6,hc:['#1f160f','#3b2314','#6b4423','#c8a165','#111'][(h>>3)%5],boot:'#111827',skin:SKIN[p.id%SKIN.length],beard:(h>>11)%4==0}}
