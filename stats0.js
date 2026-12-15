@@ -1,6 +1,8 @@
 'use strict';
 // Detailed ratings: the data and the formulas (loaded early so the game loop can use them from the first frame).
-const FT=k=>typeof feat=='function'&&feat(k),DS2=()=>FT('ds2');
+// while the bundle is still loading, feat exists but is not ready yet; asking then must answer 'off' (as it does when the
+// scripts load one by one), not stop the whole game from loading
+const FT=k=>{try{return typeof feat=='function'&&feat(k)}catch(e){return false}},DS2=()=>FT('ds2');
 // realistic (NFL-like) tuning: NF(old,new) picks the new number when the switch is on
 const NF=(a,b)=>FT('nfl')?b:a;
 const DGRP={ath:['Athletic',['spd','acc','agi','pow','sta','jmp']],pass:['Passing',['tpw','sac','dac','tor','rel','vis','pkt']],car:['Ball carrying',['elu','btk','bsc','cvi']],

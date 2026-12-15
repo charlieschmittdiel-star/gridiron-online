@@ -83,7 +83,7 @@ function stiffArm(c){if(!feat('stiff')||!c||(c.mc||0)>0)return;const s=c.stm==nu
  const s=P2(p.x,p.y),k=scY(p.y),u=2.6*k;if(tired){X.save();X.translate(s[0],s[1]);X.rotate((Math.cos(p.fa)>=0?1:-1)*.14);X.translate(-s[0],-s[1])}
  let hy;try{hy=_sp(p,t)}finally{if(tired)X.restore()}
  const c=TEAM[p.t]||TEAM.C,jz=(p.jz||0)*GZ*k,yb=s[1]-jz;
- if(tired&&rnd()<.15){X.fillStyle='#93c5fd';X.fillRect(s[0]+(rnd()-.5)*10,hy+2,2,3)}return hy}}
+ if(tired&&vrnd()<.15){X.fillStyle='#93c5fd';X.fillRect(s[0]+(vrnd()-.5)*10,hy+2,2,3)}return hy}}
 const FACE=new Map();
 function pface(p,sz){if(!feat('faces')||!p)return'';if(!FACE.has(p.id)){try{const c=document.createElement('canvas');c.width=12;c.height=12;const g=c.getContext('2d');if(!g||!g.fillRect)return'';const h=hsh(p.id),pick=(a,n)=>a[(h>>>n)%a.length];
   const skin=pick(['#f2d0b1','#e0ac85','#c68863','#a86b4a','#8a5536','#6b3f26','#4d2c1b'],3),hair=pick(['#1f1a17','#3b2414','#6b4423','#a16b2c','#d9b25c','#2b2b2b','#7a7a7a'],7),eye='#1b1b1b',P_=(x,y,w,hh,col)=>{g.fillStyle=col;g.fillRect(x,y,w,hh)};

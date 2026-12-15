@@ -1,6 +1,13 @@
 'use strict';
 // League data, players, contracts and the save system. Loaded first.
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),rnd=Math.random;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+// The game's dice. Everything that decides what happens (kicks, catches, tackles, CPU calls, weather, the league)
+// rolls rnd, and only rnd. Screen shake, crowd and weather effects roll vrnd, and sounds use Math.random, so drawing and
+// sound can never change a play. rndSeed(n) restarts the dice from a known point, so a game can be replayed exactly
+// (tests now; online play later). The dice start from a random point, so every game is still different.
+let RND_S=Math.random()*4294967296|0;
+const rnd=()=>{RND_S=RND_S+0x6D2B79F5|0;let t=Math.imul(RND_S^RND_S>>>15,RND_S|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296},
+ rndSeed=n=>{RND_S=n|0},vrnd=Math.random;
 const GR=['QB','WR','TE','RB','OL','DL','LB','CB','S','K','P'],ST=['spd','str','awr','skl'];
 const SKN={QB:'ACC',WR:'HND',TE:'HND',RB:'HND',OL:'BLK',DL:'RSH',LB:'TKL',CB:'COV',S:'COV',K:'ACC',P:'ACC'};
 const WT={QB:[.1,.15,.25,.5],WR:[.3,.1,.2,.4],TE:[.2,.25,.2,.35],RB:[.3,.2,.2,.3],OL:[.1,.35,.15,.4],DL:[.2,.3,.15,.35],LB:[.25,.2,.25,.3],CB:[.35,.05,.2,.4],S:[.25,.15,.3,.3],K:[.05,.4,.1,.45],P:[.05,.45,.1,.4]};

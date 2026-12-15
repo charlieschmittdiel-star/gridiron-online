@@ -82,6 +82,8 @@ function fPaused(){if(G.paused&&$('modal').hidden){G.paused=0;if(!G.adj)G.adj=Ob
  if(p2d&&G.phase=='play'&&!P.over){const[x,y,m]=p2in();if(m){p2d.x=sv[0];p2d.y=sv[1];mv(p2d,p2d.x+x*5,p2d.y+y*5,p2d.spd*1.05,dt)}if(keys.o&&!(p2d.hcool>0)){p2d.hs=.35;p2d.hcool=1.4}}
  const me=xfMe('unstop');if(me&&me.eng&&rnd()<dt*.7){const o=me.eng;o.eng=null;me.eng=null;me.cool=.4;me.boost=.5}}}
 {const _ps=postStep;postStep=function(dt){if(G.slow>0&&feat('slowmo'))dt*=.3;_ps(dt)}}
+// slow motion runs out with the game's own time (it used to count down while drawing)
+{const _gt=gameTick;gameTick=function(dt){_gt(dt);if(G&&G.slow>0)G.slow-=dt}}
 {const _kt=kickTick;kickTick=function(dt){if(fPaused())return;_kt(dt)}}
 {const _at=autoTick;autoTick=function(dt){if(fPaused())return;return _at(dt)}}
 {const _rt=ragTackle;ragTackle=function(p,h){_rt(p,h);if(feat('slowmo')&&(p.hs>0||h.trk>0)&&$('modal').hidden&&!(CAR()&&autoMode())){G.slow=.9;G.bigHit=1.2}}}
@@ -175,7 +177,7 @@ function fStadium(){if(!G||!G.live)return;const lv=feat('stadium')&&feat('fin')&
  if(feat('riv')&&R.riv&&(R.riv[G.opp.i]||0)>=8){X.fillStyle='#ef4444';X.font='bold 14px "Trebuchet MS",sans-serif';X.textAlign='center';X.fillText('★ RIVALRY GAME ★',W/2,TOP-30);X.textAlign='left'}}
 {const _dr=draw;draw=function(){_dr();try{fOverlay()}catch(e){}}}
 let fLast=0;
-function fOverlay(){const now=performance.now()/1000,dt=Math.min(.05,fLast?now-fLast:0);fLast=now;if(G.slow>0)G.slow-=dt;
+function fOverlay(){const now=performance.now()/1000,dt=Math.min(.05,fLast?now-fLast:0);fLast=now;
  if(G.bigHit>0){G.bigHit-=dt;X.save();X.globalAlpha=Math.min(1,G.bigHit*2);X.font='900 italic 42px "Trebuchet MS",sans-serif';X.textAlign='center';X.fillStyle='#000a';X.fillText('BIG HIT!',W/2+3,H*.3+3);X.fillStyle='#ffd84d';X.fillText('BIG HIT!',W/2,H*.3);X.restore()}
  if(ltT>0){ltT-=dt;if(ltT<=0){const e=$('lt');if(e)e.className=''}}
  if(G.phase=='pre'&&p2on()){X.fillStyle='#000b';X.fillRect(W-250,H-150,240,40);X.fillStyle='#fca5a5';X.font='bold 11px sans-serif';X.fillText('PLAYER 2: '+(G.poss=='C'?'offense - I J K L move, 6-0 throw, U juke':'defense - I J K L move, O hit stick'),W-244,H-126)}}

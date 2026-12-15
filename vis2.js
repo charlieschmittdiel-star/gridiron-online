@@ -92,8 +92,8 @@ function vProg(){const ql=typeof QLEN=='function'?QLEN():900;return clamp(((Math
 function vWxGround(now){const wx=G.wx,dt=XV.dt,key=(R.lg?R.lg.wk:0)*37+(G.opp?G.opp.i:0);
  if(wx=='rain'){if(XV.pk!==key){XV.pk=key;const r=vSeed(key*7+3);XV.pud=[];for(let i=0;i<16;i++)XV.pud.push([12+r()*96,4+r()*45,1.2+r()*2.4,.5+r()*.9])}
   XV.pud.forEach(p=>{const s=P2(p[0],p[1]),k=scY(p[1]);X.fillStyle='rgba(70,100,140,.32)';X.beginPath();X.ellipse(s[0],s[1],p[2]*S*k,p[3]*KY,0,0,7);X.fill();X.strokeStyle='rgba(190,215,255,.25)';X.lineWidth=1;X.beginPath();X.ellipse(s[0]-p[2]*S*k*.2,s[1]-p[3]*KY*.25,p[2]*S*k*.5,p[3]*KY*.35,0,3.4,5.6);X.stroke()});
-  if(rnd()<dt*14){const p=XV.pud[rnd()*XV.pud.length|0];XV.rip.push([p[0]+(rnd()-.5)*p[2]*1.4,p[1]+(rnd()-.5)*p[3]*1.2,0])}
-  if(rnd()<dt*22)XV.rip.push([camC()+(rnd()-.5)*80,rnd()*FW,0]);if(XV.rip.length>60)XV.rip.splice(0,XV.rip.length-60);
+  if(vrnd()<dt*14){const p=XV.pud[vrnd()*XV.pud.length|0];XV.rip.push([p[0]+(vrnd()-.5)*p[2]*1.4,p[1]+(vrnd()-.5)*p[3]*1.2,0])}
+  if(vrnd()<dt*22)XV.rip.push([camC()+(vrnd()-.5)*80,vrnd()*FW,0]);if(XV.rip.length>60)XV.rip.splice(0,XV.rip.length-60);
   X.lineWidth=1;for(let i=XV.rip.length-1;i>=0;i--){const q=XV.rip[i];q[2]+=dt;if(q[2]>.6){XV.rip.splice(i,1);continue}const s=P2(q[0],q[1]),k=scY(q[1]),r=.15+q[2]*.9;X.strokeStyle=`rgba(210,225,255,${(.45*(1-q[2]/.6)).toFixed(2)})`;X.beginPath();X.ellipse(s[0],s[1],r*S*k,r*KY*.5,0,0,7);X.stroke()}}
  else if(wx=='snow'){const lv=.2+.8*vProg();if(XV.sk!==key){XV.sk=key;XV.fp.length=0;const r=vSeed(key*11+5);XV.drift=[];for(let i=0;i<30;i++)XV.drift.push([2+r()*116,r()*FW,1+r()*3,r()])}
   XV.drift.forEach(p=>{const k=scY(p[1]),g=p[2]*(.4+lv*.9);X.fillStyle=`rgba(244,247,255,${(.1+.22*lv*(.6+p[3]*.4)).toFixed(3)})`;for(let j=0;j<3;j++){const ox=(j-1)*g*.9,oy=((j*7+p[3]*10)%3-1)*g*.25,s=P2(p[0]+ox,p[1]+oy),r=g*(1-Math.abs(j-1)*.35);X.beginPath();X.ellipse(s[0],s[1],r*S*k*1.3,r*KY*.6,0,0,7);X.fill()}});
@@ -104,7 +104,7 @@ function vFeet(dt,now){if(!feat('wx2')||!feat('weather')||!P||G.phase=='replay'|
  P.off.concat(P.def).forEach(p=>{if(p.gone)return;const v=p._lx==null?0:Math.hypot(p.x-p._lx,p.y-p._ly)/dt;p._lx=p.x;p._ly=p.y;if(v<3||v>40)return;
   if(wx=='snow'&&(p._fx==null||Math.hypot(p.x-p._fx,p.y-p._fy)>.9)){p._fx=p.x;p._fy=p.y;p._ff=-(p._ff||1);XV.fp.push([p.x,p.y+p._ff*.25,now]);if(XV.fp.length>1400)XV.fp.shift()}
   let r=wx=='rain'?2.2:3;if(wx=='rain'&&XV.pud&&XV.pud.some(q=>Math.abs(p.x-q[0])<q[2]&&Math.abs(p.y-q[1])<q[3]))r=14;
-  if(rnd()<dt*r*(v/7)&&XV.spl.length<160)for(let i=0;i<3;i++)XV.spl.push({x:p.x,y:p.y,z:.1,vx:(rnd()-.5)*3,vy:(rnd()-.5)*2,vz:1.5+rnd()*2.5,t:0,s:wx=='snow'})});
+  if(vrnd()<dt*r*(v/7)&&XV.spl.length<160)for(let i=0;i<3;i++)XV.spl.push({x:p.x,y:p.y,z:.1,vx:(vrnd()-.5)*3,vy:(vrnd()-.5)*2,vz:1.5+vrnd()*2.5,t:0,s:wx=='snow'})});
  for(let i=XV.spl.length-1;i>=0;i--){const q=XV.spl[i];q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vz-=10*dt;q.z+=q.vz*dt;if(q.z<0||q.t>.8)XV.spl.splice(i,1)}}
 function vSplDraw(){XV.spl.forEach(q=>{const s=P2(q.x,q.y,q.z);X.fillStyle=q.s?'rgba(255,255,255,.9)':'rgba(205,222,255,.85)';X.fillRect(s[0]-1,s[1]-1,q.s?3:2,q.s?3:2)})}
 // wind flags on the goal posts and the stadium flagpoles
@@ -124,9 +124,9 @@ function vGround(now){if(!G||!P)return;const wx2=feat('wx2')&&feat('weather');if
 {const _df=drawField;drawField=function(){_df();try{if(G&&feat('wx2')&&feat('weather'))vPostFlags(performance.now()/1000)}catch(e){console.error(e)}}}
 function vTick(dt){['U','C'].forEach(t=>{XV.ex[t]=Math.max(0,(XV.ex[t]||0)-dt*.33)});
  if(G.bigHit>0){if(!XV.bh){XV.bh=1;vHype(vOth(G.poss),.6)}}else XV.bh=0;if(XV.fd>0)XV.fd-=dt*.8;if(XV.dnk){XV.dnk.t-=dt;if(XV.dnk.t<=0)XV.dnk=null}
- if(feat('crowd2')&&G.live){if(XV.wave){XV.wave.t+=dt;if(XV.wave.t>XV.wave.d)XV.wave=null}else if(G.phase=='pre'&&XV.ex.U<.1&&XV.ex.C<.1){XV.waveCd-=dt;if(XV.waveCd<=0&&rnd()<dt*.25){XV.wave={t:0,d:6};XV.waveCd=55+rnd()*60}}}}
+ if(feat('crowd2')&&G.live){if(XV.wave){XV.wave.t+=dt;if(XV.wave.t>XV.wave.d)XV.wave=null}else if(G.phase=='pre'&&XV.ex.U<.1&&XV.ex.C<.1){XV.waveCd-=dt;if(XV.waveCd<=0&&vrnd()<dt*.25){XV.wave={t:0,d:6};XV.waveCd=55+vrnd()*60}}}}
 function vOverlay(dt){const now=performance.now()/1000;if(feat('wx2')&&feat('weather')){if(typeof camWorld=='function')camWorld(vSplDraw);else vSplDraw()}
- if(feat('crowd2')){const hm=vHome(),e=Math.min(1,(XV.ex[hm]||0)+.3*(XV.ex[vOth(hm)]||0));if(e>.45)for(let i=0;i<4;i++)if(rnd()<e*.45){const x=rnd()*W,y=26+rnd()*(TOP-46);X.fillStyle='#fff';X.fillRect(x,y,2,2);X.fillStyle='rgba(255,255,255,.35)';X.fillRect(x-2,y-2,6,6)}}
+ if(feat('crowd2')){const hm=vHome(),e=Math.min(1,(XV.ex[hm]||0)+.3*(XV.ex[vOth(hm)]||0));if(e>.45)for(let i=0;i<4;i++)if(vrnd()<e*.45){const x=vrnd()*W,y=26+vrnd()*(TOP-46);X.fillStyle='#fff';X.fillRect(x,y,2,2);X.fillStyle='rgba(255,255,255,.35)';X.fillRect(x-2,y-2,6,6)}}
  if(feat('field3')&&XV.fd>0&&P&&!P.kr&&G.phase!='replay'){const x1=P.L+G.ytg*G.dir,s=P2(x1,0);X.save();X.globalAlpha=Math.min(1,XV.fd*1.6);X.font='900 italic 15px "Trebuchet MS",sans-serif';X.textAlign='center';X.fillStyle='#000a';X.fillText('FIRST DOWN',s[0]+2,s[1]-6+2-(1-XV.fd)*14);X.fillStyle='#ffd84d';X.fillText('FIRST DOWN',s[0],s[1]-6-(1-XV.fd)*14);X.restore()}
  if(XV.dnk&&feat('ballfx')){const q=XV.dnk,s=P2(q.x,q.y,q.z+1.5+(1.2-q.t)*2);X.save();X.globalAlpha=Math.min(1,q.t*2);X.font='900 italic 22px "Trebuchet MS",sans-serif';X.textAlign='center';X.fillStyle='#000a';X.fillText('DOINK!',s[0]+2,s[1]+2);X.fillStyle='#facc15';X.fillText('DOINK!',s[0],s[1]);X.restore()}}
 {const _dr=draw;draw=function(){const now=performance.now()/1000,dt=Math.min(.05,XV.last?now-XV.last:0);XV.last=now;XV.dt=dt;try{if(G&&P){vTick(dt);vFeet(dt,now)}}catch(e){console.error(e)}_dr();try{if(G&&P)vOverlay(dt)}catch(e){console.error(e)}}}

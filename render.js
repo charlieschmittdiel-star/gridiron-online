@@ -94,7 +94,7 @@ function drawBall(s,k,b,now){if(b._px!=null){const dx=s[0]-b._px,dy=s[1]-b._py;i
  X.fillStyle='#fff';if(eoe||lace||!(b.st=='air'||b.st=='kick')){X.fillRect(-2*k,-.7,4*k,1.3);X.fillRect(-.5,-1.8*k,1,3.6*k)}else X.fillRect(-2.6*k,-.4,5.2*k,.8);X.restore()}
 // ---------- main draw ----------
 function draw(){const L=P.L,d=G.dir,b=P.b,now=performance.now()/1000;ragTick();camX+=(clamp((typeof camTgt=='function'?camTgt(b,L):(G.phase=='play'||G.phase=='kick'?b.x:L))-48,-2,26)-camX)*(typeof camK=='function'?camK():.1);
- {const ks=typeof KS=='number'?KS:1,sh=shakeT>0?shakeA*shakeT/.28:0;X.setTransform(ks,0,0,ks,(rnd()-.5)*sh*ks,(rnd()-.5)*sh*ks)}X.imageSmoothingEnabled=false;X.clearRect(0,0,W,H);drawField();
+ {const ks=typeof KS=='number'?KS:1,sh=shakeT>0?shakeA*shakeT/.28:0;X.setTransform(ks,0,0,ks,(vrnd()-.5)*sh*ks,(vrnd()-.5)*sh*ks)}X.imageSmoothingEnabled=false;X.clearRect(0,0,W,H);drawField();
  if(!P.kr&&!G.rp){X.lineWidth=3;X.strokeStyle='#4aa3ff';gline(L,0,L,FW);if(!P.kk){X.strokeStyle='#ffd84d';gline(L+G.ytg*d,0,L+G.ytg*d,FW)}}
  if(G.poss=='U'&&G.phase=='pre'){P.off.slice(1).forEach((p,k)=>{if(!p.route.length)return;X.strokeStyle=sel==k+1?'#ffd84d':'#ffffffb0';X.lineWidth=2;X.setLineDash([6,4]);const s0=p.mo&&p.mo.length?p.mo[p.mo.length-1]:[p.sx,p.sy];gpath([s0,...p.route]);X.setLineDash([])});
   P.off.forEach(p=>{if(p.mo&&p.mo.length){X.strokeStyle='#ff9f43';X.lineWidth=2;X.setLineDash([2,4]);gpath([[p.sx,p.sy],...p.mo]);X.setLineDash([])}})}

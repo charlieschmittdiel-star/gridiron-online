@@ -249,8 +249,11 @@ function draw(){const L=P.L,d=G.dir,b=P.b;camX+=(clamp((G.phase=='play'?b.x:L)-4
  X.textAlign='left';X.fillStyle='#8b5a2b';X.beginPath();X.ellipse(px(b.x),py(b.y)-(b.st=='air'?8:b.st=='tip'?4+Math.sin(Math.PI*Math.min(1,b.tt/b.T2))*(b.tipH?b.tipH*7.5:18):0),6,4,0,0,7);X.fill();
  if(G.poss!='U'&&cd){const bs=$('dctl').children;if(bs[3]){bs[1].style.opacity=cd.hk>0?.4:1;bs[2].style.opacity=cd.hcool>0?.4:1;bs[3].style.opacity=(cd.pr||P.t>1.6||P.b.st!='qb')?.4:1;bs[4].style.opacity=cd.swk>0?.4:1}}
  const m=Math.max(0,G.clk|0);$('hud').textContent=`YOU ${G.sc[0]} - ${G.sc[1]} ${G.opp.n.slice(0,14)}   Q${G.q}${G.ot?' OT':''} ${m/60|0}:${String(m%60).padStart(2,'0')}   ${G.down} & ${G.ytg}   ${G.poss=='U'?'Your ball':'CPU ball'}   Audibles: ${G.aud}`;$('msg').textContent=G.msg}
+// gameTick = one frame of the game's rules (players move, the ball flies, plays end). draw = show it. They are kept apart
+// so that online, the host can run gameTick and send the result, while a guest only draws what it receives.
+function gameTick(dt){if(careerLoop(dt)){}else if(G.phase=='play')step(dt);else if(G.phase=='motion')motionStep(dt);else if(G.phase=='post'){G.pt-=dt;postStep(dt);if(G.pt<=0)next()}}
 let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
- try{moveBar();if(careerLoop(dt)){}else if(G.phase=='play')step(dt);else if(G.phase=='motion')motionStep(dt);else if(G.phase=='post'){G.pt-=dt;postStep(dt);if(G.pt<=0)next()}draw()}catch(e){console.error(e)}requestAnimationFrame(loop)}
+ try{moveBar();gameTick(dt);draw()}catch(e){console.error(e)}requestAnimationFrame(loop)}
 const wp=e=>{const r=C.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
 C.addEventListener('pointerdown',e=>{if(G.phase=='play'&&G.poss=='U'&&P.b.st=='qb'&&!P.scr&&!P.run&&qbIsMe()&&!autoMode()){P.aim={a:wp(e),c:wp(e)};C.setPointerCapture(e.pointerId)}});
 C.addEventListener('pointermove',e=>{if(P.aim)P.aim.c=wp(e)});

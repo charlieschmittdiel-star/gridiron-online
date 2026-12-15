@@ -215,7 +215,7 @@ function xField(){gPosts();const now=performance.now()/1000;
  if(G.night){X.fillStyle='rgba(4,8,24,.6)';X.fillRect(0,0,W,TOP-6);const off=-((camX*S*.8)%400)-200;for(let x=off+120;x<W+400;x+=400){const g=X.createRadialGradient?X.createRadialGradient(x+2,4,2,x+2,4,60):null;if(g&&g.addColorStop){g.addColorStop(0,'rgba(255,246,200,.55)');g.addColorStop(1,'rgba(255,246,200,0)');X.fillStyle=g;X.fillRect(x-60,0,124,64)}X.fillStyle='#fffbe6';X.fillRect(x-14,0,32,8)}X.fillStyle='rgba(8,14,40,.2)';X.fillRect(0,TOP-6,W,H)}
  if(feat('weather')){if(G.wx=='snow'){X.fillStyle='rgba(240,245,255,.3)';X.fillRect(0,TOP-6,W,H)}else if(G.wx=='rain'){X.fillStyle='rgba(20,30,60,.16)';X.fillRect(0,0,W,H)}}
  if(R.lg.po&&G.live&&feat('night')){X.fillStyle='#facc15';X.font='bold 15px "Trebuchet MS",sans-serif';X.textAlign='center';X.fillText(RD[R.lg.po.rd].toUpperCase(),W/2,TOP-16);X.textAlign='left';
-  for(let i=0;i<4;i++)if(rnd()<.35){X.fillStyle='#fff';X.fillRect(rnd()*W,26+rnd()*(TOP-46),2,2)}}
+  for(let i=0;i<4;i++)if(vrnd()<.35){X.fillStyle='#fff';X.fillRect(vrnd()*W,26+vrnd()*(TOP-46),2,2)}}
  if(G.flag&&G.phase=='post'){const s=P2(G.flag.x,G.flag.y),w=Math.sin(now*9)*1.5;X.fillStyle='#facc15';X.beginPath();X.moveTo(s[0],s[1]);X.lineTo(s[0]+8,s[1]-3+w);X.lineTo(s[0]+1,s[1]-7);X.closePath();X.fill()}}
 {const _sp=sprite;sprite=function(p,t){if(p.gone)return 0;const jz=p.jz||0,k=scY(p.y);if(jz){X.save();X.translate(0,-jz*GZ*k)}const hy=_sp(p,t);
  if(feat('names')&&G.nmap&&!feat('model2')){const m=G.nmap[p.pid];if(m){const s=P2(p.x,p.y),c=TEAM[p.t]||TEAM.C;X.fillStyle=c.num||'#fff';X.font=`bold ${Math.max(6,Math.round(7*k))}px sans-serif`;X.textAlign='center';X.fillText(m.j,s[0],Math.round(s[1])-5.2*2.6*k);X.textAlign='left'}}
@@ -224,9 +224,13 @@ function xField(){gPosts();const now=performance.now()/1000;
  try{xTick(dt)}catch(e){console.error(e)}
  if(G.phase=='replay'&&G.rp)rpDraw(dt,_draw);else _draw();
  try{xOverlay(dt)}catch(e){console.error(e)}}}
-function xTick(dt){if(G.phase=='kick'&&!(CAR()&&autoMode()))kickTick(dt);
+// the rules part (kicks, and the tips that hold the play clock) runs with the game's rules in gameTick; the rest is
+// crowd noise and the play-by-play banner, which only matter on screen
+function xRules(dt){if(G.phase=='kick'&&!(CAR()&&autoMode()))kickTick(dt);tipCheck()}
+{const _gt=gameTick;gameTick=function(dt){_gt(dt);try{xRules(dt)}catch(e){console.error(e)}}}
+function xTick(dt){
  if(xRoar>0)xRoar-=dt;else if(AC){G.cv=(G.cv||0)-dt;if(G.cv<=0){G.cv=.5;crowd(!G.live?0:.05+(G.phase=='play'?.04:0)+(R.lg.po?.04:0)+(G.night?.015:0)+Math.abs(G.mom||0)/100*.05)}}
- if(G.pbT>0)G.pbT-=dt;tipCheck()}
+ if(G.pbT>0)G.pbT-=dt}
 function xOverlay(dt){
  // weather particles
  if(feat('weather')&&(G.wx=='rain'||G.wx=='snow')){const rain=G.wx=='rain',n=rain?130:90,wx=G.wind?G.wind.x:0;while(XWX.length<n)XWX.push({x:rnd()*W,y:rnd()*H,v:.5+rnd()*.5});
