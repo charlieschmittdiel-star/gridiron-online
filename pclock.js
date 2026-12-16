@@ -4,7 +4,7 @@
 // "Fair Catch" return play. Each part has its own switch on the Game features page.
 {const add=[['On the field','pclock','Play clock','A 40-second play clock runs before every snap (it shows next to the game clock). Snap before it hits zero or it is a 5-yard delay of game. On defense nothing runs while you line up: the ball is snapped when you press Snap, and the play clock and game clock drop by however long the offense wanted to take.'],
  ['On the field','tobtn','Timeout button','A Timeout button (or press Y) before any snap, on offense or defense, whenever you have timeouts left. It stops the game clock and resets the play clock.'],
- ['Playbook','audf','Audibles stay in formation','After you call a play, an audible can only switch to a play from the same formation (the same receivers split out on each side and the same backs). Plays you can\'t switch to are dimmed, and the formation is set until the snap.'],
+ ['Playbook','audf','Audibles stay in formation','After you call a play, an audible can only switch to a play from the same or a similar formation: at most one player lines up somewhere else (a tight end flexing out to make trips, a back splitting out wide, a receiver crossing to the other side). Your players shift over to the new spots. Plays you can\'t switch to are dimmed, and the formation is set until the snap.'],
  ['On the field','fcbtn','Fair catch button','The Fair Catch return play is gone. While a kickoff or punt is in the air, click Fair catch (or press F) to call one. Click it again to call it off.']];
  add.forEach(a=>{if(FEATS.some(f=>f[1]==a[1]))return;let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)})}
 // where they show on the Game features page
@@ -102,8 +102,11 @@ addEventListener('load',()=>{try{const _cp=ctlPage;ctlPage=function(...a){const 
  if(t){const n=t.parentElement.children.length,pad='<td></td>'.repeat(Math.max(0,n-2));let h='';if(feat('tobtn'))h+=`<tr><td>Timeout</td><td><kbd>Y</kbd></td>${pad}</tr>`;if(feat('fcbtn'))h+=`<tr><td>Fair catch (kickoff or punt in the air)</td><td><kbd>F</kbd></td>${pad}</tr>`;if(h)t.parentElement.insertAdjacentHTML('afterend',h)}}catch(e){}return r};try{$('hlp').onclick=()=>ctlPage()}catch(e){}}catch(e){}});
 
 // ---------- audibles stay in formation ----------
-// Once you've called a play, changing it is an audible, and an audible has to come from the same formation: the same
-// number of receivers split out on each side and the same number of backs (the QB can still move under center or back).
+// Once you've called a play, changing it is an audible, and an audible has to come from the same or a similar
+// formation. A formation is how many players are split out left, split out right, in the backfield and tight to the
+// line (the QB can still move under center or back); a similar one has at most one player in a different group, so a
+// tight end can flex out to make trips, a back can split out to go empty, or one receiver can cross to the other side.
+// Moving two or more (say, from three wide to goal line) is too big a change at the line. audshift.js shifts the players.
 pclCat('book','audf');
 const AUD={cap:0,n:null};
 function audSig(pts){const c={L:0,R:0,B:0,T:0};for(let i=1;i<=5;i++){const q=pts[i];if(!q)continue;const lat=q[1]-26.5,dep=-q[0];if(lat<-7.5)c.L++;else if(lat>7.5)c.R++;else if(dep>2.2)c.B++;else c.T++}return`${c.L}-${c.R}-${c.B}-${c.T}`}
@@ -111,7 +114,9 @@ function audNow(){const d=G.dir,L=P.L;return audSig(P.off.map(p=>[(p.sx-L)*d,p.s
 function audOf(n){const pl=allP()[n];if(!pl)return null;const pts=pl.p.map(e=>[Math.min(e[0],-.5),clamp(e[1],1,52)]);
  if(typeof FORMS!='undefined'&&feat('form')&&G.form&&FORMS[G.form]){const f=FORMS[G.form];for(const k in f)if(pts[k])pts[k]=[f[k][0],f[k][1]]}return audSig(pts)}
 const audOn=()=>feat('audf')&&G&&P&&G.called&&G.poss=='U'&&G.phase=='pre'&&!G.ch;
-const audOK=n=>!audOn()||n===P.name||audOf(n)===(P.audS||(P.audS=audNow()));
+// how many players line up in a different group between two formations (0 = the same formation)
+function audGap(a,b){if(!a||!b)return 9;const x=a.split('-').map(Number),y=b.split('-').map(Number);let d=0;for(let i=0;i<4;i++)d+=Math.abs((x[i]||0)-(y[i]||0));return d/2}
+const audOK=n=>!audOn()||n===P.name||audGap(audOf(n),P.audS||(P.audS=audNow()))<=1;
 const audName=s=>{const[l,r,b]=s.split('-').map(Number),w=l+r;return(w>=4?(b?'4-wide':'empty'):l>=3||r>=3?'trips':w==3?'3-wide':w==2?(b>=2?'2-back':'2-wide'):'heavy')+' set'};
 {const _ap=applyPlay;applyPlay=function(n,...a){if(AUD.cap){AUD.n=n;return}
   // the formation button is locked once the play is called
@@ -119,9 +124,9 @@ const audName=s=>{const[l,r,b]=s.split('-').map(Number),w=l+r;return(w>=4?(b?'4-
   return _ap.call(this,n,...a)}}
 {const _cg=chg;chg=function(fn){if(!audOn())return _cg((...x)=>{const r=fn(...x);try{if(P&&G.poss=='U'){P.audS=audNow();P.audF=G.form||null}}catch(e){}return r});
   AUD.cap=1;AUD.n=null;try{fn()}catch(e){}finally{AUD.cap=0}const n=AUD.n;
-  if(n&&!audOK(n)){G.msg=`Audibles have to stay in this formation (${audName(P.audS||audNow())}). ${n} lines up differently.`;ui();return}
+  if(n&&!audOK(n)){G.msg=`Audibles have to stay close to this formation (${audName(P.audS||audNow())}). ${n} moves too many players.`;ui();return}
   return _cg(fn)}}
 // plays you can't audible to are dimmed in the playbook and the play bar
-function audDim(root){if(!root)return;const on=audOn();root.querySelectorAll('[data-p]').forEach(b=>{const no=on&&!audOK(b.dataset.p);if(b.classList.contains('noaud')!==no){b.classList.toggle('noaud',no);if(no)b.title='Not in this formation';else if(b.title=='Not in this formation')b.title=''}})}
-{const _pb=pbHTML;pbHTML=function(u,...a){let h=_pb.call(this,u,...a);try{if(u&&audOn()){h=h.replace('(changing it uses an audible:',`(same formation only: ${audName(P.audS||audNow())} · changing it uses an audible:`);const box=document.createElement('div');box.innerHTML=h;audDim(box);h=box.innerHTML}}catch(e){console.error(e)}return h}}
+function audDim(root){if(!root)return;const on=audOn();root.querySelectorAll('[data-p]').forEach(b=>{const no=on&&!audOK(b.dataset.p);if(b.classList.contains('noaud')!==no){b.classList.toggle('noaud',no);if(no)b.title='Too far from this formation';else if(b.title=='Too far from this formation')b.title=''}})}
+{const _pb=pbHTML;pbHTML=function(u,...a){let h=_pb.call(this,u,...a);try{if(u&&audOn()){h=h.replace('(changing it uses an audible:',`(same or similar formation: ${audName(P.audS||audNow())} · changing it uses an audible:`);const box=document.createElement('div');box.innerHTML=h;audDim(box);h=box.innerHTML}}catch(e){console.error(e)}return h}}
 {const _dr=draw;draw=function(...a){const r=_dr.apply(this,a);try{if(G&&P&&G.phase=='pre'){audDim($('plays'))}}catch(e){}return r}}
