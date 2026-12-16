@@ -11,11 +11,13 @@
 //    against it, being shoved into it by another car), it is eased back onto the track, turned to face along it, and
 //    kept moving; a car that sits pinned against a wall with the gas down for a moment is freed the same way.
 // This file wraps functions from race.js, hood.js and cars.js and leaves the originals alone. Load it after race.js.
+// race4.js (more tracks) reaches the big track's numbers and picture through this
+const RC2={big:null,reset:null,draw:null,unstick:null};
 (function(){
 if(typeof SPW!='object'||typeof rcGo!='function')return;
 const MAP={};['x','y','w','h','cx','cy','Ls','Ro','Ri','Rm','L','s0'].forEach(k=>MAP[k]=SPW[k]);
 const BIG={x:4700,y:350,w:4100,h:2100,cx:6750,cy:1400,Ls:1000,Ro:790,Ri:450};BIG.Rm=(BIG.Ro+BIG.Ri)/2;BIG.L=4*BIG.Ls+2*Math.PI*BIG.Rm;BIG.s0=BIG.Ls;
-let big=false,pic=null;
+let big=false,pic=null;RC2.big=BIG;RC2.reset=()=>{pic=null};
 function bigOn(){if(big)return;big=true;Object.assign(SPW,BIG)}
 function bigOff(){if(!big)return;big=false;Object.assign(SPW,MAP);
  // anyone still out at the big track goes back outside the gate
@@ -23,7 +25,7 @@ function bigOff(){if(!big)return;big=false;Object.assign(SPW,MAP);
   if(HD&&HD.me&&HD.me.x>HDW-20){HD.me.x=MAP.cx;HD.me.y=MAP.y-40}}catch(e){console.error(e)}}
 // the big track's picture, drawn once (at half size, to keep it light) with race.js's own drawing
 function bigPic(){if(pic)return pic;const was=big;bigOn();try{const c=document.createElement('canvas'),K=.5;c.width=Math.ceil(BIG.w*K);c.height=Math.ceil(BIG.h*K);const g=c.getContext('2d');if(!g||!g.fillRect)return null;
-  g.scale(K,K);g.translate(-BIG.x,-BIG.y);rcDraw(g);
+  g.scale(K,K);g.translate(-BIG.x,-BIG.y);if(RC2.draw){RC2.draw(g);pic=c;return c}rcDraw(g);
   // a bigger stadium needs a bigger crowd: more people in the stands
   const sd={v:11},r=()=>(sd.v=(sd.v*16807)%2147483647)/2147483647,cols=['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#f8fafc','#111827','#ec4899','#14b8a6','#facc15'],sk=['#f1c27d','#e0ac69','#c68642','#8d5524','#5c3a1e','#ffdbac'];
   for(let i=0;i<26000;i++){const px=BIG.x+10+r()*(BIG.w-20),py=BIG.y+10+r()*(BIG.h-20);if(rcD(px,py)<BIG.Ro+50)continue;if(py<BIG.y+80&&Math.abs(px-BIG.cx)<80)continue;
@@ -40,7 +42,7 @@ if(typeof hdHide=='function'){const _hh=hdHide;hdHide=function(...a){try{if(big)
   if(big&&HD&&HD.me){const Z=HD.Z,vw=innerWidth/Z,vh=innerHeight/Z;HD.cam=[HD.me.x-vw/2,HD.me.y-vh/2]}}catch(e){console.error(e)}return r}}
 // ---------- never stuck in the walls ----------
 // back onto the track: toward the middle of the racing surface, then turned to face along it (whichever way is closer)
-function unstick(C){const px=clamp(C.x,SPW.cx-SPW.Ls,SPW.cx+SPW.Ls);let dx=C.x-px,dy=C.y-SPW.cy,d=Math.hypot(dx,dy);if(d<1){dx=0;dy=C.y<SPW.cy?-1:1;d=1}const ux=dx/d,uy=dy/d,sgn=d>SPW.Rm?-1:1;
+function unstick(C){if(RC2.unstick&&RC2.unstick(C))return;const px=clamp(C.x,SPW.cx-SPW.Ls,SPW.cx+SPW.Ls);let dx=C.x-px,dy=C.y-SPW.cy,d=Math.hypot(dx,dy);if(d<1){dx=0;dy=C.y<SPW.cy?-1:1;d=1}const ux=dx/d,uy=dy/d,sgn=d>SPW.Rm?-1:1;
  for(let i=0;i<90&&!hdCarFree(C.x,C.y,C.a);i++){C.x+=ux*sgn*4;C.y+=uy*sgn*4;const nd=rcD(C.x,C.y);if((sgn<0&&nd<=SPW.Rm)||(sgn>0&&nd>=SPW.Rm))break}
  {const t=rcPt(rcS(C.x,C.y),0)[2],da=Math.atan2(Math.sin(C.a-t),Math.cos(C.a-t));C.a=Math.abs(da)>Math.PI*.7?t+Math.PI:t}   // facing along the track (the race direction unless he was clearly facing the other way)
  for(let i=0;i<90&&!hdCarFree(C.x,C.y,C.a);i++){const p=rcPt(rcS(C.x,C.y),0);C.x+=(p[0]-C.x)*.15;C.y+=(p[1]-C.y)*.15}

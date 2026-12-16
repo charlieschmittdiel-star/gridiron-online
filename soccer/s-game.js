@@ -24,7 +24,9 @@ function homeSpot(e){const k=e.t,s=G.dir[k],own=goalX(-s),b=G.b,att=G.lastTeam==
  const TMk=tacMod(k),line=(att?8+e.hx*86:5+e.hx*58)+TMk.line,shift=(bx0-(att?55:45))*(att?.35:.42);X=clamp(line+shift,4,att?100:92);Y=34+(e.hy-.5)*60*TMk.width;Y+=(b.y-34)*(att?.18:.32);
  return[own+s*X,clamp(Y,2,PW-2)]}
 // ---------- restarts ----------
-function kickoff(k){G.ent.forEach(e=>{const [x,y]=homeSpot(e),s=G.dir[e.t],own=goalX(-s);e.x=own+s*Math.min(Math.abs(x-own),48);e.y=y;e.vx=e.vy=0});G.lastTeam=k;
+function kickoff(k){G.lastTeam=k;Object.assign(G.b,{x:52.5,y:34,own:null});   // the ball goes back to the centre spot first, so formation spots are not pulled toward where the last goal was scored
+ // everyone lines up in his own half, spread in depth by his formation spot (the old 'attack/defend' lines all got squeezed onto the halfway line)
+ G.ent.forEach(e=>{const [x,y]=homeSpot(e),s=G.dir[e.t],own=goalX(-s),d=e.pos=='GK'?Math.abs(x-own):4+e.hx*54;e.x=own+s*Math.min(d,48);e.y=y;e.vx=e.vy=0});
  const T=onT(k).filter(e=>e.pos=='ST'||e.pos=='CM').sort((a,c)=>Math.abs(a.x-52.5)-Math.abs(c.x-52.5)),tk=T[0]||onT(k)[9];tk.x=52.5-G.dir[k]*.6;tk.y=34;Object.assign(G.b,{x:52.5,y:34,z:0,vx:0,vy:0,vz:0,own:null});
  G.phase='dead';G.dead={t:1.2,fn:()=>{G.phase='live';give(tk);const r=onT(k).filter(e=>e!==tk).sort((a,c)=>dist(a,tk)-dist(c,tk))[0];if(r&&!(G.ctl===tk&&!G.auto))passTo(tk,r,.6)}};setCtl()}
 function give(e){const b=G.b;b.own=e;b.lt=e;b.vx=b.vy=b.vz=0;b.z=0;G.lastTeam=e.t;e.cd.dec=.25+rnd()*.15;if(e.t===0&&!G.auto)G.ctl=e;G.ev.push('touch')}

@@ -17,13 +17,13 @@ const SPW_DRV=[['Rico Vance','#ef4444'],['Lena Park','#22c55e'],['Dusty Moore','
 const rcOn=()=>typeof feat=='function'&&feat('race')&&feat('cars');
 const SPW_B={k:'speedway',n:'Lakeside Speedway',ic:'🏁',x:SPW.x,y:SPW.y,w:SPW.w,h:SPW.h,door:'n',roof:'#334155'};HDBLD.push(SPW_B);
 // ---------- the track: distance from the middle line, how far round a lap a point is, and a point on the track ----------
-const rcD=(x,y)=>Math.hypot(x-clamp(x,SPW.cx-SPW.Ls,SPW.cx+SPW.Ls),y-SPW.cy);
+function rcD(x,y){return Math.hypot(x-clamp(x,SPW.cx-SPW.Ls,SPW.cx+SPW.Ls),y-SPW.cy)}   // (a function so race4.js can swap in the other tracks' shapes)
 function rcS(x,y){const {cx,cy,Ls,Rm}=SPW;if(x>=cx-Ls&&x<=cx+Ls)return y<cy?x-(cx-Ls):2*Ls+Math.PI*Rm+(cx+Ls-x);
  if(x>cx+Ls)return 2*Ls+Rm*(Math.atan2(y-cy,x-(cx+Ls))+Math.PI/2);let t=Math.atan2(y-cy,x-(cx-Ls));if(t<0)t+=2*Math.PI;return 4*Ls+Math.PI*Rm+Rm*(t-Math.PI/2)}
 function rcPt(s,off){const {cx,cy,Ls,Rm,L}=SPW;s=((s%L)+L)%L;const r=Rm+(off||0);if(s<2*Ls)return[cx-Ls+s,cy-r,0];s-=2*Ls;
  if(s<Math.PI*Rm){const t=-Math.PI/2+s/Rm;return[cx+Ls+Math.cos(t)*r,cy+Math.sin(t)*r,t+Math.PI/2]}s-=Math.PI*Rm;
  if(s<2*Ls)return[cx+Ls-s,cy+r,Math.PI];s-=2*Ls;const t=Math.PI/2+s/Rm;return[cx-Ls+Math.cos(t)*r,cy+Math.sin(t)*r,t+Math.PI/2]}
-const rcCurve=s=>{const {Ls,Rm,L}=SPW;s=((s%L)+L)%L;return(s>2*Ls&&s<2*Ls+Math.PI*Rm)||s>4*Ls+Math.PI*Rm};
+function rcCurve(s){const {Ls,Rm,L}=SPW;s=((s%L)+L)%L;return(s>2*Ls&&s<2*Ls+Math.PI*Rm)||s>4*Ls+Math.PI*Rm}
 const rcRel=s=>{let d=s-SPW.s0;d=((d%SPW.L)+SPW.L)%SPW.L;return d>SPW.L-400?d-SPW.L:d};
 // ---------- the stadium on the map ----------
 function rcCap(g,r){const {cx,cy,Ls}=SPW;g.beginPath();g.moveTo(cx-Ls,cy-r);g.lineTo(cx+Ls,cy-r);g.arc(cx+Ls,cy,r,-Math.PI/2,Math.PI/2);g.lineTo(cx-Ls,cy+r);g.arc(cx-Ls,cy,r,Math.PI/2,Math.PI*1.5);g.closePath()}
@@ -64,6 +64,8 @@ function rcMenu(note){const h=HCAR(),K=h.ride&&HD_CAR[h.ride],f=fame(),RS=RCS(),
   body+=hdRow(`${e.n} <span class="dim small">· ${e.laps} laps · rivals top out at ${hdMph(e.ai.top)} mph</span>`,`Prizes: 1st ${HM$(e.prize[0])} (+${e.fw} fame), 2nd ${HM$(e.prize[1])}, 3rd ${HM$(e.prize[2])}. Best lap ${rcT(s.best)} · wins ${s.W}.`,paid?`fee ${HM$(e.fee)}`:'just for fun',
    lock?`<span class="dim small">Needs fame ${e.fame}</span>`:!K?'':hdBtn(`rcGo(${i})`,paid?'Race':'Race again',paid?hdCan(e.fee):true),s.w===hw?'own':'')});
  hdPanel('speedway','🏁 Lakeside Speedway',body,note)}
+// a computer driver who has drifted into the wall is eased back onto the racing surface
+function rcKeep(o){const dd=rcD(o.x,o.y);if(dd<SPW.Ri+20||dd>SPW.Ro-20){const px=clamp(o.x,SPW.cx-SPW.Ls,SPW.cx+SPW.Ls),k=clamp(dd,SPW.Ri+20,SPW.Ro-20)/(dd||1);o.x=px+(o.x-px)*k;o.y=SPW.cy+(o.y-SPW.cy)*k;o.v*=.97}}
 // ---------- the race ----------
 function rcGo(i){const e=RACES[i],h=HCAR(),K=h.ride&&HD_CAR[h.ride],RS=RCS(),paid=RS[e.k].w!==h.wk;if(!HD||!K||!rcOn()||fame()<e.fame)return rcMenu();
  if(paid){if(!hdCan(e.fee))return rcMenu('Not enough money for the entry fee.');hdPay(`Speedway entry: ${e.n}`,-e.fee);RS[e.k].w=h.wk}
@@ -89,7 +91,7 @@ function rcStep(dt){const Q=HD&&HD.rc;if(!Q)return;Q.t+=dt;const C=HD.car;
    const look=70+o.v*.18,tp=rcPt(s+look,o.lane),want=Math.atan2(tp[1]-o.y,tp[0]-o.x);let da=want-o.a;da=Math.atan2(Math.sin(da),Math.cos(da));o.a+=clamp(da,-3.4*dt,3.4*dt);
    const corner=rcCurve(s+look+60)||rcCurve(s),vc=Math.sqrt(o.grip*(SPW.Rm+o.lane)),tgt=o.fin?Math.min(180,o.top):Math.min(o.top,corner?vc:o.top);
    o.v+=clamp(tgt-o.v,-700*dt,o.acc*dt);o.x+=Math.cos(o.a)*o.v*dt;o.y+=Math.sin(o.a)*o.v*dt;
-   const dd=rcD(o.x,o.y);if(dd<SPW.Ri+20||dd>SPW.Ro-20){const px=clamp(o.x,SPW.cx-SPW.Ls,SPW.cx+SPW.Ls),k=clamp(dd,SPW.Ri+20,SPW.Ro-20)/(dd||1);o.x=px+(o.x-px)*k;o.y=SPW.cy+(o.y-SPW.cy)*k;o.v*=.97}
+   rcKeep(o);
    if(!o.fin){rcLap(o,o.x,o.y,Q.t);if(o.prog>=goal){o.fin=++Q.nf;o.ft=Q.t}}});
   // bumping: other cars push you and each other; a hard hit dents your car
   const all=Q.ai.concat([{x:C.x,y:C.y,me:1}]);

@@ -77,9 +77,12 @@ function fc2Perf(s){const p=fc2Me();if(!p)return 1;const v=k=>s[SI[k]]||0;let x,
 // =============================== potential is a range ===============================
 const fc2PR=()=>feat('potrange')&&fc2Car()&&!!fc2Me();
 function fc2Cap(p,hi){for(let i=0;i<4;i++){const d=hi-fc2Pot(p);if(Math.abs(d)<.5)break;ST.forEach(k=>{p.mx[k]=clamp(Math.round(p.mx[k]+d),p.sk[k],99)})}}
-function fc2Range(rel){const p=fc2Me();if(!p)return;const o=ovr(p);
- if(rel)R.pr={lo:clamp(o+rel[0],o+1,96),hi:clamp(o+rel[1],o+5,99),sum:0,n:0};
- else if(!R.pr){const pt=fc2Pot(p);R.pr={lo:clamp(Math.min(pt-2,o+Math.round((pt-o)*.4)),o,98),hi:Math.max(pt,o+2),sum:0,n:0}}
+// Rookies are not expected to be great: the top of the range can only sit so far above where he is now, and the room
+// shrinks every year he ages (about +15 at 21, +11 at 23, +4 at 26 and older).
+const fc2Room=p=>Math.max(4,Math.round(4+(26-(p.age||21))*2.2));
+function fc2Range(rel){const p=fc2Me();if(!p)return;const o=ovr(p),room=fc2Room(p);
+ if(rel)R.pr={lo:clamp(o+rel[0],o+1,96),hi:clamp(Math.min(o+rel[1],o+room+3),o+5,99),sum:0,n:0};
+ else if(!R.pr){const pt=fc2Pot(p),hi=Math.max(Math.min(pt,o+room),o+2);R.pr={lo:clamp(Math.min(hi-2,o+Math.round((hi-o)*.35)),o,98),hi,sum:0,n:0}}
  if(R.pr.lo<o)R.pr.lo=o;if(R.pr.hi<R.pr.lo+1)R.pr.hi=Math.min(99,R.pr.lo+1);if(feat('potrange'))fc2Cap(p,R.pr.hi)}
 // after every game: story goals, and how well he played this season
 {const _cx=careerXP;careerXP=function(s,won,sim){const r=_cx(s,won,sim);try{if(fc2Car()&&s){const p=fc2Me(),pf=fc2Perf(s),played=!sim||s.some(x=>x>0);
@@ -92,7 +95,7 @@ function fc2Range(rel){const p=fc2Me();if(!p)return;const o=ovr(p);
 if(typeof potGame=='function'){const _pg=potGame;potGame=function(...a){if(fc2PR())return'';return _pg.apply(this,a)}}
 // a new season: the range narrows toward how he played
 {const _ns=newSeason;newSeason=function(...a){try{if(fc2PR()){fc2Range();const p=fc2Me(),P=R.pr,o=ovr(p),w=P.hi-P.lo,avg=P.n?P.sum/P.n:1,c=(P.lo+P.hi)/2;
-   const nw=Math.max(2,Math.round(w*.6)),sh=clamp((avg-1)*w*.55,-w*.4,w*.4);let lo=Math.round(c+sh-nw/2),hi=lo+nw;if(hi>99){lo-=hi-99;hi=99}lo=Math.max(lo,o);if(hi<lo+1)hi=Math.min(99,lo+1);
+   const nw=Math.max(2,Math.round(w*.6)),sh=clamp((avg-1)*w*.55,-w*.4,w*.4);let lo=Math.round(c+sh-nw/2),hi=lo+nw;const rm=o+fc2Room(p);if(hi>rm){lo-=hi-rm;hi=rm}if(hi>99){lo-=hi-99;hi=99}lo=Math.max(lo,o);if(hi<lo+1)hi=Math.min(99,lo+1);
    const was=`${P.lo}-${P.hi}`;R.pr={lo,hi,sum:0,n:0};fc2Cap(p,hi);addNews(`Scouts update ${p.n}'s potential: ${lo}-${hi} (was ${was})${avg>=1.15?', after a strong season':avg<=.85?', after a poor season':''}.`)}}catch(e){console.error(e)}
   return _ns.apply(this,a)}}
 // =============================== the career page ===============================
