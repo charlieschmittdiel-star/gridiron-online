@@ -149,8 +149,8 @@ HWX.push({z:46,f:g=>{const S=(x,y,t)=>hdSign(g,x,y,t,14,'#5b3a1ecc');
 // solid: the mesas, rocks, barn, silo, snowman and scarecrow
 {const _so=hdSolid;hdSolid=function(x,y,rad,...a){if(_so.call(this,x,y,rad,...a))return true;try{if(x<HW_W0-60||(HD&&HD.rc))return false;for(const q of AR_SOL)if(arNear(q,x,y,rad))return true}catch(e){}return false}}
 // ---------- what moves: weather, animals, tracks ----------
-let ARS=null;
-function arS(){if(ARS&&ARS.HD===HD)return ARS;const R=Math.random,M=HW_MT,S={HD,k:undefined,k2:null,kT:0,tr:[],pf:[],trD:0,side:1,brT:0,duT:0,iv:[0,0],last:{},t:0};
+let ARST=null;
+function arS(){if(ARST&&ARST.HD===HD)return ARST;const R=Math.random,M=HW_MT,S={HD,k:undefined,k2:null,kT:0,tr:[],pf:[],trD:0,side:1,brT:0,duT:0,iv:[0,0],last:{},t:0};
  S.fx=[];for(let i=0;i<150;i++)S.fx.push({x:R(),y:R(),z:.3+R()*.7,p:R()*7});S.sd=[];for(let i=0;i<22;i++)S.sd.push({x:R(),y:R(),p:R()*7});
  const fl=(hx,hy,n,c,rr)=>{const b=[];for(let i=0;i<n;i++){const a=R()*7,d=8+R()*rr;b.push({ox:Math.cos(a)*d,oy:Math.sin(a)*d,x:hx+Math.cos(a)*d,y:hy+Math.sin(a)*d,a:R()*7,ph:R()*7,h:0,vx:0,vy:0,th:R()*7})}return{hx,hy,b,st:'g',t:0,c}};
  S.fl=[fl(5080,1650,7,'pigeon',34),fl(5330,1675,6,'pigeon',30),fl(5900,1725,8,'pigeon',40),fl(4675,1420,6,'pigeon',28),fl(4540,2200,9,'crow',60),fl(5480,2200,6,'crow',50)];
@@ -158,7 +158,7 @@ function arS(){if(ARS&&ARS.HD===HD)return ARS;const R=Math.random,M=HW_MT,S={HD,
  const bh=[];const rr=arR(99);let n=0;while(bh.length<16&&n++<4000){const x=HW_W0+100+rr()*3000,y=40+rr()*1200;if(arAt(x,y)=='meadow'&&!hwOn(x,y))bh.push([x,y])}
  for(let i=0;i<5;i++)bh.push([5900+Math.cos(i*1.26)*130,330+Math.sin(i*1.26)*130]);S.bf=bh.map(([x,y],i)=>({x,y,p:i*1.7,c:['#fb923c','#f8fafc','#60a5fa','#facc15','#f472b6'][i%5]}));
  S.trac={row:0,dir:1,dn:1,x:AR_FIELD[3].x+25,y:AR_FIELD[3].y+20,a:0,tn:-1,say:0,cool:0};S.eg={A:0};
- ARS=S;return S}
+ ARST=S;return S}
 function arTwSpawn(t,any){for(let n=0;n<60;n++){const y=60+Math.random()*2380,x=any?arDx(y)+30+Math.random()*560:arDx(y)+25;if(arAt(x,y)=='desert'&&!hdSolid(x,y,12)&&!hwOn(x,y)){t.x=x;t.y=y;t.h=0;t.hv=60;return}}t.x=7000;t.y=1200}
 const arPuff=(S,o)=>{if(S.pf.length<260)S.pf.push(Object.assign({t:0,life:1,r0:3,r1:12,c:'255,255,255',a:.6,vx:0,vy:0,top:0},o))};
 function arStep(dt,x0,y0,dr){const S=arS(),me=HD.me,Z=HD.Z,vw=innerWidth/Z,vh=innerHeight/Z;S.t+=dt;
@@ -265,9 +265,9 @@ if(typeof hdCarStep=='function'){const _cs=hdCarStep;hdCarStep=function(dt,...a)
   try{if(C&&HD.drive&&C.x>HW_W0&&hwLive()&&arOn()&&!hwOn(C.x,C.y)&&(C.x!==x0||C.y!==y0)){
    if(arIce(C.x,C.y)){C.a=a0+(C.a-a0)*.35;if(!HDK.w&&!HDK.s&&!HDK[' '])C.v=v0*(1-.15*dt)}else if(arAt(C.x,C.y)=='snow')C.a=a0+(C.a-a0)*.75;
    // the tractor: you can't drive through it
-   const T=ARS&&ARS.HD===HD?ARS.trac:null;if(T&&Math.hypot(C.x-T.x,C.y-T.y)<36){C.x=x0;C.y=y0;HD.me.x=x0;HD.me.y=y0;if(Math.abs(v0)>150)hdToast('You bumped the tractor. The farmer shakes a fist at you.');C.v=-v0*.3}}}catch(e){console.error(e)}return r}}
+   const T=ARST&&ARST.HD===HD?ARST.trac:null;if(T&&Math.hypot(C.x-T.x,C.y-T.y)<36){C.x=x0;C.y=y0;HD.me.x=x0;HD.me.y=y0;if(Math.abs(v0)>150)hdToast('You bumped the tractor. The farmer shakes a fist at you.');C.v=-v0*.3}}}catch(e){console.error(e)}return r}}
 // walking into the tractor: it nudges you aside
-{const _st=hdStep;hdStep=function(dt,...a){const r=_st.call(this,dt,...a);try{const T=ARS&&HD&&ARS.HD===HD&&arOn()&&hwLive()?ARS.trac:null,me=HD&&HD.me;if(T&&me&&!HD.drive){const d=Math.hypot(me.x-T.x,me.y-T.y);
+{const _st=hdStep;hdStep=function(dt,...a){const r=_st.call(this,dt,...a);try{const T=ARST&&HD&&ARST.HD===HD&&arOn()&&hwLive()?ARST.trac:null,me=HD&&HD.me;if(T&&me&&!HD.drive){const d=Math.hypot(me.x-T.x,me.y-T.y);
   if(d<26&&d>0.01){const nx=T.x+(me.x-T.x)/d*26,ny=T.y+(me.y-T.y)/d*26;if(!hdSolid(nx,ny,10)){me.x=nx;me.y=ny}}}}catch(e){}return r}}
 // the HUD says where you are
 if(typeof hdHudX=='function'){const _hx=hdHudX;hdHudX=function(...a){const s=_hx.apply(this,a)||'';try{if(!HD||!hwLive())return s;const P=HD.drive&&HD.car?HD.car:HD.me,H=hwOn(P.x,P.y);
