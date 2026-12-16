@@ -13,14 +13,16 @@ free public PeerJS server only introduces the browsers; the game data then goes 
 | `dot.html` + `dot.js` | **Milestone 0**, the connection test: up to 4 browsers move dots on a field. Shows ping, updates per second, a smoothing on/off switch and a "pretend extra lag" setting. |
 | `vendor/peerjs.min.js` | PeerJS 1.5.5 (MIT, license next to it), kept here so the game does not depend on a CDN. |
 
-None of this is part of the bundled game yet: `build/build.py` does not touch `online/`, and the game's own menu has no
-link here yet.
+The online code itself is not in the bundled game (`build/build.py` does not touch `online/`). The game only has the
+way in: **Play online** in the sidebar, under Play (`onlinelink.js` in the root, bundled like every other script, with
+its own switch on the Game features page, "Online link"). It opens `online/football.html`; on that page it opens the
+online panel instead.
 
 ## Trying it
 
 The page must be served over the web (or `http://localhost`), not opened as a file.
 
-**Watch a game (milestone 1):** open `online/football.html` on two devices. On one, press **Online**, then **Host a room**,
+**Watch a game (milestone 1):** open `online/football.html` on two devices (or press **Play online** in the sidebar). On one, press **Online**, then **Host a room**,
 and play as usual. On the other, press **Online**, type the code and press **Watch** (or open the invite link, which is
 `online/football.html?join=CODE`). The panel at the top left shrinks to a small pill with its **–** button; click the
 pill for the room details, the invite link, or Leave / Close room.

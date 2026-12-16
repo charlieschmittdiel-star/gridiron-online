@@ -41,9 +41,12 @@ const SECS=+arg('--secs',30),SHOTS=arg('--shots',null);
  const kbs=(await h.evaluate(()=>NET.sent)-sent0)/1024/SECS;
  // pause the host's game, give the guest time to catch up, compare
  await h.evaluate(()=>{window._olGt=gameTick;gameTick=function(){}});await h.waitForTimeout(700);
- const pick=()=>({ph:G.phase,sc:G.sc.join('-'),q:G.q,clk:Math.round(G.clk),down:G.down,ytg:G.ytg,poss:G.poss,msg:G.msg,ball:P&&P.b?[P.b.st,Math.round(P.b.x*10)/10,Math.round(P.b.y*10)/10].join(' '):''});
- const hs=JSON.stringify(await h.evaluate(pick)),gs=JSON.stringify(await g.evaluate(pick));
- check(hs==gs,`after ${plays} plays the guest shows the same game`,hs==gs?hs.slice(0,90)+'...':'host '+hs+' guest '+gs);
+ // (the ball within a few hundredths: positions are sent to 2 decimals)
+ const pick=()=>({ph:G.phase,sc:G.sc.join('-'),q:G.q,clk:Math.round(G.clk),down:G.down,ytg:G.ytg,poss:G.poss,msg:G.msg,ball:P&&P.b?P.b.st:'',bx:P&&P.b?P.b.x:0,by:P&&P.b?P.b.y:0});
+ const hv=await h.evaluate(pick),gv=await g.evaluate(pick),near=Math.abs(hv.bx-gv.bx)<.05&&Math.abs(hv.by-gv.by)<.05;
+ const r1=v=>Math.round(v*10)/10;for(const v of [hv,gv]){v.ball+=' '+r1(v.bx)+' '+r1(v.by);delete v.bx;delete v.by}
+ const hs=JSON.stringify(hv),gs=JSON.stringify(gv),same=JSON.stringify({...hv,ball:0})==JSON.stringify({...gv,ball:0})&&hv.ball.split(' ')[0]==gv.ball.split(' ')[0]&&near;
+ check(same,`after ${plays} plays the guest shows the same game`,same?hs.slice(0,90)+'...':'host '+hs+' guest '+gs);
  await h.evaluate(()=>{gameTick=window._olGt});
  console.log(`  ..   host sent ${kbs.toFixed(1)} KB/s; the guest held up to ${maxQ} updates (normal: 2-4)`);
  // the host opens a menu
