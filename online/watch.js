@@ -238,26 +238,47 @@ function golKeyFirst(e){
  if(e.type=='keydown')golAudio();
  if(typeof golP2Key=='function')golP2Key(e);
  e.stopImmediatePropagation();if(e.type=='keydown'&&(e.key==' '||e.key.startsWith('Arrow')))e.preventDefault()}
+// Leaving on purpose says so first ('bye'), so the other side doesn't wait for you to reconnect (rejoin.js). The
+// connection is closed a moment later, so the 'bye' gets there.
 function golLeave(why){
- const g=NET.role=='guest';netLeave();
+ const g=NET.role=='guest',pr=NET.peer;if(NET.role&&why!='host')netSend({t:'bye'});
+ const close=()=>{if(NET.peer===pr)netLeave()};
  // a guest's page holds the host's game now, so start it fresh; a host just closes the room and plays on
- if(g||document.body.classList.contains('golw'))return location.replace('online/football.html?bye='+(why||'left'));
+ if(g||document.body.classList.contains('golw')){GOL.role=null;return setTimeout(()=>{close();location.replace(golHere({bye:why||'left'}))},why=='host'?0:200)}
+ setTimeout(close,250);
+ if(typeof golRjClear=='function')golRjClear();
  if(typeof golP2Left=='function')golP2Left(null);GOL.role=null;GOL.guests.clear();golUI()}
+// this page's address with other settings (and the broker and relay settings, NET_PASS, kept)
+function golHere(set){const u=new URL('online/football.html',document.baseURI),q=new URLSearchParams(location.search);
+ NET_PASS.forEach(k=>{if(q.has(k))u.searchParams.set(k,q.get(k))});for(const k in set)if(set[k]!=null)u.searchParams.set(k,set[k]);return u.pathname+u.search}
 
 // ---------- connection callbacks ----------
 const golHostCb={
- onStatus:golStatus,
+ onStatus:(t,k)=>golStatus(t,k),
  onJoined(){GOL.role='host';GOL.mini=null;golUI()},
- onJoin(id,name){GOL.guests.set(id,{name,base:null,cast:0});if(GOL.mini==null)GOL.mini=1;golWho();golUI()},
- onLeave(id){if(typeof golP2Left=='function')golP2Left(id);GOL.guests.delete(id);golWho();golUI()},
+ onJoin(id,name,hello){
+  // tok: the guest's rejoin token (letters and numbers), so a friend who drops can get their seat back (rejoin.js)
+  const tok=hello&&typeof hello.tok=='string'&&/^[A-Za-z0-9]{6,16}$/.test(hello.tok)?hello.tok:null;
+  GOL.guests.set(id,{name,base:null,cast:0,tok});if(GOL.mini==null)GOL.mini=1;
+  if(typeof golRjJoin=='function')golRjJoin(id);if(typeof golSocJoin=='function')golSocJoin(id);golWho();golUI()},
+ onLeave(id){if(typeof golRjLeave=='function')golRjLeave(id);if(typeof golSocLeave=='function')golSocLeave(id);
+  if(typeof golP2Left=='function')golP2Left(id);GOL.guests.delete(id);golWho();golUI()},
+ onPageHide(){netSend({t:'bye'})},
  onMsg(m,id){
   if(m&&m.t=='rs'){const g=GOL.guests.get(id);if(g)g.base=null;return}   // a guest asks for everything again
+  if(m&&m.t=='bye'){const g=GOL.guests.get(id);if(g)g.bye=1;return}   // leaving on purpose: no waiting for them
+  if(m&&typeof golSocHostMsg=='function'&&golSocHostMsg(m,id))return;   // chat (social.js)
+  if(m&&typeof golLobbyHostMsg=='function'&&golLobbyHostMsg(m,id))return;   // the lobby (lobby.js)
   if(typeof golP2HostMsg=='function')golP2HostMsg(m,id)}};   // otherwise guests only send what Player 2 does (p2.js)
 const golGuestCb={
- onStatus:golStatus,
- onJoined(){GOL.role='guest';GOL.mini=0;golWatchOn();golUI()},   // open, so "Play as Player 2" is in sight
- onLeave(){golLeave('host')},
+ onStatus:(t,k)=>golStatus(t,k),
+ onJoined(){GOL.role='guest';GOL.mini=0;if(typeof golRjJoined=='function')golRjJoined();golWatchOn();golUI()},   // open, so "Play as Player 2" is in sight
+ // the connection dropped: try to get back in (rejoin.js), unless the host closed the room on purpose
+ onLeave(){if(!GOL.bye&&typeof golRejoin=='function'&&golRejoin())return;golLeave(GOL.bye?'closed':'host')},
+ onPageHide(){netSend({t:'bye'})},
  onMsg(m){
+  if(m.t=='bye'){GOL.bye=1;return}
+  if(typeof golSocGuestMsg=='function'&&golSocGuestMsg(m))return;   // chat, who joined (social.js)
   if(m.t=='cast'){m=golClean(m);GOL.host=String(m.name||'Host').slice(0,16);
    try{if(m.R&&m.R.pl){R=m.R;GOL.rpl=new Map(R.pl.map(p=>[p.id,p]));GOL.rset=new Set(R.pl)}}catch(e){}
    // the host's settings, but couch mode off: its "PLAYER 2: I J K L" sign is for a second keyboard, not for us
@@ -305,11 +326,11 @@ function golUI(){
  if(!GOL.open){el.innerHTML=`<button id="golo">Online</button>${s}`;$('golo').onclick=()=>{GOL.open=1;golUI()};return}
  el.innerHTML=`<div class="golrow"><b>Online</b><input id="goln" placeholder="Your name" maxlength="16" value="${golEsc(GOL.name)}">
   <button id="golh" class="golbig">Host a room</button><span>or</span><input id="golc" class="golci" placeholder="CODE" maxlength="4" value="${golEsc(GOL.code||'')}"><button id="golj">Watch</button><button id="golc2">✕</button></div>
-  <div class="golsub">Host: you play, friends watch live. Watch: type a friend's room code. (Playing together comes next.)</div>${s}`;
+  <div class="golsub">Host: you play, friends watch live or take the other team. Watch: type a friend's room code.</div>${s}`;
  const nm=()=>{GOL.name=($('goln').value.trim()||'Player').slice(0,16);try{localStorage.setItem('goName',GOL.name)}catch(e){}return GOL.name};
  $('golc').oninput=()=>{GOL.code=$('golc').value};
  $('golh').onclick=()=>netHost(golHostCb,nm());
- $('golj').onclick=()=>netJoin($('golc').value,golGuestCb,nm());
+ $('golj').onclick=()=>netJoin($('golc').value,golGuestCb,nm(),{tok:GOL.tok});
  $('golc').onkeydown=e=>{if(e.key=='Enter')$('golj').click()};
  $('golc2').onclick=()=>{GOL.open=0;golUI()}}
 // the "waiting" / "in the menus" sign over the field while watching (plain text: textContent)
@@ -334,5 +355,7 @@ function golFrame(now){
  try{GOL.name=localStorage.getItem('goName')||''}catch(e){}
  const q=new URLSearchParams(location.search),j=q.get('join'),bye=q.get('bye');
  if(j){GOL.open=1;GOL.code=j.toUpperCase().slice(0,4)}   // invite links: online/football.html?join=CODE
- if(bye){GOL.open=1;GOL.status=[bye=='host'?'The host left, or the connection dropped.':'You left the room.',bye=='host'?'bad':'']}
+ if(bye){GOL.open=1;GOL.status=[bye=='host'?'The host left, or the connection dropped.':bye=='closed'?'The host closed the room.':'You left the room.',bye=='left'?'':'bad']}
+ // a rejoin token for this page: the same one after a reconnect (rj on the address), else a new one
+ GOL.tok=/^[A-Za-z0-9]{6,16}$/.test(q.get('rj')||'')?q.get('rj'):Array.from({length:10},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.random()*32|0]).join('');
  golUI();requestAnimationFrame(golFrame)}

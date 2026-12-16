@@ -58,7 +58,8 @@ const SECS=+arg('--secs',30),SHOTS=arg('--shots',null);
  // the host closes the room
  await h.evaluate(()=>{GOL.mini=0;golUI()});await h.click('#golx');await g.waitForTimeout(2500);
  const after=await g.evaluate(()=>({q:location.search,note:(document.querySelector('#golp .gols')||{}).textContent||'',w:document.body.classList.contains('golw')}));
- check(after.q.includes('bye=host')&&!after.w&&/host left/.test(after.note),'guest page starts fresh when the host leaves',after.note);
+ // (closing the room on purpose says goodbye first, so the guest is told so and doesn't try to reconnect: rejoin.js)
+ check(after.q.includes('bye=closed')&&!after.w&&/closed the room/.test(after.note),'guest page starts fresh when the host closes the room',after.note);
  const back=await career(g);check(back==mine,"guest's own career is untouched",back);
  check(await h.evaluate(()=>!GOL.role&&!!G),'host plays on after closing the room');
  await T.done()

@@ -44,7 +44,10 @@ const SHOTS=arg('--shots',null);
  const until=async(cond,ms,what,noSnapC)=>{const t0=Date.now();while(Date.now()-t0<ms){if(await h.evaluate(cond))return true;
    if(await T.popup(h)){await h.waitForTimeout(200);continue}
    const st=await h.evaluate(()=>({ph:G.phase,poss:G.poss}));
-   if(st.ph=='pre'&&!(noSnapC&&st.poss=='C'))await h.keyboard.press('Enter');   // the host snaps every play (his own and Player 2's) and does nothing else
+   // the host snaps its own plays, Player 2 snaps theirs (milestone 3); an open question to Player 2 gets the first answer
+   if(await h.evaluate(()=>G.ch&&G.ch.k=='p2'))await g.evaluate(()=>{const b=document.querySelector('#gp2bar [data-k]');if(b)b.click()});
+   else if(st.ph=='pre'&&st.poss=='U')await h.keyboard.press('Enter');
+   else if(st.ph=='pre'&&st.poss=='C'&&!noSnapC)await g.keyboard.press('Enter');
    await h.waitForTimeout(250)}console.log('  ..   gave up waiting for '+what);return false};
  if(await until(()=>G.phase=='pre'&&G.poss=='C'&&!G.ch,120000,'Player 2 on offense',1)){
   await g.waitForFunction(()=>GP2.calls&&GP2.calls.side=='offense',null,{timeout:5000}).catch(()=>{});
@@ -53,7 +56,7 @@ const SHOTS=arg('--shots',null);
   if(want){await g.click(`#gp2bar [data-c="${want}"]`);await g.waitForTimeout(500)}
   check(want&&await h.evaluate(n=>P.name==n,want),'Player 2 picks the offense play from the bar',want);
   await h.evaluate(()=>{NET.lag=40});await g.evaluate(()=>{NET.lag=40});await g.waitForTimeout(2500);   // (ping is measured every second or so)
-  await h.keyboard.press('Enter');   // the host snaps
+  await g.keyboard.press('Enter');   // Player 2 snaps (milestone 3)
   await h.waitForFunction(()=>G.phase=='play'&&P.b.st=='qb'&&P.t>1.0,null,{timeout:8000}).catch(()=>{});
   // the guest notes, every frame, where its screen shows its QB (y) and where he would be without moving ahead (iy)
   await g.evaluate(()=>{window._sm=null;const f=gp2Pred;gp2Pred=function(n){const q=P&&P.off&&P.off[0],iy=q?q.y:0;f(n);

@@ -9,27 +9,41 @@
 //                  {t:'in',x,y}           where the stick points (-1..1), sent when it changes and 4 times a second
 //                  {t:'tap',k}            juke | hit | t1..t5 (throw to receiver 1-5)
 //                  {t:'call',n}           pick a play before the snap
+//                  {t:'dec',k}            a coach's call (milestone 3, below): snap | to (timeout) | spike | kneel | punt | fg,
+//                                         and the answers to a question the host's game asks Player 2: xp | two | deep | onside
 //   host -> guests {t:'p2',id,name}       who is Player 2 now (id null: nobody)
 //                  {t:'p2no',why}         the answer when the seat is taken
 //                  in every 'st': p2 (2: you are Player 2, 1: someone else is), p2a (couch mode is on right now: not in
 //                  career mode, a game is being played) and cl (the plays Player 2 can pick now, when that changes)
-// The host trusts none of it beyond "this direction, this button, this play from the list". Only one guest plays.
+// The host trusts none of it beyond "this direction, this button, this play from the list, this call when the rules
+// allow it". Only one guest plays.
+// Milestone 3: Player 2 runs their own team. They snap the ball on offense (the host can't snap it for them), and make
+// the calls the CPU used to make for that team: timeouts (offense or defense), spikes and kneels, 4th downs (punt,
+// field goal, or snap it and go for it), extra point or two after a touchdown, and kick deep or onside when behind.
 // Couch mode is switched on for the session only: the host's own setting for it is put back whenever settings are
 // saved, and when Player 2 leaves.
-const GP2={id:null,was:undefined,x:0,y:0,t:0,taps:{},thr:null,   // host: who plays, the host's own couch-mode setting, their stick
+const GP2={id:null,was:null,x:0,y:0,t:0,taps:{},thr:null,   // host: who plays, the host's own couch-mode setting, their stick
  who:null,whoName:'',me:0,act:0,calls:null,k:{},sent:'',sentT:0,bar:''};   // guest
 const GP2_TAPS={juke:'u',hit:'o',t1:'6',t2:'7',t3:'8',t4:'9',t5:'0'};
 
 // ---------- host ----------
+// the host's settings that change while a friend plays (put back when they stop, and kept out of saved settings):
+// couch mode on; "No waiting on defense" and "CPU two-minute spikes" off (both are only about a CPU offense, and the
+// offense is Player 2's now: the real-time clock runs while they line up, as for the host's own offense)
+const GP2_OPT={p2:1,rtdef:0,cpu2m:0};
+function gp2Opt(on){
+ if(on){if(!GP2.was){GP2.was={};for(const k in GP2_OPT)GP2.was[k]=Object.hasOwn(OPT,k)?{v:OPT[k]}:null}Object.assign(OPT,GP2_OPT);return}
+ if(!GP2.was)return;for(const k in GP2.was){const w=GP2.was[k];if(w)OPT[k]=w.v;else delete OPT[k]}GP2.was=null}
 function gp2Set(id){
- if(id&&!GP2.id)GP2.was=OPT.p2;
- if(id)OPT.p2=1;else if(GP2.id){if(GP2.was===undefined)delete OPT.p2;else OPT.p2=GP2.was}
+ if(!id&&GP2.id&&G&&G.ch&&G.ch.k=='p2')gp2Answer(null);   // a question to Player 2 was open: the CPU answers it
+ gp2Opt(!!id);
+ if(id)GP2.tok=(GOL.guests.get(id)||{}).tok||null;   // their rejoin token: the seat waits for it if they drop (rejoin.js)
  GP2.id=id||null;GP2.x=GP2.y=0;
  const g=id&&GOL.guests.get(id);netSend({t:'p2',id:GP2.id,name:g?g.name:''});
  try{if(G&&P)ui()}catch(e){}golUI()}
 // settings saved while a friend plays keep the host's own couch-mode choice
-{const _os=optSave;optSave=function(...a){if(!GP2.id||GOL.role!='host')return _os.apply(this,a);const v=OPT.p2;
- if(GP2.was===undefined)delete OPT.p2;else OPT.p2=GP2.was;try{return _os.apply(this,a)}finally{OPT.p2=v}}}
+{const _os=optSave;optSave=function(...a){if(!GP2.was||GOL.role!='host')return _os.apply(this,a);
+ gp2Opt(false);try{return _os.apply(this,a)}finally{gp2Opt(true)}}}
 // Player 2's stick: the guest's, while one is playing (any direction, not only the 8 of I J K L)
 {const _in=p2in;p2in=function(){
  if(GP2.id&&performance.now()-GP2.t<1000){const m=Math.hypot(GP2.x,GP2.y);if(m>.2)return[GP2.x/m,GP2.y/m,true]}
@@ -55,8 +69,63 @@ function golP2HostMsg(m,id){
  if(m.t=='in'){const c=v=>{v=+v;return isFinite(v)?Math.max(-1,Math.min(1,v)):0};GP2.x=c(m.x);GP2.y=c(m.y);GP2.t=performance.now();return}
  if(m.t=='tap'){const k=Object.hasOwn(GP2_TAPS,m.k)&&GP2_TAPS[m.k];if(k)gp2Tap(k);return}   // (not __proto__ & co.)
  if(m.t=='call'){const c=gp2Calls(),n=String(m.n);if(!c||!c.n.includes(n))return;
-  if(G.poss=='C'){G.p2off=n;applyPlay(n)}else{G.p2def=n;applyDef(n)}ui()}}
+  if(G.poss=='C'){G.p2off=n;applyPlay(n)}else{G.p2def=n;applyDef(n)}ui();return}
+ if(m.t=='dec'){const k=String(m.k);if(GP2_DEC.has(k))gp2Dec(k)}}
 function golP2Left(id){if(GP2.id&&(id==null||id==GP2.id))gp2Set(null)}
+// ---------- milestone 3: Player 2 runs their own team (host) ----------
+// gp2Live: a friend is Player 2 and couch mode is running a game right now
+const gp2Live=()=>GOL.role=='host'&&!!GP2.id&&p2on();
+const gp2Nm=()=>((GOL.guests.get(GP2.id)||{}).name)||'Player 2';
+const GP2_DEC=new Set(['snap','to','spike','kneel','punt','fg','xp','two','deep','onside']);
+const GP2_ASK_MS=20000;   // a question to Player 2 the CPU answers if nobody does
+// The CPU's own calls for its team are switched off while a friend runs it: no CPU kneels or spikes (cpuClockPre, and
+// the "CPU two-minute spikes" feature, GP2_OPT), no CPU 4th-down decisions, no CPU timeouts.
+{const f=cpuClockPre;cpuClockPre=function(...a){return gp2Live()?false:f.apply(this,a)}}
+{const f=cpu4th;cpu4th=function(...a){return gp2Live()?false:f.apply(this,a)}}
+{const f=cpuTimeouts;cpuTimeouts=function(...a){if(!gp2Live())return f.apply(this,a)}}
+// questions for Player 2: extra point or two (xpFlow), and kick deep or onside when behind (startKick). Asked with
+// G.ch={k:'p2',w,a}: that stops the snap and the host's play clock like the host's own questions do.
+function gp2Ask(w,a){G.ch={k:'p2',w,a:a||null};G.phase='pre';G.run=false;GP2.askT=performance.now()+GP2_ASK_MS;
+ G.msg=gp2Nm()+(w=='xp'?' scores! Extra point or go for 2?':' kicks off. Deep, or an onside kick?');ui()}
+function gp2Answer(c){const ch=G&&G.ch;if(!ch||ch.k!='p2')return;G.ch=null;GP2.askT=0;
+ if(ch.w=='xp'){if(c==null)c=cpuGoFor2()?'two':'xp';if(c=='two')chTwo();else doXP()}
+ else if(ch.w=='ko'){if(c=='onside'){onside('C');G.msg=String(G.msg).replace(/by the CPU/,'by '+gp2Nm())}else{G.koOK=1;startKick(...(ch.a||['ko','C']))}}
+ ui()}
+{const f=xpFlow;xpFlow=function(...a){if(gp2Live()&&G.poss=='C')return gp2Ask('xp');return f.apply(this,a)}}
+{const f=startKick;startKick=function(kind,kt,spot,...a){
+ if(kind=='ko'&&kt=='C'&&gp2Live()&&!G.koOK&&!G.ch&&feat('fakes')&&G.sc[1]<G.sc[0])return gp2Ask('ko',[kind,kt,spot]);
+ return f.call(this,kind,kt,spot,...a)}}
+// Player 2 snaps their own offense: the host's Snap (button, Enter, a pad) does nothing then. A motion play's second
+// snap (P.moDone), the play clock and the real-time clock still work as before.
+{const f=snap;snap=function(...a){
+ if(GOL.role=='host'&&G&&G.phase=='pre'&&P&&!P.moDone&&!GP2.snapping){
+  if(typeof gp2HoldMsg=='function'&&gp2HoldMsg())return;   // waiting for Player 2 to reconnect (rejoin.js)
+  if(gp2Live()&&G.poss=='C'&&!G.ch){G.msg=gp2Nm()+' snaps the ball. Pick your defense.';ui();return}}
+ return f.apply(this,a)}}
+// Player 2's calls, checked against the rules of the moment (as the host's own buttons are)
+function gp2Dec(k){
+ if(!gp2Live()||!G||!P||G.rp||G.paused||!$('modal').hidden)return;
+ const ch=G.ch;
+ if(ch&&ch.k=='p2'){if((ch.w=='xp'&&(k=='xp'||k=='two'))||(ch.w=='ko'&&(k=='deep'||k=='onside')))gp2Answer(k);return}
+ if(G.phase!='pre'||ch||(typeof GP2.hold=='object'&&GP2.hold))return;
+ const off=G.poss=='C',nm=gp2Nm(),fresh=!P.moDone;
+ if(k=='snap'&&off){P.rtGo=1;GP2.snapping=1;try{snap()}finally{GP2.snapping=0}}
+ else if(k=='to'){if(callTO(1)){G.msg=nm+' called a timeout. The clock is stopped.';if(P)P.pcl=null}}
+ else if(k=='spike'&&off&&fresh&&G.run&&G.down<4){spike2();G.msg=G.msg.replace(/^CPU spikes the ball/,nm+' spikes the ball')}
+ else if(k=='kneel'&&off&&fresh){kneel();G.msg=G.msg.replace(/^Kneel/,nm+' kneels')}
+ else if((k=='punt'||k=='fg')&&off&&fresh&&G.down==4){if(k=='punt')doPunt();else doFG()}
+ else return;
+ ui()}
+// the host's own bar while Player 2 decides: no buttons that would answer for them
+{const f=ui;ui=function(...a){const r=f.apply(this,a);try{gp2HostUI()}catch(e){console.error(e)}return r}}
+function gp2HostUI(){
+ if(GOL.role!='host'||!G||!P)return;const ch=G.ch,sn=$('snap');
+ if(ch&&ch.k=='p2'){const pl=$('plays');if(pl)pl.innerHTML=`<span class="p2l">Waiting for ${golEsc(gp2Nm())}: ${ch.w=='xp'?'extra point or go for 2':'kick deep or onside'}...</span>`;
+  if($('hint'))$('hint').textContent=G.msg;return}
+ if(!sn)return;const wait=gp2Live()&&G.phase=='pre'&&G.poss=='C';
+ if(wait){sn.textContent=gp2Nm().slice(0,12)+' snaps';sn.disabled=true;GP2.sdis=1}else if(GP2.sdis){GP2.sdis=0;sn.disabled=false;if(/ snaps$/.test(sn.textContent))sn.textContent='Snap'}}
+// nobody answered a question in time: the CPU answers it (checked in gp2Frame)
+function gp2AskTick(now){if(GP2.askT&&now>GP2.askT&&G&&G.ch&&G.ch.k=='p2'&&$('modal').hidden)gp2Answer(null);if(!(G&&G.ch&&G.ch.k=='p2'))GP2.askT=0}
 // extra values in each update to a guest (see the top)
 function golP2Extra(id,g){
  const o={p2:GP2.id?(GP2.id==id?2:1):0,p2a:GP2.id&&p2on()?1:0};
@@ -78,6 +147,7 @@ function golP2Key(e){
  if(!gp2Mine())return;const k=e.key.toLowerCase();
  if(e.type=='keyup'){GP2.k[k]=0;return}if(e.type!='keydown')return;
  GP2.k[k]=1;if(e.repeat)return;
+ if(k=='enter'||k=='y'){const d=k=='y'?'to':'snap';if(gp2Btns().some(b=>b[0]==d))gp2Send({t:'dec',k:d});return}   // Enter snaps, Y timeout
  if(Object.hasOwn(GP2_KEYS,k))gp2Send({t:'tap',k:GP2_KEYS[k]});
  else if(/^[1-9]$/.test(k)){
   if(GP2.calls&&G&&G.phase=='pre'){const n=GP2.calls.n[+k-1];if(n)gp2Send({t:'call',n})}
@@ -140,24 +210,42 @@ function gp2Draw(){
  if(G.poss=='C'&&G.phase=='play'&&P.b&&P.b.st=='qb')for(let i=1;i<=5;i++){const r=P.off[i];if(!r)continue;const t=P2(r.x,r.y,3.4);
   X.fillStyle='#f87171';X.beginPath();X.arc(t[0],t[1]-4,9,0,7);X.fill();X.fillStyle='#fff';X.fillText(i,t[0],t[1])}
  X.restore()}
-// the bar at the bottom while you play: your play calls before the snap, buttons for touch screens during the play
+// the calls Player 2 can make right now: [what goes to the host, the button's text]. Worked out from the guest's copy
+// of G (the host checks each one again).
+function gp2Btns(){
+ const o=[];if(!gp2Mine()||!GP2.act||!G||!P)return o;const ch=G.ch;
+ if(ch&&ch.k=='p2'){if(ch.w=='xp')o.push(['xp','Kick the extra point'],['two','Go for 2']);else if(ch.w=='ko')o.push(['deep','Kick it deep'],['onside','Onside kick']);return o}
+ if(G.phase!='pre'||ch)return o;const off=G.poss=='C';
+ if(off)o.push(['snap','Snap (Enter)']);
+ if(off&&G.down==4){let fd='';try{fd=' ('+fgDist()+' yd)'}catch(e){}o.push(['punt','Punt'],['fg','Field goal'+fd])}
+ if(G.run&&Array.isArray(G.to)&&G.to[1]>0)o.push(['to',`Timeout (${G.to[1]} left, Y)`]);
+ if(off&&G.run&&G.down<4)o.push(['spike','Spike']);
+ if(off&&(G.q>=4||(G.q==2&&G.clk<=120)))o.push(['kneel','Kneel']);
+ return o}
+const gp2DecHTML=b=>b.map(([k,t])=>`<button data-k="${k}" class="${k=='snap'?'gp2go':''}">${golEsc(t)}</button>`).join('');
+// the bar at the bottom while you play: your play calls and coach's calls before the snap, buttons for touch screens
+// during the play
 function gp2Bar(){
  let el=$('gp2bar');if(!el){el=document.createElement('div');el.id='gp2bar';document.body.appendChild(el)}
  if(!gp2Mine()){if(GP2.bar){GP2.bar='';el.innerHTML='';el.style.display='none'}return}
- const pre=G&&G.phase=='pre',off=G&&G.poss=='C',c=GP2.calls;
- const sig=JSON.stringify([GP2.act,pre,off,c,G&&G.phase=='play']);if(sig===GP2.bar)return;GP2.bar=sig;el.style.display='block';
+ if(!GP2.act&&typeof golLobbyBar=='function'&&golLobbyBar(el))return;   // between games: the lobby (lobby.js)
+ const pre=G&&G.phase=='pre',off=G&&G.poss=='C',c=GP2.calls,d=gp2Btns(),ch=G&&G.ch&&G.ch.k=='p2'?G.ch:null;
+ const sig=JSON.stringify([GP2.act,pre,off,c,G&&G.phase=='play',d,ch&&ch.w]);if(sig===GP2.bar)return;GP2.bar=sig;el.style.display='block';
+ const wire=()=>{el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>gp2Send({t:'call',n:b.dataset.c}));
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>gp2Send({t:'dec',k:b.dataset.k}))};
  if(!GP2.act){el.innerHTML=`<div class="gp2h">You're Player 2. Waiting for ${golEsc(GOL.host)} to start a game (exhibition or season: Player 2 can't play in career mode).</div>`;return}
  const tm=(G&&G.opp&&G.opp.n)||'CPU team';   // Player 2 is always the CPU team (its colours change with the matchup)
+ if(ch){el.innerHTML=`<div class="gp2h">${ch.w=='xp'?'Touchdown! Kick the extra point, or go for 2?':'You kick off, and you are behind: kick it deep, or try an onside kick?'} (the CPU picks in 20 seconds)</div><div class="gp2p gp2t">${gp2DecHTML(d)}</div>`;wire();return}
  const hint=off?'WASD move · 1-5 throw to that receiver · Space juke':'WASD move · F hit stick · Space juke';
- if(pre&&c){el.innerHTML=`<div class="gp2h">${golEsc(tm)} ${c.side} · pick a play (or press 1-9), ${golEsc(GOL.host)} snaps the ball</div><div class="gp2p">`+
-  c.n.map(n=>`<button data-c="${golEsc(n)}" class="${n==c.cur?'on':''}">${golEsc(n)}</button>`).join('')+'</div>';
-  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>gp2Send({t:'call',n:b.dataset.c}));return}
+ if(pre&&c){el.innerHTML=`<div class="gp2h">${golEsc(tm)} ${c.side} · pick a play (or press 1-9)${off?', then snap it (Enter)':`, ${golEsc(GOL.host)} snaps the ball`}${off&&G.down==4?' · 4th down: punt, kick, or snap it and go for it':''}</div><div class="gp2p gp2pl">`+
+  c.n.map(n=>`<button data-c="${golEsc(n)}" class="${n==c.cur?'on':''}">${golEsc(n)}</button>`).join('')+'</div>'+(d.length?`<div class="gp2p gp2d">${gp2DecHTML(d)}</div>`:'');
+  wire();return}
  el.innerHTML=`<div class="gp2h">You're the ${golEsc(tm)} ${off?'offense':'defense'} · ${hint}</div><div class="gp2p gp2t">`+
   (off?[1,2,3,4,5].map(i=>`<button data-t="t${i}">${i}</button>`).join('')+'<button data-t="juke">Juke</button>':'<button data-t="hit">Hit stick</button><button data-t="juke">Juke</button>')+'</div>';
  el.querySelectorAll('[data-t]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();gp2Send({t:'tap',k:b.dataset.t})})}
 // the guest's loop: send the stick, keep the bar up to date
 function gp2Frame(now){
- if(GOL.role=='host')gp2Hold(now);
+ if(GOL.role=='host'){gp2Hold(now);try{gp2AskTick(now)}catch(e){console.error(e)}}
  if(gp2Mine()){const s=gp2Stick(),j=s.join(',');if(j!==GP2.sent||now-GP2.sentT>250){GP2.sent=j;GP2.sentT=now;gp2Send({t:'in',x:s[0],y:s[1]})}}
  try{gp2Bar()}catch(e){console.error(e)}
  requestAnimationFrame(gp2Frame)}
@@ -172,7 +260,7 @@ function golP2UI(el){
  if(GOL.role=='host'){
   if(!GP2.id){row.textContent='Friends can press "Play as Player 2" to take the other team.';el.appendChild(row);return}
   const n=(GOL.guests.get(GP2.id)||{}).name||'';
-  row.innerHTML=`<span>${golEsc(n)} is Player 2 (${golEsc((G&&G.opp&&G.opp.n)||'the CPU team')}).${p2on()?'':' Player 2 plays in exhibition and season games, not career.'}</span><button id="gp2x">Make them watch</button>`;
+  row.innerHTML=`<span>${golEsc(n)} is Player 2 (${golEsc((G&&G.opp&&G.opp.n)||'the CPU team')}).${G&&G.live&&CAR()?' Player 2 plays in season, exhibition and friendly games, not career.':''}</span><button id="gp2x">Make them watch</button>`;
   el.appendChild(row);$('gp2x').onclick=()=>gp2Set(null);return}
  if(GOL.role=='guest'){
   if(GP2.me){row.innerHTML='<span>You are Player 2.</span><button id="gp2x">Just watch</button>';el.appendChild(row);$('gp2x').onclick=()=>netSend({t:'p2',on:0});return}

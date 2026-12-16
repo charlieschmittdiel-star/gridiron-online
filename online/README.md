@@ -6,9 +6,12 @@ free public PeerJS server only introduces the browsers; the game data then goes 
 
 | File | What it is |
 |---|---|
-| `football.html` | **Milestones 1 and 2**, watch a friend's game or play it with them: the normal football page plus the online panel. Open it instead of `index.html`. |
+| `football.html` | **Milestones 1-3**, watch a friend's game or play it with them: the normal football page plus the online panel. Open it instead of `index.html`. |
 | `watch.js` | Milestone 1: the host sends the game, a guest draws it (details below). |
-| `p2.js` | Milestone 2: a guest plays as Player 2, through the game's own 2-player couch mode (details below). |
+| `p2.js` | Milestones 2 and 3: a guest plays as Player 2, through the game's own 2-player couch mode, and runs their own team: snaps, timeouts, 4th downs, extra points, onside kicks (details below). |
+| `rejoin.js` | Getting back in after a dropped connection: the guest's page rejoins by itself, the host keeps Player 2's seat for 30 seconds. |
+| `lobby.js` | The lobby: an online friendly, where Player 2 picks a team and presses Ready and the host starts it. It doesn't count toward the host's season. |
+| `social.js` | Quick chat (set lines and emoji), "X joined / left / is back" notes, and the host's "Even out lag" switch. |
 | `net.js` | The connection: host a room, join by code, send messages (big ones are cut into pieces), version check (`NET_PROTO`), ping, timeouts, the relay fallback and which path a connection took (`netVia`). Knows nothing about football. |
 | `dot.html` + `dot.js` | **Milestone 0**, the connection test: up to 4 browsers move dots on a field. Shows ping, updates per second, a smoothing on/off switch and a "pretend extra lag" setting. |
 | `vendor/peerjs.min.js` | PeerJS 1.5.5 (MIT, license next to it), kept here so the game does not depend on a CDN. |
@@ -27,13 +30,33 @@ and play as usual. On the other, press **Online**, type the code and press **Wat
 `online/football.html?join=CODE`). The panel at the top left shrinks to a small pill with its **–** button; click the
 pill for the room details, the invite link, or Leave / Close room.
 
-**Play together (milestone 2):** the watching friend presses **Play as Player 2** in the panel and takes the CPU team.
+**Play together (milestones 2 and 3):** the watching friend presses **Play as Player 2** in the panel and takes the CPU team.
 On offense: WASD / arrows move the QB (and the ball carrier), **1-5** throw to the receiver with that number over his
 head, Space juke. On defense: WASD steers the defender nearest the ball (the "YOU" ring), **F** hit stick, Space juke.
-Before the snap, pick the play from the bar at the bottom (or 1-9). The host snaps every play. On a phone, the game's
-own stick and the bar's buttons do the same. Works in exhibition and season games, not in career mode (couch mode's
-rule). One friend plays; anyone else in the room watches. **Just watch** (guest) or **Make them watch** (host) hands the
-team back to the CPU.
+Before the snap, pick the play from the bar at the bottom (or 1-9). **Player 2 snaps their own offense** (Enter, or the
+green Snap button); the host snaps the host's offense. Player 2 also makes their team's calls from the bar: **Timeout**
+(Y, offense or defense), **Spike**, **Kneel**, and on 4th down **Punt** or **Field goal** (or snap it and go for it).
+After a Player 2 touchdown they pick extra point or go for 2, and when they kick off behind they pick deep or onside
+(the CPU answers if nobody does within 20 seconds). On a phone, the game's own stick and the bar's buttons do the same.
+Works in season, exhibition and friendly games, not in career mode (couch mode's rule). One friend plays; anyone else in
+the room watches. **Just watch** (guest) or **Make them watch** (host) hands the team back to the CPU.
+
+**Online friendly (the lobby):** between games, Player 2's bar is the lobby: pick **Your team** (any team in the host's
+league but the host's) and press **I'm ready**. The host's panel shows the pick; **Start the friendly** starts it. It
+plays like a challenge game: no result, standings or season stats for the host, and at the end both see the final score
+(the host gets **Rematch**). Quarter length and difficulty are the host's own settings. The pause menu has **Quit the
+friendly**. The host can still start a season game from the menus instead, with Player 2 as the CPU team.
+
+**Dropped connections:** if a friend's connection drops, their page starts fresh and joins the room again by itself
+(for up to 30 seconds; the panel counts down). If it was Player 2, the host keeps the seat: the CPU plays their team for
+the rest of the play, and the game waits at the next snap ("Waiting for ... to reconnect"). Back in, they are Player 2
+again. The host can press **Go on without them**; after 30 seconds the CPU keeps the team. Leaving on purpose (Leave,
+Close room, closing the tab) says goodbye first, so nobody waits or retries.
+
+**Chat and lag:** the **💬** button in the panel opens a list of set lines and emoji; they pop up at the right of the field
+for everyone (one every 1.2 seconds each). Everyone is told when a friend joins, leaves or is back. While a friend is
+Player 2, the host can tick **Even out lag**: the host's keys are then held back by half of Player 2's ping (at most
+150 ms), so both wait the same; Player 2's panel says "lag evened". Keyboard only: touch controls aren't held back.
 
 **Connection test (milestone 0):** open `online/dot.html` on two devices, **Host a room** on one, type the code on the
 other (or open `dot.html?join=CODE`). Move with WASD / the arrow keys, or hold a finger on the field.
@@ -134,6 +157,57 @@ the host sent. In the test, with a 76 ms ping: the QB moves 33 ms after the key 
 few hundredths of a yard of where the host has him. Other people's players (and the ball in the air) still show 110 ms
 plus half a ping late, which is what keeps them smooth.
 
+### Player 2 runs their own team (milestone 3)
+
+Player 2's coach's calls go to the host as `{t:'dec',k}` (`snap`, `to`, `spike`, `kneel`, `punt`, `fg`, and the answers
+`xp`, `two`, `deep`, `onside`). The host checks each against the rules of the moment (`gp2Dec`: Player 2's offense,
+before the snap, 4th down for a punt, timeouts left and the clock running for a timeout...) and makes the same call the
+game's own buttons make (`snap`, `callTO(1)`, `spike2`, `kneel`, `doPunt`, `doFG`). Kicks are the CPU kicker's (the
+kicking meter is only for the host's team).
+
+- **The CPU's calls for that team are off** while a friend is Player 2 (`gp2Live()`): `cpuClockPre` (CPU kneels and
+  spikes), `cpu4th`, `cpuTimeouts`, and through `OPT` for the session only (`GP2_OPT`, like couch mode itself) "CPU
+  two-minute spikes" and "No waiting on defense". So against Player 2's offense the real-time clock and the play clock
+  run while they line up, as they do for the host's offense, and a delay of game is on them.
+- **The host can't snap Player 2's play**: `snap` is wrapped; the host's Snap button reads "... snaps". A motion play's
+  second snap (`P.moDone`) still goes through. Player 2's snap sets `P.rtGo` so the real-time clock doesn't make them
+  wait like a CPU offense.
+- **Questions**: `xpFlow` (after a Player 2 touchdown) and `startKick` (Player 2 kicking off behind, with "Fake kicks
+  and onside" on) set `G.ch={k:'p2',w,a}` instead of letting the CPU pick. Like the host's own questions, that stops the
+  snap and the clocks; the host's bar shows "Waiting for ...". `gp2Answer` carries out the answer; after 20 seconds, or
+  when Player 2 leaves, the CPU answers (`cpuGoFor2`, a deep kick).
+
+### Dropped connections (rejoin.js)
+
+- Every page has a rejoin token (`GOL.tok`, 10 letters and numbers), sent in the join `hello` (net.js passes extra hello
+  values to the host's `onJoin`). The host keeps it per guest and on the Player 2 seat (`GP2.tok`).
+- Leaving on purpose sends `{t:'bye'}` first (Leave, Close room, and `onPageHide` when the tab closes); the connection is
+  closed a moment later so it gets there. A guest who lost the host without a `bye` reloads to
+  `?join=CODE&rj=TOKEN&rjd=UNTIL` and joins again every 1.5 seconds until `rjd`. Once in, `rjd` is taken off the address
+  (the token stays, so even a manual refresh plus Watch gets the seat back while it is held).
+- The host, losing Player 2 without a `bye`, sets `GP2.hold={tok,name,until}` and hands the team to the CPU. While held,
+  `gameTick` does nothing before a snap (so the clocks stand still) and `snap` says "Waiting for ... to reconnect". A
+  join with that token restores the seat (`golRjJoin`); one that arrives before the old connection was noticed as gone
+  (that takes up to 6 seconds) simply replaces it.
+
+### The lobby (lobby.js)
+
+- `{t:'lob',tm,r}` from Player 2 only: a team number between 1 and the league's last (0 is the host's team), ready or
+  not. The host sends back `lb` in each `st` when it changes: the pick, ready, minutes per quarter, difficulty and
+  whether a friendly is on. Someone who drops and comes back keeps their pick (same token).
+- `glbStart(tm)` starts the game the way a challenge does (`chStart` in gm.js) and marks it `G.olf`. `endGame` is
+  wrapped: a friendly ends with its own final screen and none of the season's bookkeeping (`result`, `mergeBox`, points).
+
+### Chat, notes and evening out lag (social.js)
+
+- Chat is `{t:'chat',i}`, an index into `GOL_CHAT`; the host checks it and the time since that person's last line, then
+  sends `{t:'chat',n,i}` to everyone. Notes are `{t:'note',k,n}` (join, left, back: "back" when a token that dropped
+  comes again within a minute). Both show with `textContent` only.
+- Even out lag: a key listener that runs before the game's own (capture, on `window`) stops each host key and sends an
+  identical one (`KeyboardEvent`, bubbling, from the same element) after half of Player 2's ping. Keys keep their order
+  even when the ping changes in between (`GSO.evDue`). The game's key handlers all read `e.key` and listen on the way
+  back up, so they treat the copies exactly like real keys.
+
 **Not shown to guests:** the host's tutorial tips (they are about the host's controls), highlight reels, and whatever
 the host does outside a football game (the Neighborhood, the career screens: the guest sees "... is in the menus").
 
@@ -141,8 +215,10 @@ the host does outside a football game (the Neighborhood, the career screens: the
 
 `build/online-test/` runs a host and guests in hidden browsers with a local PeerJS server (no internet needed):
 `watch-test.js` checks watching (milestone 1), `fx-test.js` checks replays, pop-ups and sounds on the guest,
-`p2-test.js` checks playing as Player 2 (milestone 2), `relay-test.js` checks the relay fallback and the "direct /
-relayed" label with its own local relay (node-turn). See the top of each file for how to run them; `lib.js` is what
+`p2-test.js` checks playing as Player 2 (milestone 2), `m3-test.js` checks Player 2's snaps and coach's calls
+(milestone 3), `rejoin-test.js` checks dropped connections, `lobby-test.js` the lobby and the friendly, `social-test.js`
+chat, notes and evening out lag, `relay-test.js` checks the relay fallback and the "direct / relayed" label with its
+own local relay (node-turn). See the top of each file for how to run them; `lib.js` is what
 they share.
 
 ## Rules for later work
@@ -156,3 +232,17 @@ they share.
   `_` (it is then never sent); if it is a countdown that runs below zero, add it to `GOL_TIMERS` in `watch.js`.
 - A new game function that the *rules* call to show or play something (not the drawing) is not seen by guests until it
   is added to `GOL_FXN` and `GOL_FXF` in `watch.js`.
+- A new place where the CPU decides something for its team (a new kind of play call, a new question) should hand it to
+  Player 2 while `gp2Live()`, the way milestone 3 does, or the CPU keeps making that call for the friend.
+- Leaving on purpose must send `{t:'bye'}` before closing, or the other side starts waiting for a reconnect.
+
+## Later
+
+- **Hardwood Lab and Pitch Lab online.** Both have their own 2-player couch mode and a fixed-step `hStep` loop, so the
+  football way (host runs the rules, guest draws, Player 2 through couch mode) carries over. Each needs, first, what
+  football got in "keep the rules apart from drawing" (nothing in drawing may change the game; the rules get their own
+  dice), then its own `watch` and `p2` layers. `net.js`, `rejoin.js` and the chat know nothing about football and can be
+  shared.
+- **Career mode online.** Couch mode stays out of career on purpose (in career you are one player, and the game saves
+  that player's stats): watching a career game works, playing one as Player 2 doesn't.
+- **A dependable relay.** See "Connecting" above: a TURN service on port 443 in `NET_ICE_MINE`.

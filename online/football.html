@@ -22,6 +22,12 @@
 /* watching: the field and the scoreboard only. Your own game's menus and buttons stay hidden (they would do nothing). */
 body.golw #modal,body.golw #pre,body.golw #bar,body.golw:not(.golp2) #stick,body.golw #mv,body.golw #act,body.golw #top,body.golw #pb,body.golw #help,body.golw #rpb{display:none!important}
 body.golw #c{pointer-events:none}
+/* quick chat and who came and went (online/social.js), at the right of the field */
+#golchat{position:fixed;right:10px;top:64px;z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none;font:600 14px/1.3 system-ui,sans-serif}
+#golchat .golt{background:#14211aee;border:1px solid #3d5a47;color:#e8f0ea;border-radius:10px;padding:5px 11px;max-width:min(320px,60vw);transition:opacity .4s,transform .4s}
+#golchat .golt.chat{border-color:#f5c542;color:#fff}#golchat .golt.note{color:#9fb5a6;font-weight:500;font-size:12px}
+#golchat .golt.out{opacity:0;transform:translateX(12px)}
+#golp .golcl{gap:5px}#golp .golcl button{padding:3px 8px}#golp .golev{cursor:pointer;gap:6px}#golp .golev input{width:auto;margin:0}
 /* playing as Player 2 (online/p2.js): your play calls, hints and touch buttons along the bottom */
 #gp2bar{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:50;max-width:calc(100vw - 150px);font:13px/1.35 system-ui,sans-serif;color:#e8f0ea;background:#14211aee;border:1px solid #7f2d2d;border-radius:10px;padding:6px 10px;display:none}
 #gp2bar .gp2h{color:#fca5a5;font-weight:600;margin-bottom:4px}
@@ -29,6 +35,12 @@ body.golw #c{pointer-events:none}
 #gp2bar button{font:inherit;border-radius:8px;border:1px solid #7f2d2d;background:#3a1d1d;color:#fde2e2;padding:5px 10px;cursor:pointer}
 #gp2bar button.on{background:#b91c1c;border-color:#f87171;color:#fff}
 #gp2bar .gp2t button{min-width:44px;min-height:40px;font-weight:700}
+#gp2bar .gp2pl{max-height:min(26vh,150px);overflow-y:auto}
+#gp2bar .glb{align-items:center}#gp2bar select{font:inherit;border-radius:8px;border:1px solid #7f2d2d;background:#3a1d1d;color:#fde2e2;padding:4px 6px;margin-left:4px}
+#gp2bar .glbs{margin-top:6px;color:#e7b4b4;font-size:12px}
+#golp .golok{color:#8ee6a6;font-weight:700}#golp button:disabled{opacity:.45;cursor:default}
+#gp2bar .gp2d{margin-top:6px;padding-top:6px;border-top:1px solid #7f2d2d}
+#gp2bar button.gp2go{background:#2f7d4a;border-color:#3fa363;color:#fff;font-weight:700}
 </style></head>
 <body>
 <!-- Gridiron Lab online (milestone 1: watch a friend's game; milestone 2: play as Player 2). The <base> above makes every address on this page
@@ -50,5 +62,5 @@ body.golw #c{pointer-events:none}
 <script>/* online: first in line for every key, ahead of the game's own handlers (golKeyFirst is in online/watch.js) */
 ['keydown','keyup','keypress'].forEach(t=>addEventListener(t,e=>{if(typeof golKeyFirst=='function')golKeyFirst(e)},true))</script>
 <script src="index.bundle.js"></script>
-<script src="online/vendor/peerjs.min.js"></script><script src="online/net.js"></script><script src="online/watch.js"></script><script src="online/p2.js"></script>
+<script src="online/vendor/peerjs.min.js"></script><script src="online/net.js"></script><script src="online/watch.js"></script><script src="online/p2.js"></script><script src="online/rejoin.js"></script><script src="online/lobby.js"></script><script src="online/social.js"></script>
 </body></html>

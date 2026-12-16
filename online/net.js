@@ -6,11 +6,12 @@
 // (online/football.html + watch.js) both use it.
 //
 //   netHost(cb, name)        make a room. NET.code is the code to give your friends.
-//   netJoin(code, cb, name)  join a room.
+//   netJoin(code, cb, name, hello)  join a room. hello: more values for the host's onJoin (a rejoin token, say).
 //   netSend(msg, toId)       host: to one guest (toId) or to everyone (no toId). Guest: to the host.
 //   netLeave()               close everything.
 //
-//   cb (all optional): onStatus(text, kind) onJoin(id, name) onJoined(myId) onLeave(id) onMsg(msg, fromId)
+//   cb (all optional): onStatus(text, kind) onJoin(id, name, hello) onJoined(myId) onLeave(id) onMsg(msg, fromId)
+//                      onPageHide() (the page is closing: a last chance to send something)
 //   The host's id is always 'h'; guests are 'g1', 'g2', ...
 //
 // Both sides must run the same NET_PROTO. Bump it whenever the messages change, so a friend with an old cached copy
@@ -35,7 +36,7 @@ const NET_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3
  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478','turn:eu-0.turn.peerjs.com:3478?transport=tcp','turn:us-0.turn.peerjs.com:3478?transport=tcp'],username:'peerjs',credential:'peerjsp'}];
 // page-address settings that a friend needs too (the invite link carries them along)
 const NET_PASS=['broker','turn','tu','tp','relay'];
-const NET_PROTO=5,NET_PREFIX='gridiron-online-',NET_MAX=4,NET_TIMEOUT=6000,NET_CHUNK=15000;
+const NET_PROTO=6,NET_PREFIX='gridiron-online-',NET_MAX=4,NET_TIMEOUT=6000,NET_CHUNK=15000;
 const NET_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I/L, so codes are easy to read out loud
 const NET={peer:null,role:null,code:null,myId:null,conns:new Map(),host:null,n:0,rtt:null,lag:0,cb:{},timer:null,sent:0,pk:0};
 
@@ -123,13 +124,13 @@ function netGreet(c){
    if(NET.conns.size>=NET_MAX-1){netRaw(c,{t:'reject',why:'That room is full.'});return setTimeout(()=>c.close(),500)}
    id='g'+(++NET.n);c.id=id;NET.conns.set(id,c);
    netRaw(c,{t:'welcome',id,proto:NET_PROTO});
-   if(NET.cb.onJoin)NET.cb.onJoin(id,String(m.name||'Friend').slice(0,16));return}
+   if(NET.cb.onJoin)NET.cb.onJoin(id,String(m.name||'Friend').slice(0,16),m);return}
   if(netSys(c,m))return;
   if(NET.cb.onMsg)NET.cb.onMsg(m,id)});
  c.on('close',()=>{clearTimeout(t);if(id&&NET.conns.get(id)===c){NET.conns.delete(id);if(NET.cb.onLeave)NET.cb.onLeave(id)}});
  c.on('error',()=>{})}
 
-function netJoin(code,cb,name){
+function netJoin(code,cb,name,hello){
  netLeave();NET.cb=cb||{};NET.role='guest';
  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(code.length!=4){netStatus('Room codes are 4 letters or numbers.','bad');return}
@@ -140,7 +141,7 @@ function netJoin(code,cb,name){
  const t=setTimeout(()=>fail(NET.host?noWay:"Can't reach the matchmaking server. Check your internet and try again."),20000);
  peer.on('open',()=>{
   const c=peer.connect(NET_PREFIX+code,{serialization:'json',reliable:true});NET.host=c;
-  c.on('open',()=>{c.seen=performance.now();netRaw(c,{t:'hello',proto:NET_PROTO,name});netPath(c)});
+  c.on('open',()=>{c.seen=performance.now();netRaw(c,{...(hello||{}),t:'hello',proto:NET_PROTO,name});netPath(c)});
   c.on('data',m=>{
    if(!m||typeof m!='object')return;c.seen=performance.now();m=netPart(c,m);if(!m)return;
    if(m.t=='welcome'){clearTimeout(t);NET.myId=m.id;NET.code=code;netTimers();netStatus('Joined room '+code+'.','ok');if(NET.cb.onJoined)NET.cb.onJoined(m.id);return}
@@ -160,4 +161,4 @@ function netLeave(){
  clearInterval(NET.timer);NET.timer=null;
  const p=NET.peer;Object.assign(NET,{peer:null,role:null,code:null,myId:null,host:null,n:0,rtt:null,cb:{}});NET.conns=new Map();
  if(p&&!p.destroyed)p.destroy()}
-addEventListener('pagehide',()=>{if(NET.peer)netLeave()});
+addEventListener('pagehide',()=>{if(!NET.peer)return;try{if(NET.cb.onPageHide)NET.cb.onPageHide()}catch(e){}netLeave()});
