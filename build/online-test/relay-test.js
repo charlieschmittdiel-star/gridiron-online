@@ -45,6 +45,24 @@ const SHOTS=arg('--shots',null);
   check(u.searchParams.get('join')&&u.searchParams.get('relay')=='1'&&u.searchParams.get('turn')=='turn:127.0.0.1:'+port&&u.searchParams.get('tu')=='olt'&&u.searchParams.get('broker'),'the invite link carries the relay and broker settings',link.replace(/^http:\/\/[^/]+/,''));
   await h.close();await g.close()}
 
+ // 2b. relay logins from a web address (NET_ICE_URL / ?iceurl=), the way a TURN service hands them out. The address
+ // answers with our local relay's logins; nothing else on the page knows about that relay, and only relays may be used.
+ {const ICE='https://ice.example.test/creds',q=`&relay=1&iceurl=${encodeURIComponent(ICE)}`;let asked=0;
+  const serve=p=>p.route(ICE+'*',r=>{asked++;r.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},
+   body:JSON.stringify([{urls:'stun:127.0.0.1:'+port},{urls:['turn:127.0.0.1:'+port,'javascript:alert(1)'],username:'olt',credential:'s3cret'},{urls:'http://bad.example'}])})});
+  const h=await T.open('host2b',{goName:'Hosty'},q),g=await T.open('guest2b',{goName:'Guesty'},q);await serve(h);await serve(g);
+  await h.evaluate(()=>playNext());await h.waitForTimeout(500);await T.connect(h,g);
+  const hv=await waitVia(h,'g1'),gv=await waitVia(g,'h'),ok=await g.evaluate(()=>GOL.got&&GOL.cast);
+  const kept=await g.evaluate(()=>JSON.stringify(NET.iceX));
+  check(ok&&/^relay\//.test(hv)&&/^relay\//.test(gv)&&asked>=2,'relay logins fetched from a web address (iceurl) connect host and guest through that relay',`host ${hv}, guest ${gv}, asked ${asked}x`);
+  check(!/javascript|http:/.test(kept)&&/turn:127/.test(kept),'only well-formed relay addresses are kept from that answer',kept);
+  await h.close();await g.close()}
+ // 2c. the web address doesn't answer: hosting still works (on the built-in relays) after a short wait
+ {const h=await T.open('host2c',{goName:'Hosty'},'&iceurl='+encodeURIComponent('https://ice.example.test/down'));
+  await h.route('https://ice.example.test/**',r=>r.abort());const t0=Date.now();
+  await h.click('#golo');await h.click('#golh');const ok=await h.waitForFunction(()=>NET.code,null,{timeout:15000}).then(()=>1).catch(()=>0);
+  check(ok,'a relay address that fails does not stop hosting',`${((Date.now()-t0)/1000).toFixed(1)} s`);await h.close()}
+
  // 3. no way through: the guest may only use a relay and has none that works (wrong password; the public one is out of reach)
  {const h=await T.open('host3',{goName:'Hosty'}),g=await T.open('guest3',{goName:'Guesty'},`&relay=1&turn=${encodeURIComponent('turn:127.0.0.1:'+port)}&tu=olt&tp=wrong`);
   await h.click('#golo');await h.click('#golh');await h.waitForFunction(()=>NET.code,null,{timeout:15000});const code=await h.evaluate(()=>NET.code);

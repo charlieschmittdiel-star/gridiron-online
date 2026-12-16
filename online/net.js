@@ -32,17 +32,39 @@
 // any firewall. For a quick try without editing: ?turn=turn:host:port&tu=user&tp=password on the page address.
 // ?relay=1 makes every connection use a relay (to test one).
 const NET_ICE_MINE=[];   // e.g. [{urls:'turns:relay.example.com:443?transport=tcp',username:'...',credential:'...'}]
+// OR (easier, and the logins expire by themselves): NET_ICE_URL, a web address that hands out relay logins. TURN services
+// give you one (Metered: https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=YOURKEY). The page fetches it once
+// when you host or join (4 seconds at most, then it goes on without) and tries those relays first. It may answer a list of
+// servers, or {iceServers:[...]}. To try one without editing: ?iceurl=ADDRESS on the page address.
+const NET_ICE_URL='';
 const NET_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},
  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478','turn:eu-0.turn.peerjs.com:3478?transport=tcp','turn:us-0.turn.peerjs.com:3478?transport=tcp'],username:'peerjs',credential:'peerjsp'}];
 // page-address settings that a friend needs too (the invite link carries them along)
-const NET_PASS=['broker','turn','tu','tp','relay'];
-const NET_PROTO=6,NET_PREFIX='gridiron-online-',NET_MAX=4,NET_TIMEOUT=6000,NET_CHUNK=15000;
+const NET_PASS=['broker','turn','tu','tp','relay','iceurl'];
+// NET_GAME (set by the page before this file: 'hoops-', 'soccer-'; football sets none) keeps each game's rooms apart,
+// so a basketball code never lands you in a football game.
+const NET_PROTO=6,NET_PREFIX='gridiron-online-'+(typeof NET_GAME=='string'?NET_GAME:''),NET_MAX=4,NET_TIMEOUT=6000,NET_CHUNK=15000;
 const NET_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I/L, so codes are easy to read out loud
-const NET={peer:null,role:null,code:null,myId:null,conns:new Map(),host:null,n:0,rtt:null,lag:0,cb:{},timer:null,sent:0,pk:0};
+const NET={iceX:null,iceU:'',iceGot:0,peer:null,role:null,code:null,myId:null,conns:new Map(),host:null,n:0,rtt:null,lag:0,cb:{},timer:null,sent:0,pk:0};
 
 function netCode(){let s='';for(let i=0;i<4;i++)s+=NET_CHARS[Math.floor(Math.random()*NET_CHARS.length)];return s}
+// relay logins from NET_ICE_URL (or ?iceurl=): fetched once, kept for 20 minutes (they expire), then fn() goes on.
+// Only well-formed entries are kept: stun:/turn:/turns: addresses, text logins, at most 8 servers.
+function netIceOk(list){
+ if(list&&!Array.isArray(list))list=list.iceServers||(list.v&&list.v.iceServers);if(!Array.isArray(list))return[];
+ const ok=u=>typeof u=='string'&&/^(stun|turns?):[^\s]{3,200}$/.test(u),out=[];
+ for(const e of list.slice(0,8)){if(!e||typeof e!='object')continue;const urls=(Array.isArray(e.urls)?e.urls:[e.urls||e.url]).filter(ok).slice(0,6);
+  if(!urls.length)continue;const o={urls};if(typeof e.username=='string')o.username=e.username.slice(0,300);if(typeof e.credential=='string')o.credential=e.credential.slice(0,300);out.push(o)}
+ return out}
+function netIce(fn){
+ const u=new URLSearchParams(location.search).get('iceurl')||NET_ICE_URL;
+ if(!u||!/^https:\/\//.test(u)||(NET.iceGot&&NET.iceU===u&&performance.now()-NET.iceGot<20*60000))return fn();
+ netStatus('Getting the relay ready...');
+ const ac=typeof AbortController=='function'?new AbortController():null,t=setTimeout(()=>{if(ac)ac.abort()},4000);let done=0;
+ const go=list=>{if(done)return;done=1;clearTimeout(t);NET.iceX=list;NET.iceU=u;NET.iceGot=list.length?performance.now():0;fn()};
+ fetch(u,{signal:ac?ac.signal:undefined,credentials:'omit',cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>go(netIceOk(j))).catch(()=>go([]))}
 function netOpts(){
- const q=new URLSearchParams(location.search),b=q.get('broker'),t=q.get('turn'),ice=[...NET_ICE_MINE];
+ const q=new URLSearchParams(location.search),b=q.get('broker'),t=q.get('turn'),ice=[...(NET.iceX||[]),...NET_ICE_MINE];
  if(t)ice.push({urls:/^turns?:/.test(t)?t:'turn:'+t,username:q.get('tu')||'',credential:q.get('tp')||''});
  const o={debug:0,config:{iceServers:ice.concat(NET_ICE),iceTransportPolicy:q.get('relay')=='1'?'relay':'all'}};
  if(b){const[host,port]=b.split(':'),p=+port||443;Object.assign(o,{host,port:p,path:'/',secure:p==443})}
@@ -104,11 +126,13 @@ function netTimers(){clearInterval(NET.timer);NET.timer=setInterval(netTick,1000
 
 function netHost(cb,name,tries){
  netLeave();NET.cb=cb||{};NET.role='host';NET.myId='h';tries=tries||0;
+ const me=NET.seq=(NET.seq||0)+1;netIce(()=>{if(NET.seq===me&&NET.role=='host')netHost2(cb,name,tries)})}
+function netHost2(cb,name,tries){
  const code=netCode(),peer=new Peer(NET_PREFIX+code,netOpts());NET.peer=peer;
  netStatus('Making a room...');
  peer.on('open',()=>{NET.code=code;netTimers();netStatus('Room '+code+' is open. Give your friend the code.','ok');if(NET.cb.onJoined)NET.cb.onJoined('h')});
  peer.on('error',e=>{
-  if(e.type=='unavailable-id'&&tries<5){peer.destroy();return netHost(cb,name,tries+1)}  // someone has that code: pick another
+  if(e.type=='unavailable-id'&&tries<5){peer.destroy();return netHost2(cb,name,tries+1)}  // someone has that code: pick another
   if(e.type=='peer-unavailable')return;
   netStatus(netErr(e),'bad')});
  // losing the matchmaking server does not break games already running, but nobody new can join until it is back
@@ -134,6 +158,8 @@ function netJoin(code,cb,name,hello){
  netLeave();NET.cb=cb||{};NET.role='guest';
  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(code.length!=4){netStatus('Room codes are 4 letters or numbers.','bad');return}
+ const me=NET.seq=(NET.seq||0)+1;netIce(()=>{if(NET.seq===me&&NET.role=='guest')netJoin2(code,name,hello)})}
+function netJoin2(code,name,hello){
  const peer=new Peer(netOpts());NET.peer=peer;netStatus('Connecting to room '+code+'...');
  // the room was found but no path went through (not even the relay): say so, instead of "the host left"
  const noWay="Found room "+code+", but couldn't connect to it. Some networks (school or work Wi-Fi, some phone networks) block this, and the free relay may be busy. Try again, or try another network.";
@@ -158,7 +184,7 @@ function netSend(m,to){
  else if(NET.role=='guest')netRaw(NET.host,m)}
 function netRtt(id){if(NET.role=='guest')return id=='h'?NET.rtt:null;const c=NET.conns.get(id);return c?c.rtt:null}
 function netLeave(){
- clearInterval(NET.timer);NET.timer=null;
+ NET.seq=(NET.seq||0)+1;clearInterval(NET.timer);NET.timer=null;
  const p=NET.peer;Object.assign(NET,{peer:null,role:null,code:null,myId:null,host:null,n:0,rtt:null,cb:{}});NET.conns=new Map();
  if(p&&!p.destroyed)p.destroy()}
 addEventListener('pagehide',()=>{if(!NET.peer)return;try{if(NET.cb.onPageHide)NET.cb.onPageHide()}catch(e){}netLeave()});

@@ -1,17 +1,20 @@
 # Online play (work in progress)
 
-Gridiron Lab online: one player's browser **hosts** and runs the real game; friends **join** with a 4-letter room code,
+Gridiron Lab, Hardwood Lab and Pitch Lab online: one player's browser **hosts** and runs the real game; friends **join** with a 4-letter room code,
 send only their inputs, and draw what the host sends back. The connection is PeerJS (WebRTC, browser to browser). The
 free public PeerJS server only introduces the browsers; the game data then goes directly between them. No game server.
 
 | File | What it is |
 |---|---|
 | `football.html` | **Milestones 1-3**, watch a friend's game or play it with them: the normal football page plus the online panel. Open it instead of `index.html`. |
+| `hoops.html`, `soccer.html` | **Hardwood Lab and Pitch Lab online**: watch a friend's game or play it as Player 2. Made by `build/online-pages.py` from the built game pages (don't edit by hand). |
+| `court.js` | Basketball and soccer, watching: the host sends the game, a guest draws it (details under "Hardwood Lab and Pitch Lab" below). Football's `watch.js`, for the two "court" games. |
+| `cp2.js` | Basketball and soccer, Player 2: a guest plays the other team through the game's own couch mode. |
 | `watch.js` | Milestone 1: the host sends the game, a guest draws it (details below). |
 | `p2.js` | Milestones 2 and 3: a guest plays as Player 2, through the game's own 2-player couch mode, and runs their own team: snaps, timeouts, 4th downs, extra points, onside kicks (details below). |
-| `rejoin.js` | Getting back in after a dropped connection: the guest's page rejoins by itself, the host keeps Player 2's seat for 30 seconds. |
+| `rejoin.js` | Getting back in after a dropped connection: the guest's page rejoins by itself, the host keeps Player 2's seat for 30 seconds. All three games. |
 | `lobby.js` | The lobby: an online friendly, where Player 2 picks a team and presses Ready and the host starts it. It doesn't count toward the host's season. |
-| `social.js` | Quick chat (set lines and emoji), "X joined / left / is back" notes, and the host's "Even out lag" switch. |
+| `social.js` | Quick chat (set lines and emoji), "X joined / left / is back" notes, and the host's "Even out lag" switch. All three games. |
 | `net.js` | The connection: host a room, join by code, send messages (big ones are cut into pieces), version check (`NET_PROTO`), ping, timeouts, the relay fallback and which path a connection took (`netVia`). Knows nothing about football. |
 | `dot.html` + `dot.js` | **Milestone 0**, the connection test: up to 4 browsers move dots on a field. Shows ping, updates per second, a smoothing on/off switch and a "pretend extra lag" setting. |
 | `vendor/peerjs.min.js` | PeerJS 1.5.5 (MIT, license next to it), kept here so the game does not depend on a CDN. |
@@ -19,7 +22,10 @@ free public PeerJS server only introduces the browsers; the game data then goes 
 The online code itself is not in the bundled game (`build/build.py` does not touch `online/`). The game only has the
 way in: **Play online** in the sidebar, under Play (`onlinelink.js` in the root, bundled like every other script, with
 its own switch on the Game features page, "Online link"). It opens `online/football.html`; on that page it opens the
-online panel instead.
+online panel instead. Hardwood Lab and Pitch Lab have the same, just above the links to the other games
+(`courtlink.js` in the root, in both games' bundles, switch "Online link" under Controls); it opens `online/hoops.html` or
+`online/soccer.html`. Each game has its own rooms (`NET_GAME` in the page), so a basketball code never lands you in a
+football game.
 
 ## Trying it
 
@@ -58,6 +64,19 @@ for everyone (one every 1.2 seconds each). Everyone is told when a friend joins,
 Player 2, the host can tick **Even out lag**: the host's keys are then held back by half of Player 2's ping (at most
 150 ms), so both wait the same; Player 2's panel says "lag evened". Keyboard only: touch controls aren't held back.
 
+**Hardwood Lab and Pitch Lab:** the same, on `online/hoops.html` or `online/soccer.html` (or **Play online** in the
+game's sidebar): the host presses **Online**, **Host a room** and plays as usual; friends type the code and press **Watch**.
+**Play as Player 2** takes the other team (the blue ring), with your usual keys: WASD or the arrows to move, and in
+basketball **Space** shoot (hold, let go at the top of the meter) or jump, **E** pass or steal, **Q** lob or switch player,
+**R** crossover; in soccer **Space** shoot or slide tackle, **E** pass or tackle, **Q** through ball or switch player. On a
+phone or tablet the game's own stick and buttons appear for Player 2; a gamepad works too. The host keeps all of their
+own keys (couch mode's WASD-only split is off while a friend plays). Season and exhibition games, not career mode or
+drills. Watching, the replays, sounds, chat, "Even out lag" and getting back in after a dropped connection work as in
+football; a Player 2 who drops is covered by the CPU until they're back (there's no snap to wait at). In Pitch Lab with
+"kick-off pass" on, everyone waits for the host's kick-off, as in a normal game. On Player 2's screen their own
+player moves at once, as in football (`gp2Pred` in cp2.js). Not yet in these two: the lobby and online friendlies, and
+Player 2's own timeouts and substitutions.
+
 **Connection test (milestone 0):** open `online/dot.html` on two devices, **Host a room** on one, type the code on the
 other (or open `dot.html?join=CODE`). Move with WASD / the arrow keys, or hold a finger on the field.
 
@@ -73,12 +92,19 @@ server) that passes the data along. A relay adds a little ping but connects wher
   it means). It comes from the browser's own connection stats and is checked every few seconds.
 - **The built-in relay** is PeerJS's free public one (UDP port 3478, tried over TCP too). It is shared and best-effort,
   and some strict networks block it.
-- **A dependable relay**: get one from a TURN service (or run coturn) and put it in `NET_ICE_MINE` at the top of
-  `net.js`; it is tried first. One on TCP port 443 (`turns:relay.example.com:443?transport=tcp`) gets through almost any
+- **A dependable relay, the easy way**: sign up with a TURN service that hands out logins from a web address (Metered,
+  for one: its dashboard shows an address like `https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=...`) and put
+  that address in `NET_ICE_URL` at the top of `net.js`. When someone hosts or joins, the page fetches fresh logins from
+  it (4 seconds at most; without an answer it goes on with the built-in relay) and tries those relays first. The logins
+  it hands out expire by themselves, so this is the safer choice. The answer may be a list of servers or
+  `{iceServers:[...]}`; only `stun:`, `turn:` and `turns:` addresses are kept. To try one without editing:
+  `?iceurl=ADDRESS` on the page address.
+- **A dependable relay, by hand**: put a TURN server's address and login in `NET_ICE_MINE` at the top of `net.js`; it
+  is tried first. One on TCP port 443 (`turns:relay.example.com:443?transport=tcp`) gets through almost any
   firewall. Note that anything in the page is readable by anyone who opens it, so use a relay whose credentials you
   are fine sharing (most TURN services hand out limited or short-lived ones).
-- **To try a relay without editing**: `?turn=turn:host:port&tu=USER&tp=PASSWORD` on the page address. `?relay=1` makes
-  every connection use a relay (handy to test one). The host's **Invite link** carries these (and `?broker=`) along,
+- **To try a relay without editing**: `?turn=turn:host:port&tu=USER&tp=PASSWORD` (or `?iceurl=ADDRESS`) on the page address. `?relay=1` makes
+  every connection use a relay (handy to test one). The host's **Invite link** carries these (and `?broker=`, `?iceurl=`) along,
   since a friend needs the same settings.
 - **When nothing gets through**, the friend is told "Found room CODE, but couldn't connect to it..." after 20 seconds
   (before, they waited without an answer), and can try again.
@@ -211,14 +237,49 @@ kicking meter is only for the host's team).
 **Not shown to guests:** the host's tutorial tips (they are about the host's controls), highlight reels, and whatever
 the host does outside a football game (the Neighborhood, the career screens: the guest sees "... is in the menus").
 
+## Hardwood Lab and Pitch Lab (court.js, cp2.js)
+
+Both games are built alike: one object `G` holds the whole game (`G.ent` the players, `G.b` the ball), `hStep()` runs
+the rules, `hEvents()` plays what the rules queued in `G.ev` (sounds, pop-ups), `hDraw()` draws. Their drawing already
+changes nothing the rules use (checked by recording which values change while drawing: only looks, like the camera,
+the referee's spot and the ball's trail), so they needed no "keep the rules apart from drawing" step first.
+
+- **The host** sends 20 times a second what changed: every value of `G`, every player's values (`e12.act`: player 12),
+  who is on the court (`ents`, in order) and everyone's position (`pos`: x, y, height, facing, then the ball). Each player
+  gets a number for the whole game (`e12`), so a substitution is a new number and links stay right. About 12 KB a second
+  in basketball, 21 in soccer (22 players), plus a burst when someone joins.
+- **Not sent**: names starting with `_`, the replay recording (`rec`), saved highlights, and what drawing works out
+  itself (`GOL_SKIP_G`, `GOL_SKIP_E`). Values only drawn roughly go rounded (`GOL_ROUGH`: speeds, cooldowns to a quarter
+  second, stamina). The ball's arc and Hardwood Lab's made-shot burst are made on the guest (`golFxGuest`): the host
+  only says where a burst starts (`mk`).
+- **Sounds and pop-ups**: whatever was in `G.ev` when the host's `hEvents` ran goes with the next update as `ev`; the
+  guest puts it in its own `G.ev` and runs its own `hEvents`. Anything the rules show goes through `G.ev` in these
+  games, so there's no list of functions to keep up to date (football's `GOL_FXN`).
+- **Replays**: a replay's frames are small here, so the host sends them once when a replay starts (`rpf`, cut into pieces
+  by net.js), and each update carries the playhead (`rpi`) and the replay controls (`G.rp`: pause, speed, title).
+- **The guest** never runs the rules. When a new game arrives it calls its own `newGame` for the same matchup (so all the
+  bits worked out at tip-off are there: arena, crowd, uniforms), then the host's values replace its own. Its own loop
+  shows each update 110 ms late, glides players between updates, runs `hEvents` and `hDraw`. Saving is switched off as in
+  football, and leaving reloads the page.
+- **Player 2** (cp2.js) rides couch mode (`G.ctl2`, `p2Vec()`, `p2Key()` in h-court.js / sc-court.js): the guest's stick
+  replaces `p2Vec`, its buttons become couch mode's own keys (`/ . , ;`) through `p2Key`. While a friend plays, couch
+  mode is told there's no Player 2 whenever the host's own keys and player are worked out (`gp2Hide`), so the host
+  plays as in a normal game. `gameTick()` (called every frame on the host) keeps Player 2 on a player of team 1.
+  On Player 2's own screen, their player is moved ahead of the host's updates (`gp2Pred`, like football's): from the
+  newest place the host sent, as far as the stick takes him at his top speed in the time the host is behind, eased so a
+  wrong guess fades out. Not while he shoots (the meter is up) or is in the air.
+- **Shared with football**: `net.js`, `rejoin.js` and `social.js` work unchanged; `court.js` and `cp2.js` give them the
+  names they expect (`GOL`, `golUI`, `GP2`, `gp2Set`, `gp2Live`, `golP2UI`, `golP2Pill`, `golP2Extra`, `golP2St`, `gameTick`).
+
 ## Testing
 
 `build/online-test/` runs a host and guests in hidden browsers with a local PeerJS server (no internet needed):
 `watch-test.js` checks watching (milestone 1), `fx-test.js` checks replays, pop-ups and sounds on the guest,
 `p2-test.js` checks playing as Player 2 (milestone 2), `m3-test.js` checks Player 2's snaps and coach's calls
 (milestone 3), `rejoin-test.js` checks dropped connections, `lobby-test.js` the lobby and the friendly, `social-test.js`
-chat, notes and evening out lag, `relay-test.js` checks the relay fallback and the "direct / relayed" label with its
-own local relay (node-turn). See the top of each file for how to run them; `lib.js` is what
+chat, notes and evening out lag, `relay-test.js` checks the relay fallback, relay logins from a web address
+(`?iceurl=`) and the "direct / relayed" label with its own local relay (node-turn). `court-test.js --game hoops` and
+`--game soccer` check Hardwood Lab and Pitch Lab: watching, sounds, replays, Player 2, a dropped connection, chat. See the top of each file for how to run them; `lib.js` is what
 they share.
 
 ## Rules for later work
@@ -235,14 +296,15 @@ they share.
 - A new place where the CPU decides something for its team (a new kind of play call, a new question) should hand it to
   Player 2 while `gp2Live()`, the way milestone 3 does, or the CPU keeps making that call for the friend.
 - Leaving on purpose must send `{t:'bye'}` before closing, or the other side starts waiting for a reconnect.
+- Hardwood Lab and Pitch Lab: a new value that drawing works out by itself (not the rules) belongs in `GOL_SKIP_G` or
+  `GOL_SKIP_E` in `court.js`, or the host's copy fights the guest's own every update. Something new the rules show or
+  play should go through `G.ev` (then guests get it for free). If the markup of `hoops/index.src.html` or
+  `soccer/index.src.html` changes, run `python3 build/online-pages.py` after `build.py`.
 
 ## Later
 
-- **Hardwood Lab and Pitch Lab online.** Both have their own 2-player couch mode and a fixed-step `hStep` loop, so the
-  football way (host runs the rules, guest draws, Player 2 through couch mode) carries over. Each needs, first, what
-  football got in "keep the rules apart from drawing" (nothing in drawing may change the game; the rules get their own
-  dice), then its own `watch` and `p2` layers. `net.js`, `rejoin.js` and the chat know nothing about football and can be
-  shared.
+- **More for Hardwood Lab and Pitch Lab online**: the lobby and online friendlies (lobby.js is football's), and Player 2's
+  timeouts and substitutions.
 - **Career mode online.** Couch mode stays out of career on purpose (in career you are one player, and the game saves
   that player's stats): watching a career game works, playing one as Player 2 doesn't.
-- **A dependable relay.** See "Connecting" above: a TURN service on port 443 in `NET_ICE_MINE`.
+- **A dependable relay.** See "Connecting" above: a TURN service's login address in `NET_ICE_URL`.

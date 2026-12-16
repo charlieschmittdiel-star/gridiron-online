@@ -30,3 +30,8 @@ frame over the map, sends your ratings and the crew, and takes the score back. T
 and `soccer/index.html` without the menus and the town link, plus `h-street.js` / `s-street.js` (nothing on them is ever
 saved). If the scripts in either `index.src.html` change, change them in its `street.src.html` too. If a street page cannot load,
 the old top-down game (`smini.js`) opens instead.
+
+Online play (watch a friend's game, or play it as Player 2) is in `online/` (see `online/README.md`): `online/football.html`,
+`online/hoops.html` and `online/soccer.html`. The games only hold the way in (`onlinelink.js` for football, `courtlink.js`
+for basketball and soccer). The basketball and soccer online pages are made by `python3 build/online-pages.py` from the
+built game pages: run it after `build.py` when the markup of `hoops/index.src.html` or `soccer/index.src.html` changes.

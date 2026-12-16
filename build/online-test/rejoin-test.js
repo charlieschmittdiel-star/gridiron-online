@@ -65,7 +65,7 @@ const {setup}=require('./lib.js');
  await g.evaluate(()=>netSend({t:'p2',on:1}));await h.waitForFunction(()=>gp2Live(),null,{timeout:5000}).catch(()=>{});
  await drop(g);await h.waitForFunction(()=>!!GP2.hold,null,{timeout:12000}).catch(()=>{});
  await h.evaluate(()=>{GOL.mini=0;golUI()});
- const btn=await h.$('#golrjx');if(btn)await btn.click();await h.waitForTimeout(300);
+ const btn=await h.evaluate(()=>{const b=$('golrjx');if(b)b.click();return!!b});await h.waitForTimeout(300);   // (clicked in the page: the panel redraws every second while it counts down)
  check(btn&&await h.evaluate(()=>!GP2.hold),'"Go on without them" stops the waiting');
  await back(g);
 

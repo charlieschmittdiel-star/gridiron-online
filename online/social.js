@@ -71,10 +71,19 @@ function golEvenMs(){if(GOL.role!='host'||!GSO.even||!GP2.id||!(typeof gp2Live==
  const r=netRtt(GP2.id);return r==null?null:Math.min(GOL_EVEN_MAX,Math.max(0,r/2))}
 // Every key goes through here first (registered as early as it can be; the game's own key handlers come later, on the
 // way back up). A held-back key is sent again, unchanged, a moment later; keys keep their order.
+// One queue with one timer, not a timer per key: browsers don't promise that timers a fraction of a millisecond apart
+// fire in order, and a key-up arriving before its key-down leaves a key stuck (the test caught exactly that).
+GSO.q=[];GSO.qT=0;
+function golEvenFlush(){
+ GSO.qT=0;const now=performance.now(),q=GSO.q;
+ while(q.length&&q[0].due<=now+1){const k=q.shift(),ev=new KeyboardEvent(k.type,k.init);GSO.mine.add(ev);(k.tg&&k.tg.isConnected?k.tg:document.body).dispatchEvent(ev)}
+ if(q.length)GSO.qT=setTimeout(golEvenFlush,Math.max(0,q[0].due-performance.now()))}
 ['keydown','keyup'].forEach(type=>addEventListener(type,e=>{
- if(GSO.mine.has(e))return;const ms=golEvenMs();if(ms==null||ms<5)return;
+ if(GSO.mine.has(e))return;const ms=golEvenMs();
+ // switched off (or the ping is tiny): keys go straight through, unless some are still queued (they must go first)
+ if((ms==null||ms<5)&&!GSO.q.length)return;
  const tg=e.target;if(tg&&(tg.tagName=='INPUT'||tg.tagName=='SELECT'||tg.tagName=='TEXTAREA'||(tg.closest&&tg.closest('#golp'))))return;
  e.stopImmediatePropagation();if(type=='keydown'&&(e.key==' '||e.key.startsWith('Arrow')||e.key=='Tab'))e.preventDefault();
- const now=performance.now(),due=Math.max(now+ms,GSO.evDue);GSO.evDue=due;
+ const now=performance.now(),due=Math.max(now+(ms||0),GSO.evDue);GSO.evDue=due;
  const init={key:e.key,code:e.code,location:e.location,repeat:e.repeat,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,altKey:e.altKey,metaKey:e.metaKey,bubbles:true,cancelable:true};
- setTimeout(()=>{const ev=new KeyboardEvent(type,init);GSO.mine.add(ev);const t=tg&&tg.isConnected?tg:document.body;t.dispatchEvent(ev)},due-now)},true));
+ GSO.q.push({type,init,tg,due});if(!GSO.qT)GSO.qT=setTimeout(golEvenFlush,Math.max(0,GSO.q[0].due-now))},true));
