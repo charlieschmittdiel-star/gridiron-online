@@ -31,7 +31,31 @@
 // it in NET_ICE_MINE: it is tried first. A relay on TCP port 443 ("turns:...:443?transport=tcp") gets through almost
 // any firewall. For a quick try without editing: ?turn=turn:host:port&tu=user&tp=password on the page address.
 // ?relay=1 makes every connection use a relay (to test one).
-const NET_ICE_MINE=[];   // e.g. [{urls:'turns:relay.example.com:443?transport=tcp',username:'...',credential:'...'}]
+const NET_ICE_MINE=[
+    {
+      urls: "stun:stun.relay.metered.ca:80",
+    },
+    {
+      urls: "turn:global.relay.metered.ca:80",
+      username: "ea6d414180688979e91a7298",
+      credential: "nwyb8bnjROF6TwqJ",
+    },
+    {
+      urls: "turn:global.relay.metered.ca:80?transport=tcp",
+      username: "ea6d414180688979e91a7298",
+      credential: "nwyb8bnjROF6TwqJ",
+    },
+    {
+      urls: "turn:global.relay.metered.ca:443",
+      username: "ea6d414180688979e91a7298",
+      credential: "nwyb8bnjROF6TwqJ",
+    },
+    {
+      urls: "turns:global.relay.metered.ca:443?transport=tcp",
+      username: "ea6d414180688979e91a7298",
+      credential: "nwyb8bnjROF6TwqJ",
+    },
+  ];   // e.g. [{urls:'turns:relay.example.com:443?transport=tcp',username:'...',credential:'...'}]
 // OR (easier, and the logins expire by themselves): NET_ICE_URL, a web address that hands out relay logins. TURN services
 // give you one (Metered: https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=YOURKEY). The page fetches it once
 // when you host or join (4 seconds at most, then it goes on without) and tries those relays first. It may answer a list of
