@@ -9,7 +9,7 @@ free public PeerJS server only introduces the browsers; the game data then goes 
 | `football.html` | **Milestones 1 and 2**, watch a friend's game or play it with them: the normal football page plus the online panel. Open it instead of `index.html`. |
 | `watch.js` | Milestone 1: the host sends the game, a guest draws it (details below). |
 | `p2.js` | Milestone 2: a guest plays as Player 2, through the game's own 2-player couch mode (details below). |
-| `net.js` | The connection: host a room, join by code, send messages (big ones are cut into pieces), version check (`NET_PROTO`), ping, timeouts. Knows nothing about football. |
+| `net.js` | The connection: host a room, join by code, send messages (big ones are cut into pieces), version check (`NET_PROTO`), ping, timeouts, the relay fallback and which path a connection took (`netVia`). Knows nothing about football. |
 | `dot.html` + `dot.js` | **Milestone 0**, the connection test: up to 4 browsers move dots on a field. Shows ping, updates per second, a smoothing on/off switch and a "pretend extra lag" setting. |
 | `vendor/peerjs.min.js` | PeerJS 1.5.5 (MIT, license next to it), kept here so the game does not depend on a CDN. |
 
@@ -39,6 +39,26 @@ team back to the CPU.
 other (or open `dot.html?join=CODE`). Move with WASD / the arrow keys, or hold a finger on the field.
 
 Both need the access code as usual: the online panel sits under the access-code screens.
+
+## Connecting: direct or through a relay
+
+The browsers try every way to reach each other at once and keep the best that works: same network, direct across the
+internet, and, when a router or firewall blocks both (school or work Wi-Fi, some phone networks), a **relay** (a TURN
+server) that passes the data along. A relay adds a little ping but connects where nothing else does.
+
+- **The panel says which**: next to each ping, "direct", "direct, same network" or "relayed" (amber; hover for what
+  it means). It comes from the browser's own connection stats and is checked every few seconds.
+- **The built-in relay** is PeerJS's free public one (UDP port 3478, tried over TCP too). It is shared and best-effort,
+  and some strict networks block it.
+- **A dependable relay**: get one from a TURN service (or run coturn) and put it in `NET_ICE_MINE` at the top of
+  `net.js`; it is tried first. One on TCP port 443 (`turns:relay.example.com:443?transport=tcp`) gets through almost any
+  firewall. Note that anything in the page is readable by anyone who opens it, so use a relay whose credentials you
+  are fine sharing (most TURN services hand out limited or short-lived ones).
+- **To try a relay without editing**: `?turn=turn:host:port&tu=USER&tp=PASSWORD` on the page address. `?relay=1` makes
+  every connection use a relay (handy to test one). The host's **Invite link** carries these (and `?broker=`) along,
+  since a friend needs the same settings.
+- **When nothing gets through**, the friend is told "Found room CODE, but couldn't connect to it..." after 20 seconds
+  (before, they waited without an answer), and can try again.
 
 ## How watching works (watch.js)
 
@@ -121,7 +141,8 @@ the host does outside a football game (the Neighborhood, the career screens: the
 
 `build/online-test/` runs a host and guests in hidden browsers with a local PeerJS server (no internet needed):
 `watch-test.js` checks watching (milestone 1), `fx-test.js` checks replays, pop-ups and sounds on the guest,
-`p2-test.js` checks playing as Player 2 (milestone 2). See the top of each file for how to run them; `lib.js` is what
+`p2-test.js` checks playing as Player 2 (milestone 2), `relay-test.js` checks the relay fallback and the "direct /
+relayed" label with its own local relay (node-turn). See the top of each file for how to run them; `lib.js` is what
 they share.
 
 ## Rules for later work

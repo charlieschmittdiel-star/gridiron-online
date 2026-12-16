@@ -17,15 +17,52 @@
 // is told to refresh instead of getting a game that behaves strangely.
 //
 // The free public PeerJS server only introduces the two browsers to each other; after that the game data goes
-// directly between them. Add ?broker=host:port to the page address to use your own PeerJS server instead.
-const NET_PROTO=4,NET_PREFIX='gridiron-online-',NET_MAX=4,NET_TIMEOUT=6000,NET_CHUNK=15000;
+// directly between them (or through a relay, below). Add ?broker=host:port to the page address to use your own PeerJS
+// server instead.
+//
+// How the browsers reach each other (WebRTC "ICE"): every path is tried at once and the best one that works is kept:
+//   same network (Wi-Fi at home), direct across the internet (a STUN server tells each browser its public address),
+//   and, last, a relay (a TURN server) that passes the data along when routers or firewalls block a direct link. A
+//   relay adds a little ping, but it connects where nothing else does. netVia(id) says which path a connection took.
+// NET_ICE is PeerJS's own default list (Google's STUN, PeerJS's free public relay on UDP port 3478), plus Cloudflare's
+// STUN and tries at the same relay over TCP, for networks that block UDP (ignored if the relay does not take TCP).
+// The free relay is shared and best-effort. For a dependable one (e.g. a paid TURN service, or your own coturn), put
+// it in NET_ICE_MINE: it is tried first. A relay on TCP port 443 ("turns:...:443?transport=tcp") gets through almost
+// any firewall. For a quick try without editing: ?turn=turn:host:port&tu=user&tp=password on the page address.
+// ?relay=1 makes every connection use a relay (to test one).
+const NET_ICE_MINE=[];   // e.g. [{urls:'turns:relay.example.com:443?transport=tcp',username:'...',credential:'...'}]
+const NET_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},
+ {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478','turn:eu-0.turn.peerjs.com:3478?transport=tcp','turn:us-0.turn.peerjs.com:3478?transport=tcp'],username:'peerjs',credential:'peerjsp'}];
+// page-address settings that a friend needs too (the invite link carries them along)
+const NET_PASS=['broker','turn','tu','tp','relay'];
+const NET_PROTO=5,NET_PREFIX='gridiron-online-',NET_MAX=4,NET_TIMEOUT=6000,NET_CHUNK=15000;
 const NET_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I/L, so codes are easy to read out loud
 const NET={peer:null,role:null,code:null,myId:null,conns:new Map(),host:null,n:0,rtt:null,lag:0,cb:{},timer:null,sent:0,pk:0};
 
 function netCode(){let s='';for(let i=0;i<4;i++)s+=NET_CHARS[Math.floor(Math.random()*NET_CHARS.length)];return s}
 function netOpts(){
- const b=new URLSearchParams(location.search).get('broker');if(!b)return{debug:0};
- const[host,port]=b.split(':'),p=+port||443;return{host,port:p,path:'/',secure:p==443,debug:0}}
+ const q=new URLSearchParams(location.search),b=q.get('broker'),t=q.get('turn'),ice=[...NET_ICE_MINE];
+ if(t)ice.push({urls:/^turns?:/.test(t)?t:'turn:'+t,username:q.get('tu')||'',credential:q.get('tp')||''});
+ const o={debug:0,config:{iceServers:ice.concat(NET_ICE),iceTransportPolicy:q.get('relay')=='1'?'relay':'all'}};
+ if(b){const[host,port]=b.split(':'),p=+port||443;Object.assign(o,{host,port:p,path:'/',secure:p==443})}
+ return o}
+// Which path a connection took, from the browser's own connection stats: {kind:'lan' (same network) | 'direct' (across
+// the internet) | 'relay', proto:'udp' | 'tcp' | 'tls'}. Checked every few seconds: WebRTC can change paths.
+async function netPath(c){
+ const pc=c&&c.peerConnection;if(!pc||!pc.getStats)return;
+ try{const st=await pc.getStats();let pair=null;
+  st.forEach(r=>{if(r.type=='transport'&&r.selectedCandidatePairId)pair=st.get(r.selectedCandidatePairId)});
+  if(!pair)st.forEach(r=>{if(!pair&&r.type=='candidate-pair'&&(r.selected||(r.nominated&&r.state=='succeeded')))pair=r});   // (Firefox)
+  if(!pair)return;const l=st.get(pair.localCandidateId)||{},r=st.get(pair.remoteCandidateId)||{};
+  const relay=l.candidateType=='relay'||r.candidateType=='relay';
+  c.path={kind:relay?'relay':l.candidateType=='host'&&r.candidateType=='host'?'lan':'direct',proto:String((relay&&l.relayProtocol)||l.protocol||'udp')}}catch(e){}}
+function netVia(id){const c=NET.role=='guest'?NET.host:NET.conns.get(id);return(c&&c.path)||null}
+// for the panel: a short label, and a sentence for its tooltip
+function netViaText(v){
+ if(!v)return['',''];
+ if(v.kind=='lan')return['direct, same network','Connected directly, on the same network.'];
+ if(v.kind=='direct')return['direct','Connected directly, browser to browser.'];
+ return['relayed'+(v.proto=='udp'?'':' ('+v.proto.toUpperCase()+')'),'Connected through a relay server: a direct link was blocked (a router or firewall), so a relay passes the data along. It works, with a little more ping.']}
 function netStatus(text,kind){if(NET.cb.onStatus)NET.cb.onStatus(text,kind||'')}
 function netErr(e){
  const t=e&&e.type;
@@ -60,7 +97,8 @@ function netTick(){
  const now=performance.now(),all=NET.role=='host'?[...NET.conns.values()]:NET.host?[NET.host]:[];
  all.forEach(c=>{
   if(c.seen&&now-c.seen>NET_TIMEOUT){c.close();return}  // nothing heard for 6 seconds: treat as gone
-  netRaw(c,{t:'ping',a:now})})}
+  netRaw(c,{t:'ping',a:now});
+  if(!c.path||now-(c.pathT||0)>4000){c.pathT=now;netPath(c)}})}
 function netTimers(){clearInterval(NET.timer);NET.timer=setInterval(netTick,1000)}
 
 function netHost(cb,name,tries){
@@ -80,7 +118,7 @@ function netGreet(c){
  c.on('data',m=>{
   if(!m||typeof m!='object')return;c.seen=performance.now();m=netPart(c,m);if(!m)return;
   if(!id){
-   if(m.t!='hello')return;clearTimeout(t);
+   if(m.t!='hello')return;clearTimeout(t);netPath(c);
    if(m.proto!==NET_PROTO){netRaw(c,{t:'reject',why:'You and the host have different versions of the game. Both of you refresh the page, then try again.'});return setTimeout(()=>c.close(),500)}
    if(NET.conns.size>=NET_MAX-1){netRaw(c,{t:'reject',why:'That room is full.'});return setTimeout(()=>c.close(),500)}
    id='g'+(++NET.n);c.id=id;NET.conns.set(id,c);
@@ -96,19 +134,23 @@ function netJoin(code,cb,name){
  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(code.length!=4){netStatus('Room codes are 4 letters or numbers.','bad');return}
  const peer=new Peer(netOpts());NET.peer=peer;netStatus('Connecting to room '+code+'...');
- const t=setTimeout(()=>{if(NET.peer===peer&&!NET.myId)netStatus("Couldn't connect. Some networks (school or work Wi-Fi) block direct connections; try another network.",'bad')},15000);
+ // the room was found but no path went through (not even the relay): say so, instead of "the host left"
+ const noWay="Found room "+code+", but couldn't connect to it. Some networks (school or work Wi-Fi, some phone networks) block this, and the free relay may be busy. Try again, or try another network.";
+ const fail=why=>{if(NET.peer!==peer||NET.myId)return;clearTimeout(t);const cb=NET.cb;netLeave();if(cb.onStatus)cb.onStatus(why,'bad')};
+ const t=setTimeout(()=>fail(NET.host?noWay:"Can't reach the matchmaking server. Check your internet and try again."),20000);
  peer.on('open',()=>{
   const c=peer.connect(NET_PREFIX+code,{serialization:'json',reliable:true});NET.host=c;
-  c.on('open',()=>{c.seen=performance.now();netRaw(c,{t:'hello',proto:NET_PROTO,name})});
+  c.on('open',()=>{c.seen=performance.now();netRaw(c,{t:'hello',proto:NET_PROTO,name});netPath(c)});
   c.on('data',m=>{
    if(!m||typeof m!='object')return;c.seen=performance.now();m=netPart(c,m);if(!m)return;
    if(m.t=='welcome'){clearTimeout(t);NET.myId=m.id;NET.code=code;netTimers();netStatus('Joined room '+code+'.','ok');if(NET.cb.onJoined)NET.cb.onJoined(m.id);return}
    if(m.t=='reject'){clearTimeout(t);const cb=NET.cb;netLeave();if(cb.onStatus)cb.onStatus(m.why,'bad');return}
    if(netSys(c,m))return;
    if(NET.cb.onMsg)NET.cb.onMsg(m,'h')});
-  c.on('close',()=>{if(NET.host===c){clearTimeout(t);const cb=NET.cb;netLeave();if(cb.onStatus)cb.onStatus('The host left, or the connection dropped.','bad');if(cb.onLeave)cb.onLeave('h')}});
-  c.on('error',()=>{})});
- peer.on('error',e=>{clearTimeout(t);netStatus(netErr(e),'bad')})}
+  c.on('close',()=>{if(NET.host!==c)return;if(!NET.myId)return fail(noWay);
+   clearTimeout(t);const cb=NET.cb;netLeave();if(cb.onStatus)cb.onStatus('The host left, or the connection dropped.','bad');if(cb.onLeave)cb.onLeave('h')});
+  c.on('error',e=>{if(!NET.myId&&e&&e.type=='negotiation-failed')fail(noWay)})});
+ peer.on('error',e=>{if(NET.peer!==peer)return;clearTimeout(t);netStatus(netErr(e),'bad')})}
 
 function netSend(m,to){
  if(NET.role=='host'){if(to)netRaw(NET.conns.get(to),m);else NET.conns.forEach(c=>netRaw(c,m))}

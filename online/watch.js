@@ -275,26 +275,31 @@ function golWho(){netSend({t:'who',list:[GOL.name,...[...GOL.guests.values()].ma
 
 // ---------- the online panel ----------
 function golStatus(t,k){GOL.status=[t,k||''];GOL.statusT=performance.now();golUI()}
+// how a connection goes (net.js netVia): "direct" or "relayed", with a tooltip that says what it means
+function golVia(id,sep){const[t,tip]=netViaText(netVia(id));return t?`${sep}<span class="golvia${t.startsWith('relayed')?' golrl':''}" title="${golEsc(tip)}">${t}</span>`:''}
 const golEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function golUI(){
  const el=$('golp');if(!el)return;
  if(GOL.role&&GOL.status&&performance.now()-GOL.statusT>4000)GOL.status=null;   // in a room, notes fade after a few seconds
  const st=GOL.status||['',''],s=st[0]?`<div class="gols ${st[1]}">${golEsc(st[0])}</div>`:'';
  if(GOL.role=='host'&&NET.code){
-  const n=GOL.guests.size,who=[...GOL.guests.values()].map(g=>golEsc(g.name)).join(', '),
-   pings=[...GOL.guests.keys()].map(id=>{const r=netRtt(id);return r==null?'...':Math.round(r)+' ms'}).join(', ');
+  // each guest: name (ping, how connected: direct / relayed)
+  const n=GOL.guests.size,who=[...GOL.guests].map(([id,g])=>{const r=netRtt(id);return`${golEsc(g.name)} (${r==null?'...':Math.round(r)+' ms'}${golVia(id,', ')})`}).join(', ');
   const p2=typeof golP2Pill=='function'?golP2Pill():'';
   if(GOL.mini){el.innerHTML=`<button id="golm" class="golpill" title="Show the room">● ${NET.code} · ${n} in the room${p2}</button>${s}`;$('golm').onclick=()=>{GOL.mini=0;golUI()};return}
-  el.innerHTML=`<div class="golrow"><button id="golm" title="Make this small">–</button><span class="golcode">${NET.code}</span><span>${n?who+' watching · ping '+pings:'Give a friend the code'}</span>
+  el.innerHTML=`<div class="golrow"><button id="golm" title="Make this small">–</button><span class="golcode">${NET.code}</span><span>${n?who+' watching':'Give a friend the code'}</span>
    ${n&&GOL.rate?`<span class="golkb">${Math.round(GOL.rate)} KB/s</span>`:''}<button id="golcp">Invite link</button><button id="golx">Close room</button></div>${s}`;
-  $('golcp').onclick=()=>{const u=new URL('online/football.html?join='+NET.code,document.baseURI).href;try{navigator.clipboard.writeText(u);golStatus('Invite link copied.','ok')}catch(e){prompt('Invite link',u)}};
+  // the invite link carries this page's broker and relay settings (NET_PASS): a friend needs the same ones
+  $('golcp').onclick=()=>{const l=new URL('online/football.html?join='+NET.code,document.baseURI),q=new URLSearchParams(location.search);
+   NET_PASS.forEach(k=>{if(q.has(k))l.searchParams.set(k,q.get(k))});const u=l.href,ask=()=>prompt('Invite link',u);
+   try{navigator.clipboard.writeText(u).then(()=>golStatus('Invite link copied.','ok'),ask)}catch(e){ask()}};   // (no clipboard: show it)
   $('golx').onclick=()=>{golLeave();golStatus('Room closed.')};$('golm').onclick=()=>{GOL.mini=1;golUI()};
   if(n&&typeof golP2UI=='function')golP2UI(el);return}
  if(GOL.role=='guest'){
   const r=NET.rtt;
   const p2=typeof golP2Pill=='function'?golP2Pill():'';
   if(GOL.mini){el.innerHTML=`<button id="golm" class="golpill" title="Show more">● Watching ${golEsc(GOL.host||'...')}${p2}</button>${s}`;$('golm').onclick=()=>{GOL.mini=0;golUI()};return}
-  el.innerHTML=`<div class="golrow"><button id="golm" title="Make this small">–</button><b>Watching ${golEsc(GOL.host||'...')}</b><span>ping ${r==null?'...':Math.round(r)+' ms'}</span><button id="golx">Leave</button></div>${s}`;
+  el.innerHTML=`<div class="golrow"><button id="golm" title="Make this small">–</button><b>Watching ${golEsc(GOL.host||'...')}</b><span>ping ${r==null?'...':Math.round(r)+' ms'}${golVia('h',' · ')}</span><button id="golx">Leave</button></div>${s}`;
   $('golx').onclick=()=>golLeave('left');$('golm').onclick=()=>{GOL.mini=1;golUI()};
   if(GOL.cast&&typeof golP2UI=='function')golP2UI(el);return}
  if(!GOL.open){el.innerHTML=`<button id="golo">Online</button>${s}`;$('golo').onclick=()=>{GOL.open=1;golUI()};return}
