@@ -10,7 +10,19 @@ const pupOn=()=>CAR()&&!!R.me;
 function pupNm(p){return{spd:'Speed',str:'Strength',awr:'Awareness',skl:{QB:'Accuracy',RB:'Hands',WR:'Hands',TE:'Hands',DL:'Pass rush',LB:'Tackling',CB:'Coverage',S:'Coverage'}[p.g]||'Skill'}}
 const pupDS=()=>typeof DS2=='function'&&DS2()&&typeof dsGAvg=='function';
 const pupCap=()=>(typeof potOn=='function'&&potOn())||(typeof fc2PR=='function'&&fc2PR());
-function pupCost(v){return upCost(v)}
+// ---------- steep upgrade costs ----------
+// Every point costs more than the last, and a lot more near the top: about 4 XP at 50, 20 at 70, 44 at 80, 95 at 90
+// and 180 at 98 (it was 3 to 17). Detailed-rating groups use the same price for their 3 boosts. "Steep upgrade
+// costs" on the Game features page switches back to the old prices.
+{const add=[['Career','xpSteep','Steep upgrade costs','Each rating point costs more XP than the last, and a lot more near the top (about 20 XP at 70, 44 at 80, 95 at 90). Off: the old, flatter prices.']];
+ if(typeof FEATS!='undefined')add.forEach(a=>{if(FEATS.some(f=>f[1]==a[1]))return;let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)})}
+const pupSteep=()=>feat('xpSteep');
+function pupCost(v){const o=upCost(v);return pupSteep()?Math.max(o,Math.round(3*Math.pow(1.08,v-45))):o}
+// upgrade(k) and dsCarUp(gk) charge upCost; charge the difference first, and give it back if nothing was bought
+function pupExtra(f,v,args){if(!pupSteep()||!pupOn())return f.apply(this,args);const extra=pupCost(v)-upCost(v);if(extra<=0)return f.apply(this,args);
+ if((R.xp||0)<pupCost(v))return careerHub();R.xp-=extra;const x0=R.xp;let r;try{r=f.apply(this,args)}finally{if(R.xp===x0){R.xp+=extra;save();if(VW.page=='home')careerHub()}}return r}
+{const _u=upgrade;upgrade=function(k,...a){const p=meRow();return pupExtra.call(this,_u,p&&p.sk?p.sk[k]:0,[k,...a])}}
+if(typeof dsCarUp=='function'){const _d=dsCarUp;dsCarUp=function(gk,...a){const p=meRow();let v=0;try{if(p&&pupDS()){dsSync(p);v=dsGAvg(p,gk)}}catch(e){}return pupExtra.call(this,_d,v,[gk,...a])}}
 // run one of the game's upgrade functions without it jumping back to the career home page
 function pupQuiet(f){const was=careerHub;careerHub=function(){};try{f()}catch(e){console.error(e)}finally{careerHub=was}}
 function pupDo(kind,k){if(!pupOn()||(G&&G.live))return;const p=meRow();if(!p)return;const nm=pupNm(p),o0=ovr(p),xp0=R.xp||0,b0=kind=='g'?0:p.sk[k];
@@ -47,6 +59,11 @@ function pupUI(){if(!pupOn())return careerHub();if(G&&G.live)return;VW.page='upg
  modal(`<div class="hdr"><h1>Upgrade your player</h1><p class="dim">${esc(p.n)} · ${p.g} · age ${p.age} · overall <b>${ovr(p)}</b></p></div>
  <div class="puptop"><div class="pupxp"><b>${xp}</b><span>XP to spend</span></div>${msg?`<p class="${ok?'good':'warn'} pupmsg">${esc(msg)}</p>`:''}</div>
  <div class="dash pupdash">${rat}${xf}${earn}</div><div class="btns" style="margin-top:12px">${B('careerHub()','Back to career home')}</div>`)}
+// the Upgrade yourself card on the career home page shows the real prices
+{const _ch=careerHub;careerHub=function(...a){const r=_ch.apply(this,a);try{if(!pupOn()||!pupSteep()||(G&&G.live))return r;const m=$('modal'),p=meRow();if(!m||!p)return r;const xp=R.xp||0;
+  m.querySelectorAll('.dash section.cardx button[onclick]').forEach(b=>{const oc=b.getAttribute('onclick');let mm=oc.match(/^upgrade\('(\w+)'\)$/),c=null,t;
+   if(mm&&/XP/.test(b.textContent)){c=pupCost(p.sk[mm[1]]);t=`+1 · ${c} XP`}else if((mm=oc.match(/^dsCarUp\('(\w+)'\)$/))&&/XP/.test(b.textContent)&&pupDS()){c=pupCost(dsGAvg(p,mm[1]));t=`Upgrade · ${c} XP`}
+   if(c!=null){b.textContent=t;b.className=xp>=c?'':'dim'}})}catch(e){console.error(e)}return r}}
 // ---------- on the career home page, right under your name ----------
 function pupCan(p){const xp=R.xp||0,cap=pupCap();if(pupDS())return POSG[p.g].map(gk=>{const av=dsGAvg(p,gk);return{c:pupCost(av),ok:cap?dsRoom(p,gk)>0:av<99}}).filter(x=>x.ok);
  return ST.map(k=>({c:pupCost(p.sk[k]),ok:p.sk[k]<99&&(!cap||p.sk[k]<p.mx[k])})).filter(x=>x.ok)}

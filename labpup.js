@@ -8,6 +8,14 @@
 const lpG=()=>CA.sport=='hoops'?HG:SG;
 const lpOn=()=>CAREER()&&!!R&&!!R.car&&!!me();
 const lpPer=()=>CA.sport=='hoops'?2:1, lpXFev=()=>CA.sport=='hoops'?3:4;   // points per level, X-factor every N levels (h-car.js / sc-car.js)
+// ---------- steep level costs ----------
+// Each level needs a lot more XP than the one before: basketball 100+40×level+15×level², soccer 160+60×level+25×level²
+// (level 10 now needs 2000 XP in basketball, was 500; 3260 in soccer, was 760). "Steep upgrade costs" on the Game
+// features page switches back to the old, flatter curve.
+{const add=[['Career','xpSteep','Steep upgrade costs','Each level needs a lot more XP than the last (level 10 needs about four times as much as before). Off: the old, flatter curve.']];
+ add.forEach(a=>{if(HFEATS.some(f=>f[1]==a[1]))return;let i=-1;HFEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});HFEATS.splice(i<0?HFEATS.length:i+1,0,a)})}
+try{const c=FCATS.find(x=>x[0]=='career');if(c&&!c[2].split(' ').includes('xpSteep'))c[2]+=' xpSteep'}catch(e){}
+{const _ln=lvlNeed;lvlNeed=function(l,...a){const b=_ln.call(this,l,...a);if(!feat('xpSteep'))return b;const L=Math.max(0,+l||0);return Math.round(b+L*L*(CA.sport=='hoops'?15:25))}}
 function lpUI(){if(!lpOn())return homeUI();if(G&&G.live)return;PAGE='upg';closeModal();const p=me(),C=R.car,need=lvlNeed(C.lvl),GR=lpG();
  const gks=Object.keys(GR).filter(g=>g!='gk'||p.pos=='GK');
  const grp=gk=>{const ks=GR[gk][1],av=Math.round(ks.reduce((a,k)=>a+p.sk[k],0)/ks.length),room=hRoom(p,gk)>0;
