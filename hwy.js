@@ -109,7 +109,7 @@ const HW_TREES=(()=>{const t=[],sd={v:517},r=()=>(sd.v=(sd.v*16807)%2147483647)/
  while(t.length<70&&n++<4000){const x=HW_W0+60+r()*(HDW-HW_W0-120),y=60+r()*2380;if(hwOn(x,y)||HWY.some(H=>{const p=hwProj(H,x,y);return p.d<HW_FULL+HW_SH+40})||hwInMt(x,y,1.1))continue;
   if(y>860&&y<1830&&x>4500&&x<6420&&r()<.6)continue;t.push({x,y,r:20+r()*12})}return t})();
 if(typeof HDTREE!='undefined')HW_TREES.forEach(t=>HDTREE.push(t));
-HWX.push({z:30,f:g=>{HDTREE.forEach(t=>{if(t.x<HW_W0-40)return;g.fillStyle='#00000030';g.beginPath();g.ellipse(t.x+6,t.y+8,t.r,t.r*.8,0,0,7);g.fill();g.fillStyle='#2f6b2a';g.beginPath();g.arc(t.x,t.y,t.r,0,7);g.fill();
+HWX.push({z:30,f:g=>{HDTREE.forEach(t=>{if(t.x<HW_W0-40||t.kd)return;g.fillStyle='#00000030';g.beginPath();g.ellipse(t.x+6,t.y+8,t.r,t.r*.8,0,0,7);g.fill();g.fillStyle='#2f6b2a';g.beginPath();g.arc(t.x,t.y,t.r,0,7);g.fill();
  g.fillStyle='#3c8a35';g.beginPath();g.arc(t.x-t.r*.25,t.y-t.r*.25,t.r*.65,0,7);g.fill();g.fillStyle='#4ea544';g.beginPath();g.arc(t.x-t.r*.35,t.y-t.r*.4,t.r*.3,0,7);g.fill()})}});
 // the mountain over the tunnel: its own picture, drawn above cars and people
 function hwRoof(){if(HW_ROOF)return HW_ROOF;const M=HW_MT,pad=30,c=document.createElement('canvas');c.width=Math.ceil(M.rx*2+pad*2);c.height=Math.ceil(M.ry*2+pad*2);const g=c.getContext('2d');HW_ROOF=c;if(!g||!g.fillRect)return c;
