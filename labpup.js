@@ -1,9 +1,10 @@
 'use strict';
 // Upgrade your player (Hardwood Lab and Pitch Lab careers): a full page in the sidebar instead of the small upgrade
-// popup. Your level and XP, every rating group with its ratings, your potential and an upgrade button, where XP comes
-// from, and your X-factors. The game's own carUp(gk) does the upgrading; the old "Upgrade my player" button
-// (carUpUI) now opens this page. The Neighborhood gym links here too (hdpup.js asks townlink.js to close the town
-// with 'upg'). Shared by hoops/ and soccer/; load it after ../townlink.js and the sport's career file.
+// popup, also in a banner right under your name on the career home page. Your level and XP, every rating group with
+// its ratings, your potential and an upgrade button, where XP comes from, and your X-factors. The game's own
+// carUp(gk) does the upgrading; the old "Upgrade my player" button (carUpUI) now opens this page. The Neighborhood
+// gym links here too (hdpup.js asks townlink.js to close the town with 'upg'). Shared by hoops/ and soccer/; load
+// it after ../townlink.js and the sport's career file.
 const lpG=()=>CA.sport=='hoops'?HG:SG;
 const lpOn=()=>CAREER()&&!!R&&!!R.car&&!!me();
 const lpPer=()=>CA.sport=='hoops'?2:1, lpXFev=()=>CA.sport=='hoops'?3:4;   // points per level, X-factor every N levels (h-car.js / sc-car.js)
@@ -25,6 +26,13 @@ function lpUI(){if(!lpOn())return homeUI();if(G&&G.live)return;PAGE='upg';closeM
  <div class="lpgrps">${gks.map(grp).join('')}</div>${xfh}<p>${B('careerHome()','Back to career home')}</p>`)}
 // the old upgrade popup opens the page; upgrading from the page stays on it
 {const _cu=carUpUI;carUpUI=function(...a){if(lpOn())return lpUI();return _cu.apply(this,a)}}
+// ---------- on the career home page, right under your name ----------
+{const _ch=careerHome;careerHome=function(...a){const r=_ch.apply(this,a);try{if(!lpOn()||(G&&G.live))return r;const m=$('mainpg');if(!m||m.querySelector('.lpban'))return r;
+  const C=R.car,p=me(),need=lvlNeed(C.lvl),room=Object.keys(lpG()).filter(g=>g!='gk'||p.pos=='GK').some(g=>hRoom(p,g)>0);
+  const sub=C.pendingXF&&feat('xf')?'A new X-factor is waiting for you.':C.pts&&room?`You have <b>${C.pts}</b> upgrade point${C.pts==1?'':'s'} to spend.`:!room?'Every group is at your potential.':`Level ${C.lvl}: <b>${Math.round(C.xp)} / ${need} XP</b> to the next point${lpPer()>1?'s':''}.`;
+  const hot=(C.pts&&room)||(C.pendingXF&&feat('xf'));
+  const h=`<div class="lpban ${hot?'hot':''}"><div class="lpbi">⬆</div><div class="lpbt"><b>Upgrade your player</b><span>${sub}</span><div class="lpxp"><em style="width:${Math.min(100,C.xp/need*100)}%"></em></div></div>${B('lpUI()',hot?'Upgrade now':'Open','big')}</div>`;
+  const hd=m.querySelector('.head');if(hd)hd.insertAdjacentHTML('afterend',h);else m.insertAdjacentHTML('afterbegin',h)}catch(e){console.error(e)}return r}}
 // ---------- the sidebar ----------
 (()=>{if(!NAV.some(x=>x[0]=='upg')){const i=NAV.findIndex(x=>x[0]=='home');NAV.splice(i+1,0,['upg','Upgrade player','lpUI()'])}if(!NAVC.includes('upg')){const i=NAVC.indexOf('home');NAVC.splice(i+1,0,'upg')}})();
 {const _ok=navOK;navOK=function(k,...a){if(k=='upg')return lpOn();return _ok.call(this,k,...a)}}
@@ -33,6 +41,11 @@ function lpUI(){if(!lpOn())return homeUI();if(G&&G.live)return;PAGE='upg';closeM
 // ---------- looks ----------
 (()=>{const s=document.createElement('style');s.textContent=`
 .lphead{display:flex;gap:14px;align-items:center}
+.lpban{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:10px 16px;border-radius:12px;background:linear-gradient(90deg,#1e293b,#111a2e);border:1px solid #334155}
+.lpban.hot{border-color:#facc15aa;box-shadow:0 0 0 1px #facc1544,0 4px 16px #facc1522}
+.lpbi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 20px sans-serif;background:#facc15;color:#0f172a;flex:none}
+.lpbt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.lpbt>b{font-size:17px}.lpbt span{font-size:13.5px;color:#cbd5e1}.lpbt .lpxp{max-width:360px;height:6px;margin:4px 0 0}
+.lpban button{flex:none}
 .lpxp{height:12px;border-radius:6px;background:#1e293b;overflow:hidden;margin:6px 0}.lpxp em{display:block;height:100%;background:linear-gradient(90deg,#f97316,#facc15)}
 .lppts{display:flex;align-items:baseline;gap:8px}.lppts b{font-size:30px;color:#facc15}.lppts span{color:#94a3b8}
 .lpl{margin:4px 0;padding-left:18px}.lpl li{margin:6px 0}.lpl button{margin-left:6px}

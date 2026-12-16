@@ -1,7 +1,8 @@
 'use strict';
 // Upgrade your player (football career): one page for spending XP. Every rating (or rating group, with detailed
 // ratings on) with its cost and how far it can still go, where XP comes from, and your X-factor. It sits in the
-// sidebar as "Upgrade player", and the Neighborhood gym links to it (hdpup.js).
+// sidebar as "Upgrade player", in a banner right under your name on the career home page, and the Neighborhood gym
+// links to it (hdpup.js).
 // The buttons use the game's own upgrade(k), dsCarUp(gk) and xfUnlock() (and everything wrapped around them: the
 // potential caps, the potential range), so nothing about how an upgrade works changes here.
 const PUP={msg:'',ok:0};
@@ -46,13 +47,21 @@ function pupUI(){if(!pupOn())return careerHub();if(G&&G.live)return;VW.page='upg
  modal(`<div class="hdr"><h1>Upgrade your player</h1><p class="dim">${esc(p.n)} · ${p.g} · age ${p.age} · overall <b>${ovr(p)}</b></p></div>
  <div class="puptop"><div class="pupxp"><b>${xp}</b><span>XP to spend</span></div>${msg?`<p class="${ok?'good':'warn'} pupmsg">${esc(msg)}</p>`:''}</div>
  <div class="dash pupdash">${rat}${xf}${earn}</div><div class="btns" style="margin-top:12px">${B('careerHub()','Back to career home')}</div>`)}
+// ---------- on the career home page, right under your name ----------
+function pupCan(p){const xp=R.xp||0,cap=pupCap();if(pupDS())return POSG[p.g].map(gk=>{const av=dsGAvg(p,gk);return{c:pupCost(av),ok:cap?dsRoom(p,gk)>0:av<99}}).filter(x=>x.ok);
+ return ST.map(k=>({c:pupCost(p.sk[k]),ok:p.sk[k]<99&&(!cap||p.sk[k]<p.mx[k])})).filter(x=>x.ok)}
+{const _ch=careerHub;careerHub=function(...a){const r=_ch.apply(this,a);try{if(!pupOn()||(G&&G.live))return r;const m=$('modal'),p=meRow();if(!m||!p||m.querySelector('.pupban'))return r;
+  const at=m.querySelector('.hdr')||m.querySelector('.dash');if(!at)return r;const xp=R.xp||0,L=pupCan(p),n=L.filter(x=>x.c<=xp).length,lo=L.length?Math.min(...L.map(x=>x.c)):0;
+  const sub=!L.length?'Every rating is at its potential. Play well to raise it.':n?`You can afford <b>${n}</b> upgrade${n==1?'':'s'} right now.`:`Next upgrade: <b>${lo} XP</b> (${lo-xp} more to go).`;
+  const h=`<div class="pupban ${n?'hot':''}"><div class="pupbi">⬆</div><div class="pupbt"><b>Upgrade your player</b><span><b class="pupbx">${xp} XP</b> to spend · ${sub}</span></div>${B('pupUI()',n?'Upgrade now':'Open','go')}</div>`;
+  at.insertAdjacentHTML(at.classList.contains('hdr')?'afterend':'beforebegin',h)}catch(e){console.error(e)}return r}}
 // ---------- the sidebar link ----------
 (()=>{if(NAVC.some(x=>x[0]=='upg'))return;const i=NAVC.findIndex(x=>x[0]=='train'),j=i<0?NAVC.findIndex(x=>x[0]=='play'):i;NAVC.splice(j<0?1:j+1,0,['upg','pupUI()','Upgrade player'])})();
 // ---------- looks ----------
 (()=>{const s=document.createElement('style');s.textContent=`
 .puptop{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 12px}
 .pupxp{display:flex;align-items:baseline;gap:8px;background:#0f1d15;border:1px solid #ffffff1a;border-radius:10px;padding:8px 14px}
-.pupxp b{font:800 28px "Trebuchet MS",sans-serif;color:#facc15}.pupxp span{color:#9fc7ad;font-size:13px}
+.pupxp b{font-weight:800;font-size:28px;color:#facc15}.pupxp span{color:#9fc7ad;font-size:13px}
 .pupmsg{margin:0;font-weight:700}
 .pupdash{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.pupdash>.cardx:first-child{grid-column:1/-1}
 .puprows{display:grid;gap:8px}
@@ -62,5 +71,10 @@ function pupUI(){if(!pupOn())return careerHub();if(G&&G.live)return;VW.page='upg
 .pupbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#22c55e,#facc15)}
 .pupbar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;border-radius:1px;opacity:.85}
 .pupb button{white-space:nowrap}
+.pupban{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,#1d3a2a,#18291f);border:1px solid #ffffff1f}
+.pupban.hot{border-color:#facc15aa;box-shadow:0 0 0 1px #facc1544,0 4px 16px #facc1522}
+.pupbi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 20px sans-serif;background:#facc15;color:#14211a;flex:none}
+.pupbt{flex:1;display:flex;flex-direction:column;gap:2px}.pupbt>b{font-weight:800;font-size:17px}.pupbt span{font-size:13.5px;opacity:.9}.pupbx{color:#facc15}
+.pupban button{flex:none}
 .pupl{margin:4px 0;padding-left:18px}.pupl li{margin:6px 0}.pupl button{margin-left:6px}
 @media (max-width:640px){.puprow{grid-template-columns:1fr 54px;}.puprow .pupbar{grid-column:1/-1}.puprow .pupb{grid-column:1/-1}}`;document.head.appendChild(s)})();
