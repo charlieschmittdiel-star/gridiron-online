@@ -16,12 +16,14 @@ const dtOf=p=>G&&G.dirt?G.dirt[p.pid||(p.t+p.s+p.i)]||0:0;
 {const _st=step;step=function(dt){_st(dt);try{if(feat('dirt')&&P&&G.phase=='play')P.off.concat(P.def).forEach(p=>{if(p.fall&&!p._dtf){p._dtf=1;dtAdd(p,.1)}else if(!p.fall)p._dtf=0;if(p.an&&p.an.k=='dive'&&!p._dtd){p._dtd=1;dtAdd(p,.12)}else if(!(p.an&&p.an.k=='dive'))p._dtd=0})}catch(e){}}}
 // ---------- drive chart ----------
 const DC={dr:null,show:null};
-{const _su=setup;setup=function(...a){const r=_su.apply(this,a);try{if(G&&P&&!P.kk&&!P.kr){if(!DC.dr||DC.dr.poss!==G.poss||DC.dr.g!==G)DC.dr={g:G,poss:G.poss,dir:G.dir,start:P.L,q:G.q,clk:G.clk,pts:[P.L],n:0}}}catch(e){}return r}}
-{const _ep=endPlay;endPlay=function(k,x){const live=P&&!P.over&&!P.kr&&!G.two&&DC.dr&&DC.dr.poss===G.poss,dr=DC.dr;_ep(k,x);try{if(!live||!P.over)return;dr.n++;const gl=dr.dir>0?110:10;
- const ex=k=='td'?gl:x!=null?x:P.L;dr.pts.push(ex);if(k=='td'&&feat('drivec'))dcShow(dr,'TOUCHDOWN')}catch(e){}}}
+{const _su=setup;setup=function(...a){const r=_su.apply(this,a);try{if(G&&P&&!P.kk&&!P.kr){if(!DC.dr||DC.dr.poss!==G.poss||DC.dr.g!==G)DC.dr={g:G,poss:G.poss,dir:G.dir,start:P.L,q:G.q,clk:G.clk,pts:[P.L],kd:[],n:0}}}catch(e){}return r}}
+{const _ep=endPlay;endPlay=function(k,x){const live=P&&!P.over&&!P.kr&&!G.two&&DC.dr&&DC.dr.poss===G.poss,dr=DC.dr,L0=P&&P.L,run=!!(P&&P.run);_ep(k,x);try{if(!live||!P.over)return;dr.n++;const gl=dr.dir>0?110:10;
+ // a penalty (or anything else) that moved the ball between plays shows as its own grey step, so the yards add up to where the ball really is
+ if(L0!=null&&Math.abs(L0-dr.pts[dr.pts.length-1])>.5){dr.pts.push(L0);dr.kd.push('pen')}
+ const ex=k=='td'?gl:k=='inc'||x==null?L0:clamp(x,10,110);dr.pts.push(ex);dr.kd.push(run?'run':'pass');if(k=='td'&&feat('drivec'))dcShow(dr,'TOUCHDOWN')}catch(e){}}}
 {const _ke=kEnd;kEnd=function(...a){const kk=P&&P.kk,dr=DC.dr;const r=_ke.apply(this,a);try{if(kk&&kk.kind=='fg'&&/GOOD/.test(G.msg)&&dr&&feat('drivec')&&dr.n>0)dcShow(dr,'FIELD GOAL')}catch(e){}return r}}
 function dcShow(dr,what){const ql=typeof QLEN=='function'?QLEN():900,el=Math.max(0,Math.round((G.q-dr.q)*ql+dr.clk-G.clk)),gl=dr.dir>0?110:10,last=dr.pts[dr.pts.length-1];
- DC.show={t:6,what,team:dr.poss,n:dr.n,yd:Math.round((last-dr.start)*dr.dir),el,pts:dr.pts.slice(),dir:dr.dir,start:dr.start};DC.dr=null}
+ DC.show={t:6,what,team:dr.poss,n:dr.n,yd:Math.round((last-dr.start)*dr.dir),el,pts:dr.pts.slice(),kd:dr.kd.slice(),dir:dr.dir,start:dr.start};DC.dr=null}
 function dcDraw(dt){const s=DC.show;if(!s)return;s.t-=dt;if(s.t<=0){DC.show=null;return}if(G.phase=='replay')return;
  const ks=typeof KS=='number'?KS:1;X.setTransform(ks,0,0,ks,0,0);const a=Math.min(1,s.t*2,(6-s.t)*4),w=330,h=118,x0=W-w-14,y0=H-h-58;X.save();X.globalAlpha=a;
  const c=s.team=='U'?teamCol(0):teamCol(G.opp.i),nm=s.team=='U'?R.lg.t[0].n:G.opp.n;X.fillStyle='#0b1410ee';X.fillRect(x0,y0,w,h);X.fillStyle=c[0];X.fillRect(x0,y0,6,h);X.fillRect(x0,y0,w,26);
@@ -31,7 +33,8 @@ function dcDraw(dt){const s=DC.show;if(!s)return;s.t-=dt;if(s.t<=0){DC.show=null
  // the drive on a strip of field: own goal line to the opponent's
  const fx0=x0+18,fw=w-36,fy=y0+82,fh=22,fxOf=v=>fx0+fw*((s.dir>0?v-10:110-v)/100);X.fillStyle='#1f6b2a';X.fillRect(fx0,fy,fw,fh);X.fillStyle=c[1];X.fillRect(fx0+fw,fy,8,fh);X.fillRect(fx0-8,fy,8,fh);
  X.strokeStyle='#ffffff40';X.lineWidth=1;for(let i=1;i<10;i++){X.beginPath();X.moveTo(fx0+fw*i/10,fy);X.lineTo(fx0+fw*i/10,fy+fh);X.stroke()}
- const P_=s.pts;for(let i=1;i<P_.length;i++){const a0=fxOf(P_[i-1]),a1=fxOf(P_[i]),yy=fy+4+((i-1)%3)*6;X.strokeStyle=(P_[i]-P_[i-1])*s.dir>=0?'#4ade80':'#f87171';X.lineWidth=3;X.beginPath();X.moveTo(a0,yy);X.lineTo(a1,yy);X.stroke();X.fillStyle='#fff';X.fillRect(a1-1.5,yy-1.5,3,3)}
+ const P_=s.pts;for(let i=1;i<P_.length;i++){const a0=fxOf(P_[i-1]),a1=fxOf(P_[i]),yy=fy+4+((i-1)%3)*6;const kd=(s.kd||[])[i-1],neg=(P_[i]-P_[i-1])*s.dir<0;X.strokeStyle=kd=='run'?'#fb923c':kd=='pass'?'#38bdf8':'#94a3b8';X.setLineDash(neg?[3,2]:[]);X.lineWidth=3;X.beginPath();X.moveTo(a0,yy);X.lineTo(a1,yy);X.stroke();X.fillStyle='#fff';X.fillRect(a1-1.5,yy-1.5,3,3)}X.setLineDash([]);
+ X.textAlign='right';X.font='700 9px sans-serif';X.fillStyle='#38bdf8';X.fillText('\u25A0 PASS',x0+w-14,y0+76);X.fillStyle='#fb923c';X.fillText('\u25A0 RUN',x0+w-58,y0+76);X.fillStyle='#9fb5a8';X.textAlign='left';X.fillText('dashed = loss',x0+18,y0+76);
  X.fillStyle='#ffd84d';X.fillRect(fxOf(s.start)-1,fy-3,2,fh+6);X.restore();X.textAlign='left'}
 // ---------- stadium variety ----------
 const STY=['bowl','modern','dome','college'],STN={bowl:'Open bowl',modern:'Modern two-deck',dome:'Dome (no weather)',college:'College bleachers'};

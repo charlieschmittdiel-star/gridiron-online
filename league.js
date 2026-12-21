@@ -5,7 +5,7 @@ const T0=()=>R.mode=='career'?0:1;
 const RD=['Wild Card','Divisional','Conference Final','Super Bowl'],T_=()=>R.lg.t;
 let ctx='hub',lastMsg='Welcome to the league.';
 const VW={sort:'pos',tid:0,stat:'py',dg:'QB',fpos:'',dpos:'',tr:null,back:null};
-const modal=h=>{const m=$('modal');m.hidden=0;const bare=G&&G.live;m.innerHTML=bare?'<div class="pg">'+h+'</div>':'<div class="pg shellwrap">'+shellHTML(h)+'</div>';const d=bare?m.firstElementChild:$('mainpg');if(d)d.scrollTop=0};
+const modal=h=>{const m=$('modal');{const o=$('mainpg');modal.y=o&&!m.hidden?o.scrollTop:0}m.hidden=0;const bare=G&&G.live;m.innerHTML=bare?'<div class="pg">'+h+'</div>':'<div class="pg shellwrap">'+shellHTML(h)+'</div>';const d=bare?m.firstElementChild:$('mainpg');const keep=!bare&&VW.page=='home'&&modal.pg=='home'&&modal.y>0;modal.pg=bare?null:VW.page;if(d)d.scrollTop=keep?modal.y:0};
 const TN=i=>i==-1?'Free agent':i==-2?'Draft prospect':T_()[i].n;
 const M$=v=>'$'+(+v).toFixed(1)+'M';
 const rec3=t=>`${t.w}-${t.l}${t.t?'-'+t.t:''}`;

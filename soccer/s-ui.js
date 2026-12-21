@@ -10,11 +10,11 @@ function plink(p){return`<a href="#" onclick="playerUI(${p.id});return false">${
 const rec=t=>{const T=R.t[t];return`${T.w}-${T.d}-${T.l}`};
 const NAV=[['home','Home','homeUI()'],['squad','Squad','squadUI()'],['table','League table','tableUI()'],['fix','Fixtures','fixUI()'],['lead','Leaders','leadUI()'],['market','Transfers','marketUI()'],['fa','Free agents','faUI()'],['hist','History','histUI()'],['feat','Game features','featUI()'],['set','Settings','setUI()'],['keys','Controls','keysUI()']];
 function navOK(k){return true}
-function shell(h){const me=R.t[0];$('ui').hidden=false;$('gamewrap').hidden=true;
+let LASTPG=null;function shell(h){const me=R.t[0];const keepY=PAGE=='home'&&LASTPG=='home'?window.scrollY:0;LASTPG=PAGE;$('ui').hidden=false;$('gamewrap').hidden=true;
  const stage=R.stage?`<button class="ni hot" onclick="offUI()">${{renew:'Contracts',window:'Transfer window'}[R.stage]}</button>`:'';
  $('ui').innerHTML=`<div class="shell"><aside class="side"><div class="brand"><div class="logo" style="background:${me.col[0]};color:${me.col[1]}">${esc(me.ab)}</div><div><b>${esc(me.n)}</b><span>${rec(0)} · Season ${R.season}</span></div></div>${stage}
  ${NAV.map(([k,n,f])=>!navOK(k)?'':`<button class="ni ${PAGE==k?'on':''}" onclick="${f}">${n}</button>`).join('')}
- <a class="ni fb" href="../index.html">&#127944; Football</a><a class="ni fb2" href="../hoops/index.html">&#127936; Basketball</a></aside><main class="main" id="mainpg">${h}</main></div>`;window.scrollTo(0,0)}
+ <a class="ni fb" href="../index.html">&#127944; Football</a><a class="ni fb2" href="../hoops/index.html">&#127936; Basketball</a></aside><main class="main" id="mainpg">${h}</main></div>`;window.scrollTo(0,keepY)}
 function modal(h){const m=$('modal');m.innerHTML=`<div class="mbox">${h}<div class="mclose">${B("closeModal()",'Close')}</div></div>`;m.hidden=false;m.onclick=e=>{if(e.target===m)closeModal()}}
 function closeModal(){$('modal').hidden=true;$('modal').innerHTML=''}
 function toast(s){const d=document.createElement('div');d.className='toast';d.textContent=s;const n=document.querySelectorAll('.toast').length;d.style.bottom=(30+n*52)+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),2600+n*400)}

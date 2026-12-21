@@ -14,13 +14,15 @@
  add.forEach(a=>{if(FEATS.some(f=>f[1]==a[1]))return;let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)})}
 const PC2={t:0,fx:null,tr:null,d:.5,f:null,x:0,y:0,at:0,fade:0,snap:null};
 // ---------- every frame, just before the camera moves ----------
+// how far the QB has pulled back to aim a throw, 0 (not pulling) to 1 (full pull); widens the lens a little
+function pcPull(){try{const a=P.aim;if(!a)return 0;const q=P.off[0],rg=thRange(q);return clamp(Math.hypot(a.a[0]-a.c[0],a.a[1]-a.c[1])/S*3/Math.max(1,rg),0,1)}catch(e){return 0}}
 function pcPre(){const now=performance.now()/1000,dt=Math.min(.1,PC2.t?now-PC2.t:1/60);PC2.t=now;const v=pcView(),f=pcFocus(),b=P.b;if(!f)return;
  // head turn: the view turns with the player's head/body. The QB uses the same angle his third-person head uses (up to about 80 degrees);
  // everyone else looks the way he is facing, so a defender running downfield with his back to the play sees backwards.
  PC.hd=0;if(v=='1'&&feat('pchead')&&!f.fall){const qbv=f===P.off[0]&&f.s=='O'&&G.poss=='U'&&(b.st=='qb'||b.st=='pre')&&typeof qLook=='function',a=qbv?qLook(f):f.fa;
   if(a!=null&&isFinite(a)){const hd=a-pcHeading(f);PC.hd=Math.atan2(Math.sin(hd),Math.cos(hd));if(qbv)PC.hd=clamp(PC.hd,-1.4,1.4)}}
  // field of view (the normal first-person lens is 0.56 of the screen width; smaller is wider)
- if(v=='1'&&feat('pcfov')){const qb=(b.st=='qb'||b.st=='pre')&&f===P.off[0]&&f.s=='O',car=b.st=='carry'&&b.c===f,sp=Math.hypot(f.vx||0,f.vy||0),t=((qb?.34:car?.4:.43)-Math.min(.03,sp*.004))/.56;
+ if(v=='1'&&feat('pcfov')){const qb=(b.st=='qb'||b.st=='pre')&&f===P.off[0]&&f.s=='O',car=b.st=='carry'&&b.c===f,sp=Math.hypot(f.vx||0,f.vy||0),t=((qb?.34:car?.4:.43)-Math.min(.03,sp*.004))/.56*(1-.16*(qb?pcPull():0));
   PC2.fx=PC2.fx==null?t:PC2.fx+(t-PC2.fx)*(1-Math.exp(-dt*4));PC.fx=PC2.fx}
  else{PC2.fx=null;PC.fx=1}
  // switching players: glide over, or dissolve from black when the jump is long
