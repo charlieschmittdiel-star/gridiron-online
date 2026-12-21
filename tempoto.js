@@ -7,7 +7,7 @@
 //  - You can't call two timeouts in a row: the box is not offered on the play after one you called (button or box),
 //    and once you have called a timeout before a snap the Timeout button won't call a second one for that same play.
 //  - Every timeout (yours or the CPU's) shows TIMEOUT in the middle of the screen, where the old play-result chip used to go.
-// Wraps tpApply, callTO and setup. The number is in TPT.
+// Wraps tpApply, callTO, setup, ui and draw. The number is in TPT.
 {const a=['On the field','tpto','Timeout on a big no-huddle play','After a big gain in no huddle, a box lets you take a timeout before the walk-up time comes off the clock. Every timeout shows TIMEOUT in the middle of the screen, and you can\'t call two in a row.'];
  if(!FEATS.some(f=>f[1]==a[1])){let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)}}
 try{if(typeof pclCat=='function')pclCat('rules','tpto')}catch(e){}
@@ -49,4 +49,34 @@ function tptYes(){const k=P&&P.wk;$('modal').hidden=1;G.paused=0;
  G.msg='Timeout! The clock is stopped, so no time comes off for the walk-up, and you get a fresh play clock.';ui()}
 {const _ta=tpApply;tpApply=function(){const k=P&&P.wk;
   try{if(k&&!k.done&&!k.asked&&G&&G.phase=='pre'&&!G.ch&&$('modal').hidden&&!G.paused&&tptOffer(k)){k.asked=1;tptAsk(k);return}}catch(e){console.error(e)}
+  return _ta.apply(this,arguments)}}
+
+// ---------- a timeout with no time off the clock ----------
+// The normal Timeout button stops the clock where it is now. This second one is for calling it the moment the last play
+// ended: the walk-up, the seconds spent picking a play and the play clock target (tempo.js) all go back on the clock.
+// And when the walk-up alone would run out the half, the box asks first. Switch: "Timeout with no runoff".
+{const a=['On the field','tonr','Timeout with no runoff','A second timeout button, "No runoff timeout", puts the game clock back to where it was when the last play ended. If getting to the line would run out the clock, a box offers the timeout first.'];
+ if(!FEATS.some(f=>f[1]==a[1])){let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)}}
+try{if(typeof pclCat=='function')pclCat('rules','tonr')}catch(e){}
+// the clock as the last play left it
+{const _su=setup;setup=function(...a){const r=_su.apply(this,a);try{if(G&&P&&G.run)P.eop={q:G.q,clk:G.clk,w:G['w'+G.q]}}catch(e){console.error(e)}return r}}
+const tnrCan=()=>feat('tonr')&&tobCan()&&!G.tpTO&&P.eop&&P.eop.q===G.q&&P.eop.clk-G.clk>=1;
+function tnrCall(){const s=P&&P.eop;if(!s)return false;
+ const was={clk:G.clk,run:G.run,w:G['w'+G.q]};G.clk=s.clk;G['w'+G.q]=s.w;G.run=true;
+ if(!callTO(0)){G.clk=was.clk;G.run=was.run;G['w'+G.q]=was.w;return false}
+ if(P.wk)P.wk.done=1;
+ G.msg='Timeout! No time came off the clock since the last play, and you get a fresh play clock.';ui();return true}
+function tnrShow(){const pl=$('plays');if(!pl)return;let el=pl.querySelector('[data-a="to0"]');if(!tnrCan()){if(el)el.remove();return}
+ if(!el)pl.insertAdjacentHTML('beforeend','<button data-a="to0" title="Timeout as of the end of the last play">No runoff timeout</button>')}
+$('plays').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="to0"]');if(b&&tnrCan())tnrCall()},true);
+{const _ui=ui;ui=function(...a){const r=_ui.apply(this,a);try{if(G&&P)tnrShow()}catch(e){}return r}}
+{const _dr=draw;draw=function(...a){const r=_dr.apply(this,a);try{if(G&&P)tnrShow()}catch(e){}return r}}
+// the walk-up would end the half before you could press anything
+function tnrAsk(){G.paused=1;
+ modal(`<h1>Clock running out</h1><p>Getting to the line would use up the rest of the clock.</p>
+ <div class="grid"><button class="big" onclick="tnrYes()">Timeout, no runoff (${G.to[0]} left)</button><button onclick="tnrNo()">Let it run</button></div>`)}
+function tnrNo(){$('modal').hidden=1;G.paused=0;ui()}
+function tnrYes(){$('modal').hidden=1;G.paused=0;if(!tnrCall())ui()}
+{const _ta=tpApply;tpApply=function(){const k=P&&P.wk;
+  try{if(k&&!k.done&&!k.ending&&G&&G.phase=='pre'&&!G.ch&&$('modal').hidden&&!G.paused&&feat('tonr')&&G.run&&typeof RTC=='function'&&RTC()&&k.s>=G.clk&&G.clk>0&&G.to[0]>0&&!G.tpTO){k.ending=1;tnrAsk();return}}catch(e){console.error(e)}
   return _ta.apply(this,arguments)}}
