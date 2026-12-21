@@ -27,7 +27,7 @@ function sfStep(dt){if(!HD)return;if(HD.sfC>0)HD.sfC-=dt;if(!sfOn()||HD.rc||HD.p
 if(typeof hdCrash=='function'){const _cr=hdCrash;hdCrash=function(C,imp,...a){const r=_cr.call(this,C,imp,...a);
   try{if(HD&&HD.drive&&!HD.rc&&sfOn()&&imp>SPF.hit&&!(HD.sfC>0)){HD.sfC=SPF.again;const s=HD.sf,had=s&&s.p>=SPF.min;HD.sf=null;
     const v=Math.min(fame(),Math.round(clamp(imp/SPF.cost,SPF.lo,SPF.hi)*10)/10);if(v>0){fameAdd(-v);save()}
-    if((v>0||had)&&!HD.burn&&!(HD.cop&&HD.cop.tm==0))hdToast(`${v>0?`Everyone saw that crash. -${sfNum(v)} fame`:'Crash!'}${had?`${v>0?', and your':' Your'} speeding streak is gone`:''}.`)}}catch(e){console.error(e)}return r}}
+    if((v>0||had)&&!HD.burn)hdToast((HD.cop&&HD.cop.tm==0?'🚨 Police! Stop the car. ':'')+`${v>0?`Everyone saw that crash. -${sfNum(v)} fame`:'Crash!'}${had?`${v>0?', and your':' Your'} speeding streak is gone`:''}.`)}}catch(e){console.error(e)}return r}}
 // a ticket, handed over or mailed, ends the streak
 {const _pc=plCharge;plCharge=function(...a){try{if(HD)HD.sf=null}catch(e){}return _pc.apply(this,a)}}
 // leaving the map with a streak running: you get it, unless the police are after you
