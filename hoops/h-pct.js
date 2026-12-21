@@ -22,7 +22,7 @@
 try{const c=FCATS.find(x=>x[0]=='rules');if(c&&!c[2].split(' ').includes('realpct'))c[2]+=' realpct'}catch(e){}
 const RP={
  cd:[1.5,3.25,5,7],                 // distance to the closest defender (ft) where each column below applies (in between: blended)
- off:{rim:[.15,.10,-.04,-.07],      // added to the make chance for each kind of shot (measured against 2,000+ CPU shots)
+ off:{rim:[.15,.17,.07,.05],        // added to the make chance for each kind of shot (measured against 2,000+ CPU shots)
       dunk:[.12,.10,0,0],
       close:[-.055,-.065,-.06,-.065],
       mid:[-.04,-.05,-.06,-.095],
