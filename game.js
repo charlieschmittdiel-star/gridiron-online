@@ -58,7 +58,7 @@ function snap(){if(G.phase!='pre'||G.ch)return;const u=G.poss=='U',d=G.dir,L=P.L
  {const zs=D.filter(p=>p.zone),rs=O.slice(1,6).filter((r,i)=>r.route.length||i<4),pr=[];zs.forEach(p=>rs.forEach(r=>pr.push([dist(p,r),p,r])));pr.sort((a,b)=>a[0]-b[0]);
   const ud=new Set(),ur=new Set();pr.forEach(([dd,p,r])=>{if(ud.has(p)||ur.has(r)||dd>18)return;p.zm=r;ud.add(p);ur.add(r)})}
  if(!P.moDone&&O.some(p=>p.mo&&p.mo.length)){P.moDone=1;P.mt=0;G.phase='motion';G.msg='Motion!';ui();return}
- if(u)D.forEach(p=>{if(p.cover&&Math.abs(p.sx-L)<=3){const r=p.cover;if(rnd()<clamp(.45+(p.o-r.o)/120,.15,.8))r.stun=.6;else p.stun=.4}});
+ if(u)D.forEach(p=>{if(p.cover&&Math.abs(p.sx-L)<=3&&(!P.dfrz||Math.abs(p.sy-p.cover.sy)<4)){const r=p.cover;if(rnd()<clamp(.45+(p.o-r.o)/120,.15,.8))r.stun=.6;else p.stun=.4}});
  const rs=D.filter(p=>p.rush).sort((a,b)=>a.y-b.y),q=O[0],nr=p=>rs.reduce((a,r)=>dist(r,p)<dist(a,p)?r:a);
  O.slice(6).forEach((o,k)=>{o.tg=o.blk>=0&&D[o.blk]?D[o.blk]:rs[Math.round(k*(rs.length-1)/4)]});
  [4,5].forEach(i=>{const o=O[i];o.tg=o.blk>=0&&D[o.blk]?D[o.blk]:rs.filter(r=>!O.slice(6).some(l=>l.tg==r)).reduce((a,r)=>!a||dist(r,q)<dist(a,q)?r:a,null)||undefined});

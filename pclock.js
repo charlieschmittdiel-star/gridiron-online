@@ -123,7 +123,7 @@ const audName=s=>{const[l,r,b]=s.split('-').map(Number),w=l+r;return(w>=4?(b?'4-
   if(audOn()&&n===P.name&&P.audF!==undefined&&(G.form||null)!==(P.audF||null)){G.form=P.audF;G.msg='The play is called: the formation is set until the snap.';return}
   return _ap.call(this,n,...a)}}
 {const _cg=chg;chg=function(fn){if(!audOn())return _cg((...x)=>{const r=fn(...x);try{if(P&&G.poss=='U'){P.audS=audNow();P.audF=G.form||null}}catch(e){}return r});
-  AUD.cap=1;AUD.n=null;try{fn()}catch(e){}finally{AUD.cap=0}const n=AUD.n;
+  const rn=P.run;AUD.cap=1;AUD.n=null;try{fn()}catch(e){}finally{AUD.cap=0;P.run=rn}const n=AUD.n;
   if(n&&!audOK(n)){G.msg=`Audibles have to stay close to this formation (${audName(P.audS||audNow())}). ${n} moves too many players.`;ui();return}
   return _cg(fn)}}
 // plays you can't audible to are dimmed in the playbook and the play bar
