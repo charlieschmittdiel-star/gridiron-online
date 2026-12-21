@@ -68,9 +68,11 @@ function pcPick(sx,sy){let best=null,bd=1e9;try{P.off.concat(P.def).forEach(p=>{
 {const _in=inp;inp=function(){const r=_in();try{if(!PC.on||!r[2]||(typeof dforce=='function'&&dforce()))return r;const h=PC.ht,fw=-r[1],rt=r[0];return[fw*Math.cos(h)-rt*Math.sin(h),fw*Math.sin(h)+rt*Math.cos(h),r[2]]}catch(e){return r}}}
 // ---------- field ----------
 function pcField(){const ox=-((camX*S*.8)%400)-200;
- if(STANDS===null)STANDS=buildStands()||0;if(STANDS)X.drawImage(STANDS,ox,0);else{X.fillStyle='#1d3348';X.fillRect(0,0,W,TOP)}
- if(STANDS&&ox+1600<W)X.drawImage(STANDS,ox+1600,0);
- X.fillStyle='#1f6b2a';X.fillRect(0,TOP-6,W,H-TOP+6);
+ if(STANDS===null)STANDS=buildStands()||0;
+ // a real stadium around the field when pcstad.js is loaded (the flat sideline picture otherwise)
+ if(!(typeof pcStadium=='function'&&pcStadium())){if(STANDS)X.drawImage(STANDS,ox,0);else{X.fillStyle='#1d3348';X.fillRect(0,0,W,TOP)}
+  if(STANDS&&ox+1600<W)X.drawImage(STANDS,ox+1600,0);
+  X.fillStyle='#1f6b2a';X.fillRect(0,TOP-6,W,H-TOP+6)}
  pcPoly([[-12,-8],[132,-8],[132,FW+8],[-12,FW+8]],'#1d6428');
  for(let x=10;x<110;x+=5)quad(x,x+5,0,FW,typeof fieldCol=='function'?fieldCol(x):((x/5)%2?'#2f8a3a':'#2a7f35'));
  quad(0,10,0,FW,TEAM.U.ez||'#1e4e8c');quad(110,120,0,FW,TEAM.C.ez||'#8a1b2a');
@@ -83,6 +85,8 @@ function pcField(){const ox=-((camX*S*.8)%400)-200;
   if(s[0]<-fs*2||s[0]>W+fs*2)return;X.font=`bold ${fs}px "Trebuchet MS",sans-serif`;X.save();X.translate(s[0],s[1]);X.scale(1,sq);X.fillText(n,0,fs*.35);X.restore()})}
  // goal posts at both end lines
  X.strokeStyle='#facc15';[0,120].forEach(x=>{const v=pcCS(x,FW/2,0);if(v[2]<12)return;X.lineWidth=clamp(.25*PC.f/v[2],1,8);X.beginPath();pcSeg(x,FW/2,0,x,FW/2,3.3);pcSeg(x,FW/2-3.1,3.3,x,FW/2+3.1,3.3);pcSeg(x,FW/2-3.1,3.3,x,FW/2-3.1,10);pcSeg(x,FW/2+3.1,3.3,x,FW/2+3.1,10);X.stroke()})
+ // benches and the people on the sideline (pcstad.js)
+ if(typeof pcSidelines=='function')pcSidelines();
  // night, snow and rain tints and the penalty flag (the sideline view gets these from its own field layer)
  try{if(G.night){X.fillStyle='rgba(4,8,24,.6)';X.fillRect(0,0,W,TOP-6);X.fillStyle='rgba(8,14,40,.2)';X.fillRect(0,TOP-6,W,H)}
   if(feat('weather')){if(G.wx=='snow'){X.fillStyle='rgba(240,245,255,.3)';X.fillRect(0,TOP-6,W,H)}else if(G.wx=='rain'){X.fillStyle='rgba(20,30,60,.16)';X.fillRect(0,0,W,H)}}
