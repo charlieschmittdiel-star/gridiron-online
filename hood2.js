@@ -71,7 +71,7 @@ function hd2Draw(g){const sd={v:91},r=()=>(sd.v=(sd.v*16807)%2147483647)/2147483
  {const J=HD2JUNK;F('#6b6255',J.x,J.y,J.w,J.h);for(let i=0;i<500;i++)F(r()<.5?'#5b5347':'#7a705f',J.x+r()*J.w,J.y+r()*J.h,4,3);
   g.strokeStyle='#9ca3af';g.lineWidth=4;g.beginPath();g.moveTo(J.x+J.w/2-80,J.y);g.lineTo(J.x,J.y);g.lineTo(J.x,J.y+J.h);g.lineTo(J.x+J.w,J.y+J.h);g.lineTo(J.x+J.w,J.y);g.lineTo(J.x+J.w/2+80,J.y);g.stroke();
   g.strokeStyle='#d1d5db55';g.lineWidth=1;for(let x=J.x;x<J.x+J.w;x+=10){g.beginPath();g.moveTo(x,J.y+J.h-2);g.lineTo(x+10,J.y+J.h+2);g.stroke()}
-  [[J.x+60,J.y+70,'#7c2d12',.3],[J.x+150,J.y+60,'#1e3a8a',-.2],[J.x+90,J.y+150,'#525252',1.4],[J.x+60,J.y+250,'#713f12',.1],[J.x+400,J.y+80,'#3f3f46',-.4],[J.x+420,J.y+200,'#7f1d1d',1.2],[J.x+380,J.y+280,'#374151',.2]].forEach(([x,y,c,a])=>{g.save();g.translate(x,y);g.scale(.62,.62);hdCarTop(g,0,0,a,c);g.fillStyle='#0004';g.beginPath();g.arc(0,0,30,0,7);g.fill();g.restore()});
+  [[J.x+60,J.y+70,'#7c2d12',.3,'muscle'],[J.x+150,J.y+60,'#1e3a8a',-.2,'hatch'],[J.x+90,J.y+150,'#525252',1.4,'pickup'],[J.x+60,J.y+250,'#713f12',.1,'wagon'],[J.x+400,J.y+80,'#3f3f46',-.4,'mini'],[J.x+420,J.y+200,'#7f1d1d',1.2,'sedan'],[J.x+380,J.y+280,'#374151',.2,'suv']].forEach(([x,y,c,a,st])=>{g.save();g.translate(x,y);g.scale(.62,.62);hdCarTop(g,0,0,a,c,st);g.fillStyle='#0004';g.beginPath();g.arc(0,0,30,0,7);g.fill();g.restore()});
   hdSign(g,J.x+J.w/2,J.y-18,'🔩 Ace Salvage',15,'#5b3a1ecc')}
  // street names
  [[2605,40,'East Ave'],[4025,840,'Far East Rd'],[300,1945,'South Blvd'],[300,2595,'Lake Dr'],[3000,745,'Main Ave']].forEach(([x,y,t])=>hdSign(g,x,y,t,13,'#0f766ecc'));

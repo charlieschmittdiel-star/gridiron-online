@@ -47,7 +47,7 @@ function hdWreckTick(dt){if(!HD)return;HD.fx=(HD.fx||[]).filter(p=>(p.t+=dt)<p.l
 {const _st=hdStep;hdStep=function(dt,...a){const r=_st.call(this,dt,...a);try{hdWreckTick(dt)}catch(e){console.error(e)}return r}}
 function hdBoom(){const C=HD.car;if(!C)return;const id=C.id,me=HD.me;HD.burn=0;
  for(let i=0;i<70;i++){const a=rnd()*7,s=60+rnd()*340;hdFx(C.x,C.y,Math.cos(a)*s,Math.sin(a)*s,.45+rnd()*.7,5+rnd()*7,['#f97316','#facc15','#ef4444','#1f2937'][i%4],i%4==3?12:-3)}
- HD.flash=.4;HD.husk={x:C.x,y:C.y,a:C.a,t:12};
+ HD.flash=.4;HD.husk={x:C.x,y:C.y,a:C.a,t:12,st:(HD_CAR[C.id]||{}).st};
  if(HD.drive){HD.drive=0;const o=[[0,60],[0,-60],[60,0],[-60,0],[50,50],[-50,-50],[0,90],[0,-90]].find(([dx,dy])=>!hdSolid(C.x+dx,C.y+dy,10))||[0,0];me.x=C.x+o[0];me.y=C.y+o[1];me.spin=1;hdToast('BOOM! You were thrown clear. Lucky!')}
  else{const dd=Math.hypot(me.x-C.x,me.y-C.y);if(dd<120){me.spin=1;me.jk=.25;me.jx=(me.x-C.x)/(dd||1)*500;me.jy=(me.y-C.y)/(dd||1)*500;hdToast('BOOM! The blast knocks you off your feet.')}else hdToast('BOOM! Your car blew up.')}
  HD.npc.forEach(n=>{if(Math.hypot(n.x-C.x,n.y-C.y)<240){n.say='WHOA!';n.sayT=2.2;n.stop=2.5}});
@@ -63,7 +63,7 @@ function hdDents(g,C,hp){const n=hp<400?6:hp<650?4:2,P=[[30,-14],[-20,16],[10,18
  for(let i=0;i<n;i++){g.beginPath();g.ellipse(P[i][0],P[i][1],7,4,i,0,7);g.fill()}if(hp<400){g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=2;g.beginPath();g.moveTo(20,-8);g.lineTo(34,4);g.lineTo(26,12);g.moveTo(-30,4);g.lineTo(-18,-6);g.stroke()}g.restore()}
 function hdFxDraw(g){(HD.fx||[]).forEach(p=>{g.globalAlpha=Math.max(0,1-p.t/p.life)*.85;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()});g.globalAlpha=1}
 {const _cd=hdCarDraw;hdCarDraw=function(g,all){_cd(g,all);try{const C=HD.car;if(C&&dmgOn()&&feat('cars')){const hp=hdHp(C.id);if(hp<850)all.push([C.y+.01,()=>hdDents(g,C,hp)])}
- const k=HD.husk;if(k)all.push([k.y,()=>{g.save();g.translate(k.x,k.y);g.scale(.62,.62);hdCarTop(g,0,0,k.a,'#292524');g.fillStyle='#0c0a09aa';g.beginPath();g.arc(0,0,40,0,7);g.fill();g.restore()}]);
+ const k=HD.husk;if(k)all.push([k.y,()=>{g.save();g.translate(k.x,k.y);g.scale(.62,.62);hdCarTop(g,0,0,k.a,'#292524',k.st);g.fillStyle='#0c0a09aa';g.beginPath();g.arc(0,0,40,0,7);g.fill();g.restore()}]);
  all.push([1e9,()=>hdFxDraw(g)])}catch(e){console.error(e)}}}
 {const _cu=hdCarUI;hdCarUI=function(g){try{const C=HD.car;if(C&&dmgOn()&&!HD.pan){if(HD.burn){hdBubble(g,C.x,C.y-44,HD.drive?'GET OUT! (F)':`It's going to blow! ${Math.ceil(HD.burn)}`,0);return hdFlash(g)}
   else if(HD.drive&&hdInBay(C.x,C.y)){hdBubble(g,C.x,C.y-30,'E  Repair',1);return hdFlash(g)}

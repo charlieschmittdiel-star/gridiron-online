@@ -7,12 +7,12 @@
  add.forEach(a=>{if(FEATS.some(f=>f[1]==a[1]))return;let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)})}
 // n name, p price ($M), top speed and acc (map units), tank (cost of a full tank, $M), rng (distance on a full tank),
 // fame (added after each game while it's your ride), spon (extra pay on new sponsor offers), c color
-const HD_CAR={hatch:{n:'Used hatchback',p:.04,top:430,acc:330,tank:.005,rng:20000,fame:0,spon:0,c:'#94a3b8',d:'Gets you from A to B.'},
- sedan:{n:'Family sedan',p:.09,top:480,acc:380,tank:.006,rng:18000,fame:0,spon:0,c:'#2563eb',d:'Comfy and reliable.'},
- pickup:{n:'Pickup truck',p:.16,top:470,acc:360,tank:.012,rng:14000,fame:.1,spon:0,c:'#b91c1c',d:'Drives fine on grass too.',grass:.85},
- sport:{n:'Sports coupe',p:.45,top:650,acc:560,tank:.02,rng:13000,fame:.3,spon:.04,c:'#facc15',d:'Quick and loud.'},
- suv:{n:'Luxury SUV',p:.7,top:540,acc:420,tank:.025,rng:14000,fame:.3,spon:.06,c:'#111827',d:'Sponsors love a classy ride.',grass:.75},
- super:{n:'Supercar',p:2,top:760,acc:700,tank:.04,rng:10000,fame:.5,spon:.1,c:'#ea580c',d:'Everyone in town turns to look.'}};
+const HD_CAR={hatch:{n:'Used hatchback',p:.04,top:430,acc:330,tank:.005,rng:20000,fame:0,spon:0,st:'hatch',c:'#94a3b8',d:'Gets you from A to B.'},
+ sedan:{n:'Family sedan',p:.09,top:480,acc:380,tank:.006,rng:18000,fame:0,spon:0,st:'sedan',c:'#2563eb',d:'Comfy and reliable.'},
+ pickup:{n:'Pickup truck',p:.16,top:470,acc:360,tank:.012,rng:14000,fame:.1,spon:0,st:'pickup',c:'#b91c1c',d:'Drives fine on grass too.',grass:.85},
+ sport:{n:'Sports coupe',p:.45,top:650,acc:560,tank:.02,rng:13000,fame:.3,spon:.04,st:'sport',c:'#facc15',d:'Quick and loud.'},
+ suv:{n:'Luxury SUV',p:.7,top:540,acc:420,tank:.025,rng:14000,fame:.3,spon:.06,st:'suv',c:'#111827',d:'Sponsors love a classy ride.',grass:.75},
+ super:{n:'Supercar',p:2,top:760,acc:700,tank:.04,rng:10000,fame:.5,spon:.1,st:'super',c:'#ea580c',d:'Everyone in town turns to look.'}};
 const HD_UPK=.012;                                   // upkeep (insurance and maintenance) after each game, as a share of the car's price
 const HD_SELL=.6;                                    // the dealer buys a car back for this share of its price
 const HD_HOMESPOT={x:250,y:722,a:Math.PI},HD_DEALSPOT={x:400,y:768,a:0};
@@ -65,7 +65,7 @@ function hdCarStep(dt){const C=HD.car,me=HD.me;if(!C||!feat('cars')){HD.drive=0;
   if(dd<34&&sp>200){n.say='Hey! Watch it!';n.sayT=2;n.stop=1.5;n.cool=8;if(HD.wreck<=0){HD.wreck=25;fameAdd(-1);hdToast('Someone filmed that near miss. -1 fame.')}}
   else if(dd<120&&n.cool<=0&&K.fame>=.3&&sp<260&&rnd()<dt*2){n.say=['Nice car!','Whoa, look at that ride!','Is that '+(meRow()||{n:'him'}).n.split(' ')[0]+'?!'][rnd()*3|0];n.sayT=2.4;n.cool=16}})}
 function hdCarDraw(g,all){const C=HD.car;if(!C||!feat('cars'))return;const K=HD_CAR[C.id];if(!K)return;all.push([C.y,()=>{if(!HD.drive){g.strokeStyle=(teamCol(0)||['#fff'])[0]+'99';g.lineWidth=3;g.beginPath();g.ellipse(C.x,C.y,40,28,C.a,0,7);g.stroke()}
- g.save();g.translate(C.x,C.y);g.scale(.62,.62);hdCarTop(g,0,0,C.a,K.c);g.restore()}])}
+ g.save();g.translate(C.x,C.y);g.scale(.62,.62);hdCarTop(g,0,0,C.a,K.c,K.st);g.restore()}])}
 function hdCarUI(g){const C=HD.car;if(!C||!feat('cars')||HD.pan)return;
  if(HD.drive){if(hdAtPump(C.x,C.y))hdBubble(g,C.x,C.y-30,'E  Fill up',1);if(HD.horn>0)hdBubble(g,C.x+30,C.y-34,'BEEP!')}
  else if(Math.hypot(HD.me.x-C.x,HD.me.y-C.y)<60&&!HD.near)hdBubble(g,C.x,C.y-34,`F  Get in your ${HD_CAR[C.id].n.toLowerCase()}`,1)}

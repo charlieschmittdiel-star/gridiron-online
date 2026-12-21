@@ -22,8 +22,11 @@ function tfAt(L,s){if(L.loop){s%=L.len;if(s<0)s+=L.len}else s=clamp(s,0,L.len);l
 function tfTurnAhead(L,s,look){for(let i=1;i<L.d.length-1;i++){const d=L.d[i]-(L.loop?((s%L.len)+L.len)%L.len:s);if(d>-10&&d<look)return d}if(L.loop){const d=L.len-((s%L.len)+L.len)%L.len;if(d<look)return d}return -1}
 const TF_COL=['#dc2626','#2563eb','#f8fafc','#111827','#16a34a','#9ca3af','#7c3aed','#ea580c','#0891b2','#a16207','#db2777','#4b5563'];
 const TF_KIND=[['car',.72],['van',.2],['bus',.08]];
+// what an ordinary car looks like (more common styles are listed more than once)
+const TF_STY=['sedan','sedan','sedan','hatch','hatch','suv','suv','pickup','pickup','wagon','mini','sport','muscle','convertible','super','taxi','police'];
 function tfMake(i,L,s){const r=rnd();let kind='car',acc=0;for(const [k,w] of TF_KIND){acc+=w;if(r<acc){kind=k;break}}
- return{i,L,s,v:0,lo:0,lt:0,kind,c:kind=='bus'?'#facc15':TF_COL[(rnd()*TF_COL.length)|0],top:kind=='bus'?200:kind=='van'?250:250+rnd()*90,len:kind=='bus'?97:kind=='van'?52:64,wid:kind=='bus'?17.5:16,
+ const st=kind=='car'?TF_STY[(rnd()*TF_STY.length)|0]:'',c=st=='taxi'?'#facc15':st=='police'?'#f8fafc':TF_COL[(rnd()*TF_COL.length)|0];
+ return{i,L,s,v:0,lo:0,lt:0,kind,st,c:kind=='bus'?'#facc15':c,top:kind=='bus'?200:kind=='van'?250:250+rnd()*90,len:kind=='bus'?97:kind=='van'?52:Math.round(hdBodyOf(st).L*.62),wid:kind=='bus'?17.5:16,
   wait:0,honk:0,say:'',sayT:0,ghost:0,hitC:0,x:0,y:0,a:0,gone:0}}
 function tfInit(){if(!HD)return;HD.tf=[];if(!tfOn())return;const thr=TF_LANES.filter(L=>!L.loop),loops=TF_LANES.filter(L=>L.loop);let i=0;
  loops.forEach(L=>{for(let k=0;k<2;k++)HD.tf.push(tfMake(i++,L,k*L.len/2+rnd()*200))});
@@ -74,7 +77,7 @@ function tfVan(g,x,y,a,c,long){g.save();g.translate(x,y);g.rotate(a);const L=lon
  g.fillStyle='#1e293bdd';hdRR(g,L/2-16,-W/2+4,10,W-8,3);g.fill();if(long){g.fillStyle='#1e293b99';for(let i=0;i<7;i++){g.fillRect(-L/2+10+i*18,-W/2+2,12,4);g.fillRect(-L/2+10+i*18,W/2-6,12,4)}g.fillStyle='#111827';g.font='bold 11px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('TOWN BUS',-6,0)}
  else{g.fillStyle='#ffffff22';g.fillRect(-L/2+6,-W/2+5,L-28,W-10)}g.fillStyle='#fef9c3';g.fillRect(L/2-3,-W/2+3,3,6);g.fillRect(L/2-3,W/2-9,3,6);g.restore()}
 {const _cd=hdCarDraw;hdCarDraw=function(g,all,...a){_cd.call(this,g,all,...a);try{if(!HD||!HD.tf||!tfOn())return;
-  HD.tf.forEach(t=>{if(t.gone)return;all.push([t.y,()=>{if(t.kind=='car'){g.save();g.translate(t.x,t.y);g.scale(.62,.62);hdCarTop(g,0,0,t.a,t.c);g.restore()}else{g.save();g.translate(t.x,t.y);g.scale(.62,.62);tfVan(g,0,0,t.a,t.c,t.kind=='bus');g.restore()}}])});
+  HD.tf.forEach(t=>{if(t.gone)return;all.push([t.y,()=>{if(t.kind=='car'){g.save();g.translate(t.x,t.y);g.scale(.62,.62);hdCarTop(g,0,0,t.a,t.c,t.st);g.restore()}else{g.save();g.translate(t.x,t.y);g.scale(.62,.62);tfVan(g,0,0,t.a,t.c,t.kind=='bus');g.restore()}}])});
   all.push([1e9-1,()=>HD.tf.forEach(t=>{if(!t.gone&&t.sayT>0&&t.say)hdBubble(g,t.x,t.y-26,t.say)})])}catch(e){console.error(e)}}}
 // the step, the start, the minimap
 {const _st=hdStep;hdStep=function(dt,...a){const r=_st.call(this,dt,...a);try{tfStep(dt)}catch(e){console.error(e)}return r}}
