@@ -23,7 +23,7 @@ function tfTurnAhead(L,s,look){for(let i=1;i<L.d.length-1;i++){const d=L.d[i]-(L
 const TF_COL=['#dc2626','#2563eb','#f8fafc','#111827','#16a34a','#9ca3af','#7c3aed','#ea580c','#0891b2','#a16207','#db2777','#4b5563'];
 const TF_KIND=[['car',.72],['van',.2],['bus',.08]];
 // what an ordinary car looks like (more common styles are listed more than once)
-const TF_STY=['sedan','sedan','sedan','hatch','hatch','suv','suv','pickup','pickup','wagon','mini','sport','muscle','convertible','super','taxi','police'];
+const TF_STY=['sedan','sedan','sedan','hatch','hatch','suv','suv','pickup','pickup','wagon','mini','sport','muscle','convertible','super','taxi','police','jeep','minivan','minivan','hotrod','limo'];
 function tfMake(i,L,s){const r=rnd();let kind='car',acc=0;for(const [k,w] of TF_KIND){acc+=w;if(r<acc){kind=k;break}}
  const st=kind=='car'?TF_STY[(rnd()*TF_STY.length)|0]:'',c=st=='taxi'?'#facc15':st=='police'?'#f8fafc':TF_COL[(rnd()*TF_COL.length)|0];
  return{i,L,s,v:0,lo:0,lt:0,kind,st,c:kind=='bus'?'#facc15':c,top:kind=='bus'?200:kind=='van'?250:250+rnd()*90,len:kind=='bus'?97:kind=='van'?52:Math.round(hdBodyOf(st).L*.62),wid:kind=='bus'?17.5:16,

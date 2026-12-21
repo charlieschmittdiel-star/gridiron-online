@@ -132,7 +132,9 @@ const HD_BODY={mini:{L:80,W:44,f:19,r:17,ws:[8,13],rw:[-30,9]},hatch:{L:88,W:46,
  sedan:{L:104,W:48,f:12,r:9,ws:[10,17],rw:[-30,13]},wagon:{L:108,W:48,f:11,r:4,ws:[12,17],rw:[-50,9]},
  sport:{L:100,W:48,f:22,r:11,ws:[0,18],rw:[-28,12]},muscle:{L:112,W:52,f:7,r:5,ws:[-6,16],rw:[-34,11]},
  pickup:{L:112,W:50,f:9,r:3,ws:[14,16],rw:[-5,6]},suv:{L:108,W:56,f:10,r:7,ws:[16,17],rw:[-50,9]},
- super:{L:102,W:54,f:25,r:4,ws:[4,22],rw:[-24,9]},convertible:{L:100,W:48,f:17,r:11,ws:[10,8],rw:null}};
+ super:{L:102,W:54,f:25,r:4,ws:[4,22],rw:[-24,9]},convertible:{L:100,W:48,f:17,r:11,ws:[10,8],rw:null},
+ jeep:{L:96,W:52,f:5,r:4,ws:[8,11],rw:[-30,6]},minivan:{L:108,W:54,f:18,r:6,ws:[20,18],rw:[-50,8]},limo:{L:136,W:48,f:12,r:9,ws:[28,15],rw:[-46,12]},
+ hotrod:{L:104,W:36,f:14,r:12,ws:[-12,7],rw:null},racer:{L:108,W:30,f:15,r:5,ws:[-4,8],rw:null}};
 HD_BODY.taxi=HD_BODY.police=HD_BODY.sedan;
 const hdBodyOf=st=>HD_BODY[st]||HD_BODY.sedan;
 // the outline of a body: a box with its own roundness at the nose and the tail (the car faces +x)
@@ -141,7 +143,9 @@ function hdCarPath(g,st,dx,dy){const B=hdBodyOf(st),x0=-B.L/2+(dx||0),x1=x0+B.L,
 function hdCarGlass(g,st){const B=hdBodyOf(st),h=B.W/2-5;[B.ws,B.rw].forEach((q,i)=>{if(!q)return;hdRR(g,q[0],-h+i,q[1],2*(h-i),Math.min(5,q[1]/2));g.fill()})}
 function hdCarTop(g,x,y,a,col,st){const B=hdBodyOf(st),L=B.L,W=B.W,X=L/2,Y=W/2,F=(c,px,py,w,h)=>{g.fillStyle=c;g.fillRect(px,py,w,h)},R2=(c,px,py,w,h,r)=>{g.fillStyle=c;hdRR(g,px,py,w,h,r);g.fill()};
  g.save();g.translate(x,y);g.rotate(a);g.fillStyle='#00000040';hdCarPath(g,st,2,3);g.fill();
- [-X+12,X-27].forEach(px=>{F('#0b0f19',px,-Y-3,15,6);F('#0b0f19',px,Y-3,15,6)});
+ // hot rods and racers have their wheels out in the open
+ if(st=='hotrod'||st=='racer')[[-X+4,26,13],[X-30,20,10]].forEach(([px,w,h])=>{F('#475569',px+w/2-2,-Y-6,4,W+12);R2('#0b0f19',px,-Y-h,w,h,3);R2('#0b0f19',px,Y,w,h,3)});
+ else [-X+12,X-27].forEach(px=>{F('#0b0f19',px,-Y-3,15,6);F('#0b0f19',px,Y-3,15,6)});
  g.fillStyle=col;hdCarPath(g,st);g.fill();
  if(st=='pickup'){R2('#00000070',-X+5,-Y+6,X-15,W-12,3);for(let i=-Y+11;i<Y-8;i+=8)F('#ffffff20',-X+8,i,X-21,2);F(col,6,-Y-5,5,5);F(col,6,Y,5,5)}
  g.fillStyle='#1e293bdd';hdCarGlass(g,st);
@@ -157,6 +161,11 @@ function hdCarTop(g,x,y,a,col,st){const B=hdBodyOf(st),L=B.L,W=B.W,X=L/2,Y=W/2,F
  else if(st=='super'){g.fillStyle='#00000055';g.beginPath();g.moveTo(X-4,0);g.lineTo(27,-9);g.lineTo(27,9);g.fill();for(let i=0;i<4;i++)F('#111827',-44+i*5,-13,3,26);
   [-Y+2,Y-10].forEach(py=>R2('#111827',2,py,14,8,3));R2('#111827',-X-4,-Y-1,10,W+2,2);F(col,-X-2,-Y+4,4,W-8)}
  else if(st=='convertible'){R2('#3f2a1d',-28,-Y+6,37,W-12,6);[-14,2].forEach(py=>R2('#c8a26b',-20,py,16,12,4));g.strokeStyle='#111827';g.lineWidth=2;g.beginPath();g.arc(2,-8,6,0,7);g.stroke();R2('#00000035',-X+8,-Y+7,12,W-14,4)}
+ else if(st=='jeep'){R2('#1f2937',-22,-Y+5,29,W-10,3);[-22,-7,6].forEach(px=>F('#9ca3af',px,-Y+5,3,W-10));R2('#111827',-X-8,-11,11,22,5);F('#111827',24,-Y+2,3,W-4)}
+ else if(st=='minivan'){F('#00000030',-24,-Y+1,30,3);F('#00000030',-24,Y-4,30,3);R2('#ffffff30',-32,-13,38,26,6)}
+ else if(st=='limo'){[-30,-12,6].forEach(px=>{F('#0f172acc',px,-Y+2,14,5);F('#0f172acc',px,Y-7,14,5)});R2('#0f172acc',-10,-8,20,16,4)}
+ else if(st=='hotrod'){R2('#111827',-24,-Y+4,13,W-8,4);for(let i=13;i<36;i+=6)F('#cbd5e1',i,-7,3,14);[-Y-2,Y-1].forEach(py=>F('#e5e7eb',4,py,30,3));g.fillStyle='#f97316';[-1,1].forEach(d=>{g.beginPath();g.moveTo(34,d*Y);g.lineTo(4,d*(Y-3));g.lineTo(26,d*5);g.fill()})}
+ else if(st=='racer'){R2(col,-22,-Y-7,34,8,4);R2(col,-22,Y-1,34,8,4);R2('#111827',-13,-8,22,16,7);g.fillStyle='#f8fafc';g.beginPath();g.arc(-6,0,6,0,7);g.fill();F('#f8fafc',12,-3,X-14,6);R2('#111827',-X-6,-Y-6,11,W+12,2);R2('#111827',X-6,-Y-7,8,W+14,2)}
  if(st=='taxi'){R2('#111827',-13,-9,14,18,3);F('#fef08a',-10,-6,8,12);for(let i=-X+8;i<X-10;i+=10){F('#111827',i,-Y+1,5,3);F('#111827',i+5,Y-4,5,3)}}
  if(st=='police'){R2('#111827',16,-Y+1,X-20,W-2,4);R2('#111827',-X+2,-Y+1,16,W-2,4);F('#ef4444',-9,-14,8,14);F('#3b82f6',-9,0,8,14)}
  F('#fef9c3',X-5,-Y+5,4,8);F('#fef9c3',X-5,Y-13,4,8);F('#ef4444',-X+1,-Y+5,3,8);F('#ef4444',-X+1,Y-13,3,8);g.restore()}
