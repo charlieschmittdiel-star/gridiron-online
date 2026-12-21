@@ -5,25 +5,52 @@
 // over too. With "Audibles stay in formation" on, an audible can now go to a similar formation (see pclock.js), so a
 // tight end flexing out to make trips or a back splitting out wide walks out there in front of you.
 // Like the run to the line (runin.js) it is only a picture: the players really are at their new spots the moment you
-// audible, nothing about the play or the clock changes, and snapping before they are set just finishes the shift.
+// audible, and snapping before they are set just finishes the shift.
+// An audible costs time: COST seconds come off the play clock, and off the game clock when it is running.
+// The defense cannot answer your audible by itself: after one, it stays exactly where it is (no shifting over with
+// your receivers, no new call) unless the CPU spends a defensive audible of its own (a few per half).
 // The audible itself is acted out too:
 //  - the quarterback comes up out of his stance, cups his hands and yells the check down the line ("Kill! Kill!",
 //    "Omaha!"...), then points it out and taps his helmet before he settles back in
-//  - the middle linebacker answers a beat later: he waves an arm over his head to get the defense's attention, calls
+//  - when the defense audibles back, the middle linebacker answers a beat later: he waves an arm over his head to get the defense's attention, calls
 //    out what he sees ("Trips! Trips!", "Empty! Empty!"...) and points the defense over
 // Both are only pictures, like the shift (the call has a speech bubble over each player for a moment).
-// Wraps chg(), applyPlay(), draw() and pose(); the original code stays as it was.
+// Wraps chg(), applyPlay(), applyDef(), matchFormation(), draw() and pose(); the original code stays as it was.
 const AUDX={on:0,sh:null,an:null,
  OFF:3.4,DEF:3.1,          // shift speed in yards per second (a jog across, a defensive shuffle)
- MIN:.6,CAP:1.5};          // even a one-step shift takes this long; nobody takes longer than CAP (seconds)
+ MIN:.6,CAP:1.5,           // even a one-step shift takes this long; nobody takes longer than CAP (seconds)
+ COST:4,                   // game seconds an audible takes
+ DAUD:3};                  // defensive audibles the CPU gets each half
 // an audible is a play change through chg() when a play was already called
-{const _cg=chg;chg=function(...a){const was=!!(G&&G.called&&G.phase=='pre');AUDX.on=was?1:0;try{return _cg.apply(this,a)}finally{AUDX.on=0}}}
+{const _cg=chg;chg=function(fn,...a){const was=!!(G&&G.called&&G.phase=='pre'&&P);AUDX.on=was?1:0;AUDX.dc=false;let done=false;
+  // the capture runs in pclock.js / tempo.js only look at what the play would be; the real call is the audible
+  const f=was?(...x)=>{if(!AUD.cap&&!NHC.cap){done=true;if(G.poss=='U')P.dfrz=true}return fn(...x)}:fn;
+  try{const r=_cg.call(this,f,...a);if(done)audxClock();return r}finally{AUDX.on=0}}}
+function audxClock(){if(G.tut||G.prac||G.drill)return;const s=AUDX.COST;let took=false;
+  if(feat('pclock')&&!pclAuto()){if(P.pcl==null){P.pcl=PCL_LEN;P.pcR=G.run}P.pcl=Math.max(0,P.pcl-s);took=true}
+  if(G.run){const was=G.clk;G.clk=Math.max(0,was-s);took=true;
+    if((G.q==2||G.q==4)&&!G['w'+G.q]&&was>120&&G.clk<=120){G['w'+G.q]=1;G.clk=120;G.run=false;if(feat('pclock')){P.pcl=PCL_LEN;P.pcR=false;P.pcF=0}G.msg='Audible! Two-minute warning. The clock is stopped.';ui();return}
+    if(G.clk<=0){G.clk=0;P.over=1;P.ranoff=1;G.msg='Time runs out during the audible.';G.phase='post';G.pt=1.4;G.next='same';G.nl=P.L;ui();return}}
+  G.msg='Audible!'+(took?` ${s} s off the clock.`:'')+(AUDX.dc?' The defense audibles too.':'');ui()}
+// after your audible the defense is stuck where it is: no sliding over with your receivers, no new call on its own.
+// Calling a defense (applyDef: the CPU's audible, or player 2's pick) is an audible of its own, so that one moves them.
+{const _mf=matchFormation;matchFormation=function(...a){if(P&&P.dfrz&&G.poss=='U')return;return _mf.apply(this,a)}}
+{const _fa=fdAdjust;fdAdjust=function(...a){if(P&&P.dfrz)return;return _fa.apply(this,a)}}
+{const _ad=applyDef;applyDef=function(...a){const f=P&&P.dfrz;if(f)P.dfrz=false;try{return _ad.apply(this,a)}finally{if(f)P.dfrz=true}}}
+// the CPU defense sometimes checks to a new call of its own (smarter on harder settings); true if anyone moved
+function audxDefAud(){if(G.poss!='U'||!P.dp||(typeof p2on=='function'&&p2on()))return false;
+  const half=G.q<=2?1:G.q<=4?2:3;if(G.daudH!==half){G.daudH=half;G.daud=AUDX.DAUD}
+  if(G.daud<1||rnd()>=.15+.4*IQ())return false;
+  let n=null;try{n=fdPick()}catch(e){console.error(e)}if(!n||!DPRE[n])n=P.dpn;
+  const at=P.def.map(p=>[p.x,p.y]);applyDef(n);
+  if(!P.def.some((p,i)=>Math.hypot(p.x-at[i][0],p.y-at[i][1])>=.35))return false;
+  G.daud--;fdHint();return true}
 // note where everyone stood, let the play change, and shift whoever moved
 {const _ap=applyPlay;applyPlay=function(n,...a){
   const live=AUDX.on&&G&&P&&P.off&&P.def&&G.phase=='pre'&&!G.ch&&n!==P.name;
   const old=live?audxSnap():null;
   const r=_ap.call(this,n,...a);
-  if(old&&P.name===n)try{audxStart(old);audxAct(n)}catch(e){console.error(e)}
+  if(old&&P.name===n)try{AUDX.dc=audxDefAud();audxStart(old);audxAct(n)}catch(e){console.error(e)}
   return r}}
 function audxSnap(){const m=new Map();P.off.concat(P.def).forEach(p=>{
   // a player still shifting from an earlier audible starts from where he is drawn now
@@ -65,7 +92,7 @@ function audxAct(n){const q=P.off[0],lb=P.def[5];if(!q)return;
  let lt='Check! Check!';try{if(typeof audNow=='function'&&typeof audName=='function'){const f=audName(audNow());lt=/trips/.test(f)?'Trips! Trips!':/empty/.test(f)?'Empty! Empty!':/4-wide/.test(f)?'Four wide! Nickel!':/2-back|heavy/.test(f)?'Two backs! Load up!':lt}}catch(e){}
  // a new line every time, never the same one twice in a row
  const k=audxHash(n+(G.aud||0)+(G.down||0)),prev=AUDX.an&&AUDX.an.qt;let qt=AUDX_QB[k%AUDX_QB.length];if(qt===prev)qt=AUDX_QB[(k+1)%AUDX_QB.length];
- AUDX.an={P,t0:performance.now()/1000,q,lb:G.poss=='U'&&lb&&!lb.gone?lb:null,qt,lt}}
+ AUDX.an={P,t0:performance.now()/1000,q,lb:AUDX.dc&&lb&&!lb.gone?lb:null,qt,lt}}
 const audxT=()=>{const a=AUDX.an;if(!a)return -1;if(!G||!P||a.P!==P||G.phase!='pre'||G.ch){AUDX.an=null;return -1}const t=performance.now()/1000-a.t0;if(t>2.2){AUDX.an=null;return -1}return t};
 const audxE=(a,b,t)=>Math.max(0,Math.min(1,(t-a)/(b-a)));   // 0 to 1 between two times
 {const _ps=pose;pose=function(p,t,line){const o=_ps.apply(this,arguments);

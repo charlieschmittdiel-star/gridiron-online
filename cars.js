@@ -7,12 +7,34 @@
  add.forEach(a=>{if(FEATS.some(f=>f[1]==a[1]))return;let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)})}
 // n name, p price ($M), top speed and acc (map units), tank (cost of a full tank, $M), rng (distance on a full tank),
 // fame (added after each game while it's your ride), spon (extra pay on new sponsor offers), c color
-const HD_CAR={hatch:{n:'Used hatchback',p:.04,top:430,acc:330,tank:.005,rng:20000,fame:0,spon:0,c:'#94a3b8',d:'Gets you from A to B.'},
- sedan:{n:'Family sedan',p:.09,top:480,acc:380,tank:.006,rng:18000,fame:0,spon:0,c:'#2563eb',d:'Comfy and reliable.'},
- pickup:{n:'Pickup truck',p:.16,top:470,acc:360,tank:.012,rng:14000,fame:.1,spon:0,c:'#b91c1c',d:'Drives fine on grass too.',grass:.85},
- sport:{n:'Sports coupe',p:.45,top:650,acc:560,tank:.02,rng:13000,fame:.3,spon:.04,c:'#facc15',d:'Quick and loud.'},
- suv:{n:'Luxury SUV',p:.7,top:540,acc:420,tank:.025,rng:14000,fame:.3,spon:.06,c:'#111827',d:'Sponsors love a classy ride.',grass:.75},
- super:{n:'Supercar',p:2,top:760,acc:700,tank:.04,rng:10000,fame:.5,spon:.1,c:'#ea580c',d:'Everyone in town turns to look.'}};
+const HD_CAR={hatch:{n:'Used hatchback',p:.04,top:430,acc:330,tank:.005,rng:20000,fame:0,spon:0,st:'hatch',c:'#94a3b8',d:'Gets you from A to B.'},
+ sedan:{n:'Family sedan',p:.09,top:480,acc:380,tank:.006,rng:18000,fame:0,spon:0,st:'sedan',c:'#2563eb',d:'Comfy and reliable.'},
+ pickup:{n:'Pickup truck',p:.16,top:470,acc:360,tank:.012,rng:14000,fame:.1,spon:0,st:'pickup',c:'#b91c1c',d:'Drives fine on grass too.',grass:.85},
+ sport:{n:'Sports coupe',p:.45,top:650,acc:560,tank:.02,rng:13000,fame:.3,spon:.04,st:'sport',c:'#facc15',d:'Quick and loud.'},
+ suv:{n:'Luxury SUV',p:.7,top:540,acc:420,tank:.025,rng:14000,fame:.3,spon:.06,st:'suv',c:'#111827',d:'Sponsors love a classy ride.',grass:.75},
+ super:{n:'Supercar',p:2,top:760,acc:700,tank:.04,rng:10000,fame:.5,spon:.1,st:'super',c:'#ea580c',d:'Everyone in town turns to look.'},
+ beater:{n:'Rusty beater',p:.02,top:390,acc:280,tank:.004,rng:16000,fame:0,spon:0,st:'sedan',c:'#9a5b34',d:'Mostly holds together.'},
+ bug:{n:'Little bubble car',p:.03,top:400,acc:320,tank:.003,rng:24000,fame:0,spon:0,st:'mini',c:'#14b8a6',d:'Tiny, cute, sips gas.'},
+ wagon:{n:'Station wagon',p:.06,top:460,acc:340,tank:.007,rng:19000,fame:0,spon:0,st:'wagon',c:'#78716c',d:'Room for all the pads.'},
+ minivan:{n:'Minivan',p:.08,top:450,acc:330,tank:.008,rng:18000,fame:0,spon:0,st:'minivan',c:'#7c3aed',d:'Carpool hero.'},
+ city:{n:'City mini',p:.12,top:500,acc:450,tank:.005,rng:22000,fame:.1,spon:0,st:'mini',c:'#ef4444',d:'Parks anywhere.'},
+ cab:{n:'Retired taxi',p:.07,top:470,acc:370,tank:.007,rng:21000,fame:0,spon:0,st:'taxi',c:'#eab308',d:'Still smells like the airport.'},
+ jeep:{n:'Trail jeep',p:.2,top:480,acc:400,tank:.013,rng:13000,fame:.1,spon:0,st:'jeep',c:'#4d7c0f',d:'Grass? What grass?',grass:.95},
+ hot:{n:'Hot hatch',p:.22,top:580,acc:500,tank:.009,rng:16000,fame:.1,spon:.01,st:'hatch',c:'#db2777',d:'Small and very keen.'},
+ cruiser:{n:'Old police cruiser',p:.25,top:590,acc:470,tank:.012,rng:15000,fame:.2,spon:0,st:'police',c:'#f8fafc',d:'Everyone slows down around you.'},
+ drop:{n:'Convertible',p:.35,top:590,acc:480,tank:.015,rng:14000,fame:.2,spon:.03,st:'convertible',c:'#38bdf8',d:'Top down, hair everywhere.'},
+ muscle:{n:'Muscle car',p:.4,top:640,acc:590,tank:.024,rng:11000,fame:.3,spon:.02,st:'muscle',c:'#1d4ed8',d:'Loud, thirsty, glorious.'},
+ rod:{n:'Hot rod',p:.55,top:660,acc:620,tank:.022,rng:11000,fame:.3,spon:.03,st:'hotrod',c:'#991b1b',d:'Built in a garage, with flames.'},
+ monster:{n:'Big off-road truck',p:.6,top:530,acc:400,tank:.03,rng:11000,fame:.3,spon:.02,st:'pickup',c:'#15803d',d:'Towers over everyone.',grass:.98},
+ lsedan:{n:'Luxury sedan',p:.65,top:600,acc:470,tank:.018,rng:17000,fame:.2,spon:.06,st:'sedan',c:'#e5e7eb',d:'Very smooth, very grown up.'},
+ gt:{n:'Grand tourer',p:.9,top:690,acc:580,tank:.022,rng:15000,fame:.4,spon:.07,st:'sport',c:'#065f46',d:'Long trips in style.'},
+ limo:{n:'Stretch limo',p:1.1,top:520,acc:360,tank:.035,rng:12000,fame:.6,spon:.1,st:'limo',c:'#0f172a',d:'Arrive like a headliner.'},
+ classic:{n:'Classic convertible',p:1.4,top:610,acc:500,tank:.02,rng:12000,fame:.5,spon:.09,st:'convertible',c:'#be123c',d:'Restored by hand.'},
+ xsuv:{n:'Armored SUV',p:1.6,top:570,acc:440,tank:.032,rng:13000,fame:.4,spon:.08,st:'suv',c:'#57534e',d:'Built like an offensive line.',grass:.8},
+ exotic:{n:'Exotic coupe',p:2.8,top:780,acc:720,tank:.042,rng:10000,fame:.5,spon:.11,st:'super',c:'#16a34a',d:'Imported, and it shows.'},
+ hyper:{n:'Hypercar',p:5,top:800,acc:780,tank:.05,rng:9000,fame:.6,spon:.13,st:'super',c:'#7e22ce',d:'Barely legal.'},
+ gold:{n:'Gold supercar',p:8,top:810,acc:790,tank:.055,rng:9000,fame:.7,spon:.15,st:'super',c:'#d4a017',d:'Subtle it is not.'},
+ formula:{n:'Street racer',p:12,top:830,acc:850,tank:.06,rng:8000,fame:.7,spon:.15,st:'racer',c:'#e11d48',d:'A race car with license plates.'}};
 const HD_UPK=.012;                                   // upkeep (insurance and maintenance) after each game, as a share of the car's price
 const HD_SELL=.6;                                    // the dealer buys a car back for this share of its price
 const HD_HOMESPOT={x:250,y:722,a:Math.PI},HD_DEALSPOT={x:400,y:768,a:0};
@@ -65,7 +87,7 @@ function hdCarStep(dt){const C=HD.car,me=HD.me;if(!C||!feat('cars')){HD.drive=0;
   if(dd<34&&sp>200){n.say='Hey! Watch it!';n.sayT=2;n.stop=1.5;n.cool=8;if(HD.wreck<=0){HD.wreck=25;fameAdd(-1);hdToast('Someone filmed that near miss. -1 fame.')}}
   else if(dd<120&&n.cool<=0&&K.fame>=.3&&sp<260&&rnd()<dt*2){n.say=['Nice car!','Whoa, look at that ride!','Is that '+(meRow()||{n:'him'}).n.split(' ')[0]+'?!'][rnd()*3|0];n.sayT=2.4;n.cool=16}})}
 function hdCarDraw(g,all){const C=HD.car;if(!C||!feat('cars'))return;const K=HD_CAR[C.id];if(!K)return;all.push([C.y,()=>{if(!HD.drive){g.strokeStyle=(teamCol(0)||['#fff'])[0]+'99';g.lineWidth=3;g.beginPath();g.ellipse(C.x,C.y,40,28,C.a,0,7);g.stroke()}
- g.save();g.translate(C.x,C.y);g.scale(.62,.62);hdCarTop(g,0,0,C.a,K.c);g.restore()}])}
+ g.save();g.translate(C.x,C.y);g.scale(.62,.62);hdCarTop(g,0,0,C.a,K.c,K.st);g.restore()}])}
 function hdCarUI(g){const C=HD.car;if(!C||!feat('cars')||HD.pan)return;
  if(HD.drive){if(hdAtPump(C.x,C.y))hdBubble(g,C.x,C.y-30,'E  Fill up',1);if(HD.horn>0)hdBubble(g,C.x+30,C.y-34,'BEEP!')}
  else if(Math.hypot(HD.me.x-C.x,HD.me.y-C.y)<60&&!HD.near)hdBubble(g,C.x,C.y-34,`F  Get in your ${HD_CAR[C.id].n.toLowerCase()}`,1)}
@@ -80,7 +102,7 @@ function hdHudX(){const K=hdRide();if(!K||!HD||!HD.car)return'';const g=Math.rou
 {const _he=hdEnter;hdEnter=function(k,note,...a){if(k=='cars'||k=='gas'){if(!HD)return;if(!feat('cars')){const b=HDBLD.find(x=>x.k==k);return hdPanel(k,`${b.ic} ${b.n}`,'<p>Closed. Cars are switched off on the Game features page (Cars and driving).</p>')}return k=='cars'?hdDealer(note):hdFuel(note)}return _he.call(this,k,note,...a)}}
 function hdCarPerks(K){const a=[];if(K.fame)a.push(`+${K.fame} fame after each game`);if(K.spon)a.push(`+${Math.round(K.spon*100)}% on new sponsor offers`);if(K.grass)a.push('good on grass');return a.length?a.join(', '):'No perks, just wheels'}
 function hdDealer(note){const h=HCAR();let body=`<p class="small dim">Your ride is the car you drive. Only your ride gives perks, but <b>every car you own costs upkeep</b> after each game. The dealer buys cars back for ${Math.round(HD_SELL*100)}% of the price.</p><h3>For sale</h3>`;
- Object.keys(HD_CAR).forEach(id=>{const K=HD_CAR[id],own=h.cars[id],ride=h.ride==id;
+ Object.keys(HD_CAR).sort((a,b)=>HD_CAR[a].p-HD_CAR[b].p).forEach(id=>{const K=HD_CAR[id],own=h.cars[id],ride=h.ride==id;
   const btn=ride?`<span class="good">Your ride</span> ${hdBtn(`hdSell('${id}')`,'Sell')}`:own?hdBtn(`hdRideSet('${id}','dealer')`,'Drive it')+' '+hdBtn(`hdSell('${id}')`,'Sell'):hdBtn(`hdBuyCar('${id}')`,'Buy',hdCan(K.p));
   body+=hdRow(`${hdSw(K.c)}${K.n}`,`${K.d} Top speed ${hdMph(K.top)} mph. ${hdCarPerks(K)}. Upkeep ${hdSmall$(K.p*HD_UPK)} a game, full tank ${HM$(K.tank)}.`,HM$(K.p),btn,ride?'own':own?'own':'')});
  hdPanel('cars','🚗 Miller Motors',body,note)}

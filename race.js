@@ -73,7 +73,7 @@ function rcGo(i){const e=RACES[i],h=HCAR(),K=h.ride&&HD_CAR[h.ride],RS=RCS(),pai
  // the grid: you start 4th, the other five around you
  const spot=k=>{const p=rcPt(SPW.s0-70-Math.floor(k/2)*80,(k%2?1:-1)*36);return p},sp=e.ai,ord=[0,1,2,4,5],drv=SPW_DRV.slice().sort(()=>rnd()-.5);
  const me=spot(3);C.x=me[0];C.y=me[1];C.a=0;C.v=0;C.slip=0;HD.drive=1;HD.me.x=C.x;HD.me.y=C.y;HD.burn=0;
- const ai=ord.map((k,j)=>{const p=spot(k),q=.94+rnd()*.1+(j<2?.03:0);return{n:drv[j][0],c:drv[j][1],x:p[0],y:p[1],a:0,v:0,lane:(k%2?1:-1)*36,top:sp.top*q,acc:sp.acc*q,grip:sp.grip*(.95+rnd()*.08),prog:rcRel(rcS(p[0],p[1])),lap0:0,best:0,fin:0,ft:0,bump:0}});
+ const ai=ord.map((k,j)=>{const p=spot(k),q=.94+rnd()*.1+(j<2?.03:0);return{n:drv[j][0],c:drv[j][1],st:['sport','super','muscle','hatch','sedan'][j%5],x:p[0],y:p[1],a:0,v:0,lane:(k%2?1:-1)*36,top:sp.top*q,acc:sp.acc*q,grip:sp.grip*(.95+rnd()*.08),prog:rcRel(rcS(p[0],p[1])),lap0:0,best:0,fin:0,ft:0,bump:0}});
  HD.rc={e,paid,ph:'count',t:0,cd:3.6,ai,me:{prog:rcRel(rcS(C.x,C.y)),lap0:0,best:0,fin:0,ft:0},nf:0,out:0};hdKeysTxt();rcHud();hdToast(`${e.n}: ${e.laps} laps. Wait for the green light!`)}
 // your car: frozen on the grid until the green light; lap counting
 {const _cs=hdCarStep;hdCarStep=function(dt,...a){const R0=HD&&HD.rc,C=HD&&HD.car;if(R0&&C&&R0.ph=='count'){C.v=0;HD.me.x=C.x;HD.me.y=C.y;return}return _cs.call(this,dt,...a)}}
@@ -126,7 +126,7 @@ function rcFinish(why){const Q=HD&&HD.rc;if(!Q)return;HD.rc=null;rcHud();const e
 // ---------- hooks: the step, walls, drawing, keys, the map ----------
 {const _st=hdStep;hdStep=function(dt,...a){const r=_st.call(this,dt,...a);try{if(HD&&HD.rc)rcStep(dt)}catch(e){console.error(e)}return r}}
 {const _so=hdSolid;hdSolid=function(x,y,rad,...a){if(HD&&HD.rc&&x>SPW.x&&x<SPW.x+SPW.w&&y>SPW.y&&y<SPW.y+SPW.h){const d=rcD(x,y);return d<SPW.Ri+rad||d>SPW.Ro-rad}return _so.call(this,x,y,rad,...a)}}
-{const _cd=hdCarDraw;hdCarDraw=function(g,all,...a){_cd.call(this,g,all,...a);try{const Q=HD&&HD.rc;if(!Q)return;Q.ai.forEach(o=>all.push([o.y,()=>{g.save();g.translate(o.x,o.y);g.scale(.62,.62);hdCarTop(g,0,0,o.a,o.c);g.fillStyle='#fff';g.font='bold 15px sans-serif';g.textAlign='center';g.textBaseline='middle';g.restore()}]));
+{const _cd=hdCarDraw;hdCarDraw=function(g,all,...a){_cd.call(this,g,all,...a);try{const Q=HD&&HD.rc;if(!Q)return;Q.ai.forEach(o=>all.push([o.y,()=>{g.save();g.translate(o.x,o.y);g.scale(.62,.62);hdCarTop(g,0,0,o.a,o.c,o.st);g.fillStyle='#fff';g.font='bold 15px sans-serif';g.textAlign='center';g.textBaseline='middle';g.restore()}]));
   all.push([1e9-2,()=>Q.ai.forEach(o=>{g.font='bold 11px "Trebuchet MS",sans-serif';g.textAlign='center';g.fillStyle='#000a';g.fillText(o.n.split(' ')[0],o.x+1,o.y-25);g.fillStyle='#fff';g.fillText(o.n.split(' ')[0],o.x,o.y-26)})])}catch(e){console.error(e)}}}
 {const _cu=hdCarUI;hdCarUI=function(g,...a){const r=_cu.call(this,g,...a);try{if(HD&&!HD.rc&&HD.drive&&HD.car&&!HD.pan&&rcOn()){const d=hdDoor(SPW_B);if(Math.hypot(HD.car.x-d[0],HD.car.y-d[1])<120)hdBubble(g,HD.car.x,HD.car.y-34,'E  Lakeside Speedway',1)}}catch(e){}return r}}
 {const _ck=hdCarKey;hdCarKey=function(k,...a){try{if(HD&&HD.rc)return k.startsWith('arrow');if(HD&&HD.drive&&HD.car&&(k=='e'||k=='enter')&&rcOn()){const d=hdDoor(SPW_B);if(Math.hypot(HD.car.x-d[0],HD.car.y-d[1])<120){HD.car.v=0;rcMenu();return true}}}catch(e){console.error(e)}return _ck.call(this,k,...a)}}

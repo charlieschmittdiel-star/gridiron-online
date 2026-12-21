@@ -92,7 +92,7 @@ const NHC={cap:0,n:null};
   try{if(nhOn()&&n===P.name&&(G.form||null)!==(P.nh.F||null)){G.form=P.nh.F;G.msg='No huddle: the formation stays the same until the snap.';return}}catch(e){}
   return _ap.call(this,n,...a)}}
 {const _cg=chg;chg=function(fn){if(!nhOn())return _cg(fn);
-  NHC.cap=1;NHC.n=null;try{fn()}catch(e){}finally{NHC.cap=0}const n=NHC.n;
+  const rn=P.run;NHC.cap=1;NHC.n=null;try{fn()}catch(e){}finally{NHC.cap=0;P.run=rn}const n=NHC.n;
   if(n&&!nhOK(n)){G.msg=`No huddle: you can only call plays from this formation (${nhName()}). ${n} lines up differently.`;ui();return}
   return _cg(fn)}}
 function nhDim(root){if(!root)return;const on=nhOn();root.querySelectorAll('[data-p]').forEach(b=>{const no=on&&!nhOK(b.dataset.p);

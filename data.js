@@ -98,7 +98,16 @@ function askFor(p,tid,yrs){const m=moodFor(p,tid),base=salFor(p)*(p.mood.include
  const pref=p.age<27?4:p.age<31?3:1,adj=1+.025*Math.abs((yrs||pref)-pref);return Math.max(MINSAL,Math.round(base*adj*10)/10)}
 
 // ---------- league ----------
-function mkSched(){const sched=[];for(let w=0;w<17;w++){const a=[...Array(32).keys()];for(let i=31;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}const m=[];for(let i=0;i<32;i+=2)m.push([a[i],a[i+1]]);sched.push(m)}return sched}
+// weeks of 16 games. Teams i>>2 are a division: you play your 3 division rivals twice (6 games) and everyone else at most once.
+function mkSched(n=17){const mix=a=>{for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+ const D=mix([...Array(8).keys()]).map(d=>mix([0,1,2,3].map(j=>d*4+j)));
+ const inDiv=[[0,1,2,3],[0,2,1,3],[0,3,1,2]].map(([a,b,c,d])=>D.flatMap(t=>[[t[a],t[b]],[t[c],t[d]]]));
+ // other games: pair off the divisions 7 different ways (a round robin of the 8), and 4 ways to match up the two paired ones
+ const out=[];for(let r=0;r<7;r++){const P=[[7,r]];for(let k=1;k<4;k++)P.push([(r+k)%7,(r+7-k)%7]);for(let s=0;s<4;s++)out.push(P.flatMap(([x,y])=>D[x].map((t,i)=>[t,D[y][(i+s)%4]])))}
+ const W=inDiv.concat(inDiv,mix(out).slice(0,Math.max(0,n-6)));
+ // random week order, but never the same division matchup two weeks running
+ for(let k=0;k<200;k++){mix(W);if(!W.some((w,i)=>i&&w===W[i-1]))break}
+ return W.slice(0,n).map(w=>mix(w.map(m=>m.slice())))}
 function mkLeague(){const t=[];for(let i=0;i<32;i++)t.push({n:i?CITIES[i-1]+' '+MASC[i*7%16]:'Home Hawks',c:i>>4,d:i>>2&3,r:Math.round(56+rnd()*20),w:0,l:0,t:0,k:rnd(),pf:0,pa:0});return{wk:0,t,sched:mkSched(),po:null}}
 function genTeam(tid,r){GR.forEach(g=>{for(let i=0;i<DEPTH[g];i++){const st=i<NEED[g],p=mkPl(g,22+(rnd()*11|0),st?r-3+rnd()*7:r-13+rnd()*8,st?12:16,tid);p.exp=R.season+(rnd()*4|0);p.yt=rnd()*4|0;R.pl.push(p)}});
  let pay=payroll(tid);if(pay>R.cap*.95){const f=R.cap*.92/pay;R.pl.forEach(p=>{if(p.tid===tid)p.sal=Math.max(MINSAL,Math.round(p.sal*f*10)/10)})}}
