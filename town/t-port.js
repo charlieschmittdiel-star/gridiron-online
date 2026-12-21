@@ -34,7 +34,8 @@ function townPre(){const h=R.hood;if(!h)return;
  let upk=0,ins=0;const cars=h.cars||{};if(feat('cars'))Object.keys(cars).forEach(id=>{const K=HD_CAR[id];if(!K)return;upk+=K.p*HD_UPK;if(feat('carDmg')&&h.ins&&h.ins[id])ins+=K.p*HD_INS});
  h.upk=upk;h.insG=ins;const K=typeof hdRide=='function'?hdRide():null;h.rideF=K&&K.fame?K.fame:0;h.rideN=K?K.n:'';
  const s={};if(feat('shops'))Object.keys(h.eq||{}).forEach(sl=>{const g=HD_GEAR[h.eq[sl]];if(g&&h.own&&h.own[h.eq[sl]])for(const k in g[3])s[k]=Math.min(3,(s[k]||0)+g[3][k])});h.boost=s;
- h.mealB=h.meal&&HD_MEAL[h.meal]?HD_MEAL[h.meal][2]:null;h.mealN=h.meal&&HD_MEAL[h.meal]?HD_MEAL[h.meal][0]:'';h.payWk=hdPayWk()}
+ h.mealB=h.meal&&HD_MEAL[h.meal]?HD_MEAL[h.meal][2]:null;h.mealN=h.meal&&HD_MEAL[h.meal]?HD_MEAL[h.meal][0]:'';h.payWk=hdPayWk();
+ if(typeof prPre=='function')prPre(h)}
 // ---------- start ----------
 function townInit(m){HD_CUR=m.cur||'$';DSN=m.rnames||{};PERKS.length=0;(m.perks||[]).forEach(p=>PERKS.push(p));
  R={mode:'career',me:m.p.id,pl:[m.p],pos:m.p.pos,money:m.money,fans:m.fame,hood:m.hood||{},season:m.season,stage:m.stage?1:0,slen:m.slen,col:m.col,iq:m.iq,

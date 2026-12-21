@@ -97,7 +97,8 @@ function cpuQB(dt){const iq=P.off[0].t=='C'?IQ():.8,d=G.dir,L=P.L,O=P.off,D=P.de
  if(dn<5){const up=iq>.45&&th&&Math.abs(th.y-qb.y)>2.5&&!heat,ey=qb.y<10?1:qb.y>43?-1:(th&&qb.y>th.y?1:-1);mv(qb,up?qb.x+d*1.5:L-6*d,qb.y+ey*(up?2:8),qb.spd*.95,dt)}
  if(P.t>3.6){if(best&&(best.open>.6||rnd()>iq))throwTo(best.r);else throwAway()}}
 // ---------- CPU ball carrier ----------
-function cpuRun(c,dt){const iq=c.t=='C'?IQ():.75,d=G.dir,D=P.def;let best=[d,0],bs=-1e9;
+function cpuRun(c,dt){if(FT('bcbrain')&&typeof bbRun=='function')return bbRun(c,dt);   // carbrain.js
+ const iq=c.t=='C'?IQ():.75,d=G.dir,D=P.def;let best=[d,0],bs=-1e9;
  const trail=c.t=='C'&&G.sc[1]<G.sc[0]&&((G.q>=4&&G.clk<=150)||(G.q==2&&G.clk<=40))&&!P.kr;
  for(let a=-1.2;a<=1.21;a+=.3){const fx=Math.cos(a)*d,fy=Math.sin(a);let clr=99;
   for(const s of[2.5,5,8]){const x=c.x+fx*s,y=c.y+fy*s;if(y<1||y>52.3){clr=Math.min(clr,trail?3:0);continue}D.forEach(p=>{const e=Math.hypot(p.x-x,p.y-y)-(p.eng?-1.5:0)-s*.15;if(e<clr)clr=e})}

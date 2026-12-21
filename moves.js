@@ -21,7 +21,8 @@ function tackleMod(p,h){let m=1;
 const moveSpd=p=>(p.trk>0?.88:1)*(p.spin>0?.85:1)*(p.burst>0?1.15:1)*(p.hrdL>0?.8:1);
 // The CPU (and your AI teammates) pick a move when a tackler gets close.
 function aiMove(c,n,iq){const k0=G.msg;aiMove2(c,n,iq);if(c.t=='U')G.msg=k0}
-function aiMove2(c,n,iq){if((c.mc||0)>0||(c.jc||0)>0)return;const r=RK(c),d=RK(n),front=((n.x-c.x)*G.dir)>0;
+function aiMove2(c,n,iq){if((c.mc||0)>0||(c.jc||0)>0)return;if(FT('bcbrain')&&typeof bbMove=='function')return bbMove(c,iq);   // carbrain.js
+ const r=RK(c),d=RK(n),front=((n.x-c.x)*G.dir)>0;
  if(rnd()>.3+.7*iq)return juke(c);
  if(n.hs>0&&front)return cmove(c,'hurdle');if(front&&r.str>d.str+6)return cmove(c,'truck');if(front&&rnd()<.5)return cmove(c,'spin');juke(c)}
 // ----- pass rush: your defender, while blocked -----
