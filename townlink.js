@@ -16,9 +16,10 @@
  ['Career','twStreet','Neighborhood: pickup games','Street basketball, soccer and football in the park for money and fame.'],
  ['Career','twTraffic','Neighborhood: traffic','Other cars on the streets.'],['Career','twDrift','Neighborhood: drifting','Hold Space and steer at speed to slide your car.'],
  ['Career','twRace','Neighborhood: speedway','Race your car at the Lakeside Speedway for prize money.'],['Career','twTow','Neighborhood: tow truck','A tow truck hauls away wrecks and brings broken-down cars to the body shop.'],
+ ['Career','twCops','Neighborhood: police','Patrol cars pull you over for speeding (or a hard crash in front of them) and fine you. Needs traffic.'],
  ['Career','twEv','Neighborhood: events','Random things happen around town: fans, a lost dog, deliveries, a footrace...']];
  add.forEach(a=>{if(HFEATS.some(f=>f[1]==a[1]))return;let i=-1;HFEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});HFEATS.splice(i<0?HFEATS.length:i+1,0,a)})}
-try{const c=FCATS.find(x=>x[0]=='career');if(c)['town','twCars','twDmg','twStreet','twTraffic','twDrift','twRace','twTow','twEv'].forEach(k=>{if(!c[2].split(' ').includes(k))c[2]+=' '+k})}catch(e){}
+try{const c=FCATS.find(x=>x[0]=='career');if(c)['town','twCars','twDmg','twStreet','twTraffic','twDrift','twRace','twTow','twCops','twEv'].forEach(k=>{if(!c[2].split(' ').includes(k))c[2]+=' '+k})}catch(e){}
 const TL={take:.10,fr:null,ok:0,B:null};
 const tlOn=()=>typeof lcOn=='function'&&lcOn()&&feat('town');
 function TLH(){const C=R.car;if(!C.hood||typeof C.hood!='object')C.hood={};const h=C.hood;if(!Array.isArray(h.log))h.log=[];h.wk=h.wk||0;return h}
@@ -50,7 +51,7 @@ function tlInit(){const p=CA.me(),L=LF(),T=R.t[0],sk=p.sk||{},avg=(...k)=>Math.r
  return{town:1,t:'init',sport:CA.sport,cur:CA.cur,money:L.cash,fame:fame(),hood:JSON.parse(JSON.stringify(TLH())),p:{id:p.id,n:p.n,sal:p.sal,inj:p.inj||0,pos:p.pos,g:p.pos,sk:csk,fsk:Object.assign({},sk),ht:p.ht||0,hd:typeof hdOf=='function'?hdOf(p):(p.ft||p.hd||'R')},
   team:T.n,col,season:R.season,stage:!!R.stage,po:CA.po(),wk:R.day||0,slen:CA.slen(),iq:typeof IQ=='function'?IQ(1):.7,life:{perk:L.perk,deals:L.deals,offers:L.offers},perks:PERKS,
   rnames:typeof HN!='undefined'?HN:typeof SN!='undefined'?SN:{},ui3:!!(document.body&&document.body.classList.contains('ui3')),title:`${CA.sport=='hoops'?'Hardwood':'Pitch'} Lab · Neighborhood`,
-  feat:{hood:1,shops:1,cars:feat('twCars')?1:0,carDmg:feat('twDmg')?1:0,street:feat('twStreet')?1:0,traffic:feat('twTraffic')?1:0,drift:feat('twDrift')?1:0,race:feat('twRace')?1:0,tow:feat('twTow')?1:0,hoodEv:feat('twEv')?1:0}}}
+  feat:{hood:1,shops:1,cars:feat('twCars')?1:0,carDmg:feat('twDmg')?1:0,street:feat('twStreet')?1:0,traffic:feat('twTraffic')?1:0,drift:feat('twDrift')?1:0,race:feat('twRace')?1:0,tow:feat('twTow')?1:0,police:feat('twCops')?1:0,hoodEv:feat('twEv')?1:0}}}
 function tlApply(m){const L=LF();if(typeof m.money=='number'&&isFinite(m.money))L.cash=Math.round(m.money*1000)/1000;if(typeof m.fame=='number'&&isFinite(m.fame))R.car.fans=clamp(m.fame,0,100);
  if(m.hood&&typeof m.hood=='object')R.car.hood=m.hood;if(m.xp>0)CA.xp(Math.round(m.xp));if(m.sess>0)lcS().e+=m.sess;
  if(m.perk&&typeof m.perk=='object')Object.keys(m.perk).forEach(k=>{if(PERKS.some(x=>x[0]==k)&&!L.perk[k])L.perk[k]=m.perk[k]});
