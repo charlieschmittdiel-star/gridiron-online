@@ -21,7 +21,7 @@ const plOn=()=>feat('police')&&feat('cars')&&tfOn();
 function spdLimit(){const C=HD&&HD.car;return C&&typeof hwOn=='function'&&hwOn(C.x,C.y)?SPD.hwy:SPD.town}
 // how many mph over the limit you are driving (0 when you're not, or in a race)
 function spdOver(){const C=HD&&HD.car;return C&&HD.drive&&!HD.rc?Math.max(0,hdMph(Math.abs(C.v||0))-spdLimit()):0}
-{const _hx=hdHudX;hdHudX=function(...a){let s=_hx.apply(this,a);try{if(s&&HD&&HD.drive&&HD.car&&!HD.rc&&plOn()){const o=spdOver();s=s.replace(/(\d+ mph)/,`<b style="color:${o>SPD.slack?'#ff8f7a':o?'#fbbf24':'inherit'}">$1</b> (limit ${spdLimit()})`)}}catch(e){}return s}}
+{const _hx=hdHudX;hdHudX=function(...a){let s=_hx.apply(this,a);try{if(s&&HD&&HD.drive&&HD.car&&!HD.rc&&(plOn()||feat('speedfame'))){const o=spdOver();s=s.replace(/(\d+ mph)/,`<b style="color:${o>SPD.slack?'#ff8f7a':o?'#fbbf24':'inherit'}">$1</b> (limit ${spdLimit()})`)}}catch(e){}return s}}
 // ---------- patrol cars drive in the traffic ----------
 function plMark(t){t.cop=1;t.c='#111827';if(t.kind!='car'){t.kind='car';t.len=64;t.wid=16;t.top=290}}
 {const _ti=tfInit;tfInit=function(...a){const r=_ti.apply(this,a);try{if(HD&&HD.tf&&plOn()){const L=HD.tf,hw=L.filter(t=>t.L.hw),lp=L.filter(t=>t.L.loop),th=L.filter(t=>!t.L.hw&&!t.L.loop),pick=[lp[0],hw[hw.length-1],th[1],lp[2]].filter(Boolean);
