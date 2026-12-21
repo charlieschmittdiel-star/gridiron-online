@@ -4,15 +4,15 @@
 // itself applies the boosts during your real games (../townlink.js), and pays your paycheck and car bills after each
 // game.
 const TP={hoops:{
-  gear:{sh1:['feet','Court shoes',.12,{spd:1,acc:1}],sh2:['feet','Signature shoes',.45,{spd:2,vert:1}],wb1:['hands','Wristbands',.09,{han:1,stl:1}],wb2:['hands','Grip tape gloves',.12,{han:2}],
-   sl1:['arm','Shooting sleeve',.15,{thr:1,mid:1}],sl2:['arm','Compression sleeve',.1,{lay:1,str:1}],hb1:['head','Headband',.1,{ft:2,thr:1}],hb2:['head','Sport goggles',.3,{vis:1,pas:1,mid:1}],
-   bd1:['body','Compression shirt',.08,{sta:2}],bd2:['body','Pro knee pads',.3,{pd:1,id:1,drb:1}]},
+  gear:{sh1:['feet','Court shoes',.06,{spd:1,acc:1}],sh2:['feet','Signature shoes',.6,{spd:2,vert:1}],wb1:['hands','Wristbands',.04,{han:1,stl:1}],wb2:['hands','Grip tape gloves',.07,{han:2}],
+   sl1:['arm','Shooting sleeve',.08,{thr:1,mid:1}],sl2:['arm','Compression sleeve',.05,{lay:1,str:1}],hb1:['head','Headband',.05,{ft:2,thr:1}],hb2:['head','Sport goggles',.45,{vis:1,pas:1,mid:1}],
+   bd1:['body','Compression shirt',.04,{sta:2}],bd2:['body','Pro knee pads',.55,{pd:1,id:1,drb:1}]},
   slots:{feet:'Shoes',hands:'Hands',arm:'Arm sleeve',head:'Head',body:'Body'},ic:'🏀',sports:'Pro Shop Hoops',
   perkAt:{gym:['trainer','trainer2','gym','rehab'],sports:['skill','dcoach','film'],agency:['agent']}},
  soccer:{
-  gear:{bt1:['feet','Speed boots',.12,{spd:1,acc:1}],bt2:['feet','Pro boots',.45,{fin:2,ctl:1}],gl1:['hands','Keeper gloves',.12,{han:2,div:1}],
-   cp1:['arm','Captain\'s armband',.1,{vis:1,mrk:1}],cp2:['arm','Compression sleeve',.1,{str:1,sta:1}],hb1:['head','Headband',.1,{hd:2}],hb2:['head','Training cap',.2,{lng:1,shp:1}],
-   bd1:['body','Shin pads',.08,{tkl:1,str:1}],bd2:['body','GPS vest',.3,{sta:2,agi:1}]},
+  gear:{bt1:['feet','Speed boots',.06,{spd:1,acc:1}],bt2:['feet','Pro boots',.6,{fin:2,ctl:1}],gl1:['hands','Keeper gloves',.07,{han:2,div:1}],
+   cp1:['arm','Captain\'s armband',.05,{vis:1,mrk:1}],cp2:['arm','Compression sleeve',.05,{str:1,sta:1}],hb1:['head','Headband',.05,{hd:2}],hb2:['head','Training cap',.3,{lng:1,shp:1}],
+   bd1:['body','Shin pads',.04,{tkl:1,str:1}],bd2:['body','GPS vest',.5,{sta:2,agi:1}]},
   slots:{feet:'Boots',hands:'Gloves',arm:'Arm',head:'Head',body:'Body'},ic:'⚽',sports:'Pro Shop Football',
   perkAt:{gym:['trainer','trainer2','gym','rehab'],sports:['skill','dcoach','film'],agency:['agent']}}};
 const TPS=TP[TOWN.sport]||TP.hoops;

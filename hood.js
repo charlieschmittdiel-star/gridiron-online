@@ -14,7 +14,7 @@ const HD_TAKE=.10;                                   // share of your salary tha
 function HDS(){if(!R.hood||typeof R.hood!='object')R.hood={};const h=R.hood;if(!Array.isArray(h.log))h.log=[];if(!h.own||typeof h.own!='object')h.own={tee:1};
  if(!h.look||typeof h.look!='object')h.look={top:'tee'};if(!h.eq||typeof h.eq!='object')h.eq={};if(h.meal===undefined)h.meal=null;h.wk=h.wk||0;return h}
 const HM$=v=>{v=+v||0;const a=Math.abs(v),s=v<0?'-':'',c=typeof HD_CUR=='string'?HD_CUR:'$';return a>=1?`${s}${c}${a.toFixed(a>=10?1:2)}M`:`${s}${c}${Math.round(a*1000)}K`};   // HD_CUR: the Neighborhood in Pitch Lab uses euros
-const hdC=v=>Math.round(v*100)/100;                 // keep money on the same $10K steps the rest of the career uses
+const hdC=v=>Math.round(v*1000)/1000;               // money in the Neighborhood goes in $1K steps now (a tank of gas or a hot dog costs less than $10K)
 const hdWeekTxt=()=>R.stage?'Offseason':R.lg&&R.lg.po?'Playoffs':`Week ${(R.lg?R.lg.wk:0)+1}`;
 const hdPayWk=()=>{const p=meRow();return p?hdC(p.sal*HD_TAKE/(typeof slen=='function'?slen():17)):0};
 // ---------- the wallet: every change to your money gets a line ----------
@@ -25,22 +25,24 @@ function hdPay(t,v){hdSync();R.money=hdC((R.money||0)+v);HDS().bal=R.money;hdPus
 const hdCan=v=>(R.money||0)>=v-1e-9;
 // ---------- what's for sale ----------
 // clothes (looks only; a couple of flashy items make you a bit more famous when you buy them)
-const HD_WEAR={tee:['top','Plain tee','#e5e7eb',0,'What you showed up in.'],hoodie:['top','Gray hoodie','#6b7280',.02,'Comfy.'],team:['top','Team jacket','team',.04,'In your team\'s colors.'],
- denim:['top','Denim jacket','#3b5b8c',.05,'A classic.'],track:['top','Purple tracksuit','#7c3aed',.06,'Fast even standing still.'],suit:['top','Sharp suit','#111827',.15,'For press conferences. +1 fame when you buy it.',1],
- coat:['top','Designer coat','#b45309',.4,'Everyone notices. +2 fame when you buy it.',2],cap:['hat','Ball cap','team',.01,'Team colors.'],beanie:['hat','Red beanie','#dc2626',.01,'Warm.'],
- bucket:['hat','Bucket hat','#d6c9a3',.02,'Sunny days.'],cowboy:['hat','Cowboy hat','#8b5a2b',.04,'Yeehaw.'],shades:['face','Sunglasses','#111827',.03,'Cool.'],
- chain:['neck','Gold chain','#facc15',.3,'Shiny. +2 fame when you buy it.',2]};
+const HD_WEAR={tee:['top','Plain tee','#e5e7eb',0,'What you showed up in.'],hoodie:['top','Gray hoodie','#6b7280',.012,'Comfy.'],team:['top','Team jacket','team',.05,'In your team\'s colors.'],
+ denim:['top','Denim jacket','#3b5b8c',.06,'A classic.'],track:['top','Purple tracksuit','#7c3aed',.08,'Fast even standing still.'],suit:['top','Sharp suit','#111827',.22,'For press conferences. +1 fame when you buy it.',1],
+ coat:['top','Designer coat','#b45309',.6,'Everyone notices. +2 fame when you buy it.',2],cap:['hat','Ball cap','team',.008,'Team colors.'],beanie:['hat','Red beanie','#dc2626',.005,'Warm.'],
+ bucket:['hat','Bucket hat','#d6c9a3',.01,'Sunny days.'],cowboy:['hat','Cowboy hat','#8b5a2b',.05,'Yeehaw.'],shades:['face','Sunglasses','#111827',.035,'Cool.'],
+ chain:['neck','Gold chain','#facc15',.5,'Shiny. +2 fame when you buy it.',2]};
 const HD_SLOTW={top:'Tops',hat:'Hats',face:'Eyewear',neck:'Jewelry'};
 // game-day gear: one per slot, boosts only during real games
-const HD_GEAR={cl1:['feet','Speed cleats',.12,{spd:1,acc:1}],cl2:['feet','Pro cleats',.45,{spd:2,agi:1}],
- gl1:['hands','Grip gloves',.09,{cth:1,cit:1}],gl2:['hands','QB gloves',.12,{sac:1,tor:1}],gl3:['hands','Lineman gloves',.1,{pow:1,bsh:1,prp:1}],
- sl1:['arm','Arm sleeve',.15,{tpw:1,dac:1}],sl2:['arm','Padded sleeve',.1,{btk:1,tak:1}],
- vz1:['head','Tinted visor',.1,{vis:2,prc:1,cvi:1}],vz2:['head','Pro helmet',.3,{hpw:1,bsc:1,pkt:1}],
- pd1:['body','Light pads',.08,{agi:1,sta:1}],pd2:['body','Pro shoulder pads',.3,{pow:2,btk:1,hpw:1}]};
+// prices follow quality: the basic gear is cheap, the pro gear (bigger boosts) is expensive
+const HD_GEAR={cl1:['feet','Speed cleats',.06,{spd:1,acc:1}],cl2:['feet','Pro cleats',.6,{spd:2,agi:1}],
+ gl1:['hands','Grip gloves',.04,{cth:1,cit:1}],gl2:['hands','QB gloves',.07,{sac:1,tor:1}],gl3:['hands','Lineman gloves',.05,{pow:1,bsh:1,prp:1}],
+ sl1:['arm','Arm sleeve',.08,{tpw:1,dac:1}],sl2:['arm','Padded sleeve',.05,{btk:1,tak:1}],
+ vz1:['head','Tinted visor',.07,{vis:2,prc:1,cvi:1}],vz2:['head','Pro helmet',.45,{hpw:1,bsc:1,pkt:1}],
+ pd1:['body','Light pads',.04,{agi:1,sta:1}],pd2:['body','Pro shoulder pads',.55,{pow:2,btk:1,hpw:1}]};
 const HD_SLOTG={feet:'Feet',hands:'Hands',arm:'Arms',head:'Head',body:'Body'};
 // diner: one meal at a time, for your next game (simmed games use it up too)
-const HD_MEAL={pan:['Pancake stack',.01,{sta:2},'Carbs for the fourth quarter.'],pasta:['Pasta night',.01,{sta:3},'Lots of carbs.'],smoo:['Green smoothie',.01,{acc:1},'Quick feet.'],
- chick:['Grilled chicken plate',.02,{pow:1,sta:1},'Lean and strong.'],steak:['Steak dinner',.03,{pow:1,spd:1},'The big pregame meal.']};
+// cheap food is cheap and does little; the good stuff costs real money
+const HD_MEAL={dog:['Corner-store hot dog',.002,{sta:1},'Cheap and greasy. Barely helps.'],pan:['Pancake stack',.004,{sta:2},'Carbs for the fourth quarter.'],pasta:['Pasta night',.006,{sta:3},'Lots of carbs.'],smoo:['Green smoothie',.008,{acc:1},'Quick feet.'],
+ chick:['Grilled chicken plate',.016,{pow:1,sta:1},'Lean and strong.'],steak:['Steak dinner',.045,{pow:1,spd:1},'The big pregame meal.'],tast:['Chef\'s tasting menu',.1,{pow:2,sta:2,spd:1},'Five courses from a real chef. The best pregame meal in town.']};
 // training perks (the ones from the Fame & sponsors page) by shop
 const HD_PERKAT={gym:['trainer','trainer2','speed','gym','rehab'],sports:['poscoach','film'],agency:['agent']};
 // ---------- game-day boosts ----------
@@ -241,14 +243,15 @@ function hdPerkBuy(k,shop){const P0=PERKS.find(x=>x[0]==k),L=LF(),back=n=>hdEnte
 // diner: a meal for your next game, and a round for the fans once a week
 function hdDiner(note){const h=HDS(),cur=h.meal&&HD_MEAL[h.meal];let body=`<p class="small dim">Eat here before a game: the meal helps in your next game only (simmed games use it up too). One meal at a time.</p>${cur?`<p class="good">Your next meal: <b>${cur[0]}</b> (${hdBoostTxt(cur[2])}).</p>`:''}<h3>Menu</h3>`;
  Object.keys(HD_MEAL).forEach(id=>{const m=HD_MEAL[id],on=h.meal==id;body+=hdRow(m[0],`${m[3]} ${hdBoostTxt(m[2])}`,HM$(m[1]),on?'<span class="good">Ordered</span>':hdBtn(`hdBuyMeal('${id}')`,cur?'Order instead':'Order',hdCan(m[1])),on?'own':'')});
- const done=h.fanW===h.wk;body+=`<h3>Locals</h3>`+hdRow('Buy a round for the fans','The whole diner cheers. +1 fame. Once a week.',HM$(.02),done?'<span class="dim small">Done this week</span>':hdBtn('hdFans()','Buy',hdCan(.02)));
+ const done=h.fanW===h.wk;body+=`<h3>Locals</h3>`+hdRow('Buy a round for the fans','The whole diner cheers. +1 fame. Once a week.',HM$(.012),done?'<span class="dim small">Done this week</span>':hdBtn('hdFans()','Buy',hdCan(.012)));
  hdPanel('diner','🍔 Corner Diner',body,note)}
 function hdBuyMeal(id){const m=HD_MEAL[id],h=HDS();if(!m||h.meal==id)return hdDiner();if(!hdCan(m[1]))return hdDiner('Not enough money yet.');hdPay(`Meal: ${m[0]}`,-m[1]);h.meal=id;save();hdDiner(`${m[0]} it is. It helps in your next game.`)}
-function hdFans(){const h=HDS();if(h.fanW===h.wk)return hdDiner();if(!hdCan(.02))return hdDiner('Not enough money yet.');hdPay('A round for the fans at the diner',-.02);h.fanW=h.wk;fameAdd(1);save();hdDiner('The diner goes wild. +1 fame.')}
-// gym: trainers and equipment, plus a paid workout for XP once a week
-function hdGym(note){const h=HDS(),done=h.gymW===h.wk;let body=`<h3>Workout</h3>`+hdRow('Weight room session','Pay for a session with the gym\'s coaches. +10 XP. Once a week.',HM$(.03),done?'<span class="dim small">Done this week</span>':hdBtn('hdGymSess()','Work out',hdCan(.03)));
+function hdFans(){const h=HDS();if(h.fanW===h.wk)return hdDiner();if(!hdCan(.012))return hdDiner('Not enough money yet.');hdPay('A round for the fans at the diner',-.012);h.fanW=h.wk;fameAdd(1);save();hdDiner('The diner goes wild. +1 fame.')}
+// gym: trainers and equipment, plus a paid workout for XP once a week (the better the coaching, the more it costs and the more XP you get)
+const HD_GYMT=[['open','Open gym','Bring your own towel and work out on your own.',.003,4],['std','Weight room session','Pay for a session with the gym\'s coaches.',.015,10],['elite','Elite strength coaching','One-on-one with a pro strength coach.',.07,22]];
+function hdGym(note){const h=HDS(),done=h.gymW===h.wk;let body=`<h3>Workout</h3><p class="small dim">One workout a week. Better coaching costs more and gives more XP.</p>`+HD_GYMT.map(t=>hdRow(t[1],`${t[2]} +${t[4]} XP.`,HM$(t[3]),done?'<span class="dim small">Done this week</span>':hdBtn(`hdGymSess('${t[0]}')`,'Work out',hdCan(t[3])))).join('');
  body+=hdPerkRows('gym','Trainers and equipment');hdPanel('gym','🏋️ Northside Gym',body,note)}
-function hdGymSess(){const h=HDS();if(h.gymW===h.wk)return hdGym();if(!hdCan(.03))return hdGym('Not enough money yet.');hdPay('Weight room session',-.03);h.gymW=h.wk;R.xp=(R.xp||0)+10;save();hdGym('Good work. +10 XP (spend it on the Home page).')}
+function hdGymSess(k){const h=HDS(),t=HD_GYMT.find(x=>x[0]==k)||HD_GYMT[1];if(h.gymW===h.wk)return hdGym();if(!hdCan(t[3]))return hdGym('Not enough money yet.');hdPay(t[1],-t[3]);h.gymW=h.wk;R.xp=(R.xp||0)+t[4];save();hdGym(`Good work. +${t[4]} XP (spend it on the Home page).`)}
 // sports agency: the agent, and a look at your sponsors
 function hdAgency(note){const L=LF(),f=fame();let body=hdPerkRows('agency','Representation')+`<h3>Your sponsors</h3><p>${L.deals.length?L.deals.map(d=>`<b>${esc(d.b)}</b> (${HM$(d.pay)} a season)`).join(', '):'No sponsors yet.'}</p>
  <p class="small">Fame ${f} (${FAMEN(f)}). ${L.offers.length?`<b class="good">${L.offers.length} offer${L.offers.length==1?'':'s'} waiting.</b>`:'More fame brings bigger offers.'}</p><div class="btns">${hdBtn("hoodClose();lifeUI()",'Go to Fame & sponsors')}</div>`;

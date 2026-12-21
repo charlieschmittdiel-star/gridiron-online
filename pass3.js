@@ -4,7 +4,7 @@
 // you can call a fair catch on kickoffs; and a truck runs the tackler over. Each part has its own switch.
 {const add=[['On the field','acc2','Pinpoint passing','Your throws from the pocket go where you aim them. Throws on the run are more accurate too (but still less than from the pocket).'],
  ['On the field','catch2','Open receivers catch it','A catchable ball thrown to a receiver with no defender close by is caught.'],
- ['On the field','tip2','High tipped balls','A tipped pass pops up high over the players\' heads and drifts a little before it comes down.'],
+ ['On the field','tip2','High tipped balls','A tipped pass pops up high over the players\' heads and can fly any way: up, forward, back, sideways, or get batted down.'],
  ['On the field','tipint','Returnable tipped picks','An interception off a tipped ball can be run back, like any other interception.'],
  ['On the field','kofc','Kickoff fair catch','Press F while a kickoff is in the air to call a fair catch. A fair catch inside your 25 puts the ball at the 25.'],
  ['On the field','truck2','Stronger truck','A truck runs the tackler over unless he is much stronger than the ball carrier.']];

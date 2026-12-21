@@ -7,12 +7,12 @@
  add.forEach(a=>{if(FEATS.some(f=>f[1]==a[1]))return;let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)})}
 // n name, p price ($M), top speed and acc (map units), tank (cost of a full tank, $M), rng (distance on a full tank),
 // fame (added after each game while it's your ride), spon (extra pay on new sponsor offers), c color
-const HD_CAR={hatch:{n:'Used hatchback',p:.04,top:430,acc:330,tank:.01,rng:20000,fame:0,spon:0,c:'#94a3b8',d:'Gets you from A to B.'},
- sedan:{n:'Family sedan',p:.09,top:480,acc:380,tank:.01,rng:18000,fame:0,spon:0,c:'#2563eb',d:'Comfy and reliable.'},
- pickup:{n:'Pickup truck',p:.16,top:470,acc:360,tank:.02,rng:14000,fame:.1,spon:0,c:'#b91c1c',d:'Drives fine on grass too.',grass:.85},
- sport:{n:'Sports coupe',p:.45,top:650,acc:560,tank:.03,rng:13000,fame:.3,spon:.04,c:'#facc15',d:'Quick and loud.'},
- suv:{n:'Luxury SUV',p:.7,top:540,acc:420,tank:.04,rng:14000,fame:.3,spon:.06,c:'#111827',d:'Sponsors love a classy ride.',grass:.75},
- super:{n:'Supercar',p:2,top:760,acc:700,tank:.06,rng:10000,fame:.5,spon:.1,c:'#ea580c',d:'Everyone in town turns to look.'}};
+const HD_CAR={hatch:{n:'Used hatchback',p:.04,top:430,acc:330,tank:.005,rng:20000,fame:0,spon:0,c:'#94a3b8',d:'Gets you from A to B.'},
+ sedan:{n:'Family sedan',p:.09,top:480,acc:380,tank:.006,rng:18000,fame:0,spon:0,c:'#2563eb',d:'Comfy and reliable.'},
+ pickup:{n:'Pickup truck',p:.16,top:470,acc:360,tank:.012,rng:14000,fame:.1,spon:0,c:'#b91c1c',d:'Drives fine on grass too.',grass:.85},
+ sport:{n:'Sports coupe',p:.45,top:650,acc:560,tank:.02,rng:13000,fame:.3,spon:.04,c:'#facc15',d:'Quick and loud.'},
+ suv:{n:'Luxury SUV',p:.7,top:540,acc:420,tank:.025,rng:14000,fame:.3,spon:.06,c:'#111827',d:'Sponsors love a classy ride.',grass:.75},
+ super:{n:'Supercar',p:2,top:760,acc:700,tank:.04,rng:10000,fame:.5,spon:.1,c:'#ea580c',d:'Everyone in town turns to look.'}};
 const HD_UPK=.012;                                   // upkeep (insurance and maintenance) after each game, as a share of the car's price
 const HD_SELL=.6;                                    // the dealer buys a car back for this share of its price
 const HD_HOMESPOT={x:250,y:722,a:Math.PI},HD_DEALSPOT={x:400,y:768,a:0};
@@ -27,7 +27,7 @@ const hdRide=()=>{if(!feat('cars')||!R||!R.hood)return null;const h=R.hood;retur
 const hdGas=id=>{const h=HCAR(),v=h.gas[id];return v==null?100:clamp(+v,0,100)};
 const hdMph=v=>Math.round(v/6);
 const hdSmall$=v=>v<.001?`${typeof HD_CUR=='string'?HD_CUR:'$'}${Math.round(v*1e6)}`:HM$(v);
-function hdFillCost(id){const c=HD_CAR[id],g=hdGas(id);if(!c||g>=99.5)return 0;return Math.max(.01,Math.ceil((100-g)/100*c.tank*100-1e-9)/100)}
+function hdFillCost(id){const c=HD_CAR[id],g=hdGas(id);if(!c||g>=99.5)return 0;return Math.max(.001,Math.ceil((100-g)/100*c.tank*1000-1e-9)/1000)}
 function hdCarFree(x,y,a){const c=Math.cos(a),s=Math.sin(a);return!hdSolid(x,y,14)&&!hdSolid(x+c*24,y+s*24,11)&&!hdSolid(x-c*24,y-s*24,11)}
 const hdOnRoad=(x,y)=>HD_ROADS.some(r=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]);
 const hdAtPump=(x,y)=>x>=HD_PUMP.x&&x<=HD_PUMP.x+HD_PUMP.w&&y>=HD_PUMP.y&&y<=HD_PUMP.y+HD_PUMP.h;
@@ -96,9 +96,9 @@ function hdFuel(note){const h=HCAR(),id=h.ride,K=id&&HD_CAR[id];if(!K)return hdP
  let body=`<p>${K.n}: gas <b>${g}%</b>. A full tank costs ${HM$(K.tank)}.</p>`;
  if(!cost)body+='<p class="good">Your tank is full.</p>';
  else if(at)body+=hdRow('Fill up',`To 100%.`,HM$(cost),hdBtn('hdFill(0)','Fill up',hdCan(cost)));
- else body+=`<p class="small dim">Drive your car onto the pumps and press E to fill up.</p>`+hdRow('Send a fuel truck to your car','Fills your tank wherever it is. Costs the gas plus a $10K service fee.',HM$(cost+.01),hdBtn('hdFill(1)','Send it',hdCan(cost+.01)));
+ else body+=`<p class="small dim">Drive your car onto the pumps and press E to fill up.</p>`+hdRow('Send a fuel truck to your car','Fills your tank wherever it is. Costs the gas plus a $5K service fee.',HM$(cost+.005),hdBtn('hdFill(1)','Send it',hdCan(cost+.005)));
  hdPanel('gas','⛽ Fuel Stop',body,note)}
-function hdFill(truck){const h=HCAR(),id=h.ride;if(!id)return hdFuel();const cost=hdFillCost(id)+(truck?.01:0);if(!cost)return hdFuel();if(!hdCan(cost))return hdFuel('Not enough money yet.');
+function hdFill(truck){const h=HCAR(),id=h.ride;if(!id)return hdFuel();const cost=hdFillCost(id)+(truck?.005:0);if(!cost)return hdFuel();if(!hdCan(cost))return hdFuel('Not enough money yet.');
  hdPay(truck?`Fuel truck: ${HD_CAR[id].n}`:`Gas: ${HD_CAR[id].n}`,-cost);h.gas[id]=100;save();hdFuel('Tank full.')}
 {const _hh=hdHome;hdHome=function(...a){const r=_hh.apply(this,a);try{const pb=$('hdpan')&&$('hdpan').querySelector('.hdpb');if(!pb||!feat('cars'))return r;const h=HCAR(),ids=Object.keys(h.cars).filter(id=>HD_CAR[id]);
  pb.insertAdjacentHTML('beforeend',`<h3>Garage</h3>`+(ids.length?ids.map(id=>{const K=HD_CAR[id];return hdRow(`${hdSw(K.c)}${K.n}`,`Gas ${Math.round(hdGas(id))}%.${typeof hdCondTxt=='function'?hdCondTxt(id):''} ${hdCarPerks(K)}.`,'',h.ride==id?'<span class="good">Your ride</span>':hdBtn(`hdRideSet('${id}','home')`,'Drive this one'),h.ride==id?'own':'')}).join(''):'<p class="dim">No cars yet. Miller Motors is across the street.</p>'))}catch(e){console.error(e)}return r}}

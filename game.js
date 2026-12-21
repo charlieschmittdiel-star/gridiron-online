@@ -128,7 +128,7 @@ function step(dt){
  if(b.st=='qb'){
   if(P.run){if(P.t>.5){b.st='carry';b.c=O[P.ho];P.rusher=b.c;sRec(b.c,'ra')}else mv(qb,L-6*d,qb.y,3,dt)}
   else{
-   if(P.t<.9){mv(qb,L-7*d,qb.y,5.5,dt);qb.fa=d>0?0:Math.PI}
+   if(P.t<.9){mv(qb,L-7*d,qb.y,5.5,dt);if(u&&P.aim&&qbIsMe()){const t=aimT();face(qb,Math.atan2(t[1]-qb.y,t[0]-qb.x),4,dt)}else qb.fa=d>0?0:Math.PI}
    else if(u&&im&&qbIsMe())mv(qb,qb.x+ix*5,qb.y+iy*5,qb.spd*.95,dt);
    else if((!u||!qbIsMe())&&P.t>.9)cpuQB(dt);
    if(b.st=='qb'&&(qb.x-L)*d>.5){b.st='carry';b.c=qb;P.scr=1;P.rusher=qb;sRec(qb,'ra')}}}
