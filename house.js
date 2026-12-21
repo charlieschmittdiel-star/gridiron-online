@@ -147,16 +147,18 @@ const hsUseTxt=i=>{const K=HS_IT[i[0]],u=K[7];return`E  ${u=='sit'?'Sit down':u=
 function hsUse(){const I=HD.in,i=I.near;if(I.sit){I.me.x=I.sit.x0;I.me.y=I.sit.y0;I.sit=null;hsFree();return}if(!i)return;if(i=='door')return hsOut();const K=HS_IT[i[0]],u=K[7];
  if(u=='closet')return hsCloset();if(u=='on'){i[4]=i[4]?0:1;save();return}
  if(u=='sit'||u=='lie'){const [w,h]=hsSize(i),me=I.me,f=(i[3]+1)*Math.PI/2,al=i[3]%2?'y':'x',n=al=='x'?w:h;I.sit={x0:me.x,y0:me.y};me.x=(i[1]+w/2)*HC;me.y=(i[2]+h/2)*HC;
-  if(u=='sit'&&n>1){const o=al=='x'?'x':'y',base=(o=='x'?i[1]:i[2]);me[o]=(clamp(Math.floor(I.sit[o+'0']/HC),base,base+n-1)+.5)*HC}me.a=u=='lie'?f+Math.PI:f;me.ph=0;if(u=='lie')hdToast(i[0]=='tub'||i[0]=='hottub'?'Ahh. Good for sore legs.':'Five more minutes...');return}
+  if(u=='sit'&&n>1){const o=al=='x'?'x':'y',base=(o=='x'?i[1]:i[2]);me[o]=(clamp(Math.floor(I.sit[o+'0']/HC),base,base+n-1)+.5)*HC}me.a=u=='lie'?f+Math.PI:f;me.ph=0;if(u=='lie')hdToast(/^(tub|hottub|swim)$/.test(i[0])?'Ahh. Good for sore legs.':'Five more minutes...');return}
  hdToast(u)}
 // ---------- drawing ----------
 // walls and floors are painted once, and again after a change
-function hsBake(){const I=HD.in,T=HSE[I.id],d=hsData(I.id);if(I.bake)return I.bake;const c=document.createElement('canvas'),k=2;c.width=T.plan[0].length*HC*k;c.height=T.plan.length*HC*k;const g=c.getContext('2d');I.bake=c;if(!g||!g.fillRect)return c;g.scale(k,k);
+const hsBake=()=>HD.in.bake||(HD.in.bake=hsPlan(HD.in.id,hsData(HD.in.id),2));
+// one house's floors and walls, k pixels per map unit (property.js uses it for the floor plans in the listings)
+function hsPlan(id,d,k){const T=HSE[id],c=document.createElement('canvas');c.width=T.plan[0].length*HC*k;c.height=T.plan.length*HC*k;const g=c.getContext('2d');if(!g||!g.fillRect)return c;g.scale(k,k);
  T.plan.forEach((row,y)=>[...row].forEach((ch,x)=>{const X0=x*HC,Y0=y*HC;
   if(ch=='='){hsR(g,'#8b5a2b',X0,Y0,HC,HC);hsR(g,'#6b4423',X0,Y0+HC-8,HC,8);hsR(g,'#4b5563',X0+3,Y0+6,HC-6,22,2);return}
   if(ch!='#'){hsFloorDraw(g,d.f[ch.toUpperCase()]||T.f[ch.toUpperCase()]||'oak',X0,Y0,x,y);
-   if(hsAt(I.id,x,y-1)=='#'){const q=g.createLinearGradient(0,Y0,0,Y0+12);q.addColorStop(0,'#00000040');q.addColorStop(1,'#00000000');g.fillStyle=q;g.fillRect(X0,Y0,HC,12)}return}
-  hsR(g,'#2b2f36',X0,Y0,HC,HC);if(hsFace(I.id,x,y)){const rm=hsRoom(I.id,x,y);hsR(g,d.w[rm]||T.w[rm]||'#d9c7a6',X0,Y0+9,HC,HC-9);hsR(g,'#ffffff1f',X0,Y0+9,HC,3);hsR(g,'#f8fafc',X0,Y0+HC-6,HC,6);hsR(g,'#00000030',X0,Y0+HC-6,HC,1)}}));return c}
+   if(hsAt(id,x,y-1)=='#'){const q=g.createLinearGradient(0,Y0,0,Y0+12);q.addColorStop(0,'#00000040');q.addColorStop(1,'#00000000');g.fillStyle=q;g.fillRect(X0,Y0,HC,12)}return}
+  hsR(g,'#2b2f36',X0,Y0,HC,HC);if(hsFace(id,x,y)){const rm=hsRoom(id,x,y);hsR(g,d.w[rm]||T.w[rm]||'#d9c7a6',X0,Y0+9,HC,HC-9);hsR(g,'#ffffff1f',X0,Y0+9,HC,3);hsR(g,'#f8fafc',X0,Y0+HC-6,HC,6);hsR(g,'#00000030',X0,Y0+HC-6,HC,1)}}));return c}
 function hsFloorDraw(g,f,X0,Y0,x,y){const c=(HS_FLOOR[f]||HS_FLOOR.oak)[1];hsR(g,c,X0,Y0,HC,HC);
  if(f=='tile'||f=='slate'||f=='marble'){g.fillStyle='#00000018';g.fillRect(X0,Y0,HC,1);g.fillRect(X0,Y0,1,HC);g.fillRect(X0+HC/2,Y0,1,HC);g.fillRect(X0,Y0+HC/2,HC,1);if(f=='marble'){g.strokeStyle='#9ca3af55';g.lineWidth=1;g.beginPath();g.moveTo(X0,Y0+(x*17%40));g.lineTo(X0+HC,Y0+((x*17+y*11)%44));g.stroke()}}
  else if(f=='check'){for(let i=0;i<4;i++)if((i%2)^(i>>1))hsR(g,'#e6e8ea',X0+(i%2)*HC/2,Y0+(i>>1)*HC/2,HC/2,HC/2)}
