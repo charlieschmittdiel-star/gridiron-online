@@ -53,7 +53,7 @@ function pupUI(){if(!pupOn())return careerHub();if(G&&G.live)return;VW.page='upg
  if(typeof trOn=='function'&&trOn())T.push(`<li><b>Training:</b> drills between games (${trS().e} session${trS().e==1?'':'s'} left this week). ${B('trainUI()','Go to training')}</li>`);
  if(typeof feat=='function'&&feat('hood')&&typeof hoodUI=='function')T.push(`<li><b>Neighborhood gym:</b> a paid workout for +10 XP once a week. ${B('hoodUI()','Go to the Neighborhood')}</li>`);
  const earn=card('Earn more XP',`${R.lastXP?`<p class="good small">Last game: ${R.lastXP}</p>`:''}<ul class="pupl">${T.join('')}</ul>`);
- let xf='';if(feat('xf')&&typeof XF!='undefined'){const x=XF[p.g];if(x){const has=(R.xfU||[]).includes(x[0]),k=x[3]=='skl'?nm.skl.toLowerCase():{spd:'speed',str:'strength',awr:'awareness'}[x[3]],can=p.sk[x[3]]>=80&&xp>=40;
+ let xf='';if(typeof pxfCard=='function')xf=pxfCard(p,xp,nm);else if(feat('xf')&&typeof XF!='undefined'){const x=XF[p.g];if(x){const has=(R.xfU||[]).includes(x[0]),k=x[3]=='skl'?nm.skl.toLowerCase():{spd:'speed',str:'strength',awr:'awareness'}[x[3]],can=p.sk[x[3]]>=80&&xp>=40;
   xf=card('X-factor',`<div class="big">${x[1]}</div><p>${x[2]}</p>${has?`<p class="good">${R.xfOn==x[0]?'Active':'Unlocked, switched off'}</p>${B(`pupXFOn(${R.xfOn==x[0]?0:1})`,R.xfOn==x[0]?'Turn off':'Turn on')}`
    :`<p class="dim">Needs ${k} 80 (you have ${p.sk[x[3]]}) and 40 XP.</p>${B('pupXF()','Unlock · 40 XP',can?'go':'dim')}`}${feat('xfzone')?'<p class="small dim">In games it switches on after a hot streak.</p>':''}`)}}
  modal(`<div class="hdr"><h1>Upgrade your player</h1><p class="dim">${esc(p.n)} · ${p.g} · age ${p.age} · overall <b>${ovr(p)}</b></p></div>

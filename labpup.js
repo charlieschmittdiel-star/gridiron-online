@@ -23,6 +23,7 @@ function lpUI(){if(!lpOn())return homeUI();if(G&&G.live)return;PAGE='upg';closeM
   ${ks.map(k=>`<div class="lprt"><span>${esc(CA.rname(k))}</span><i><em style="width:${p.sk[k]}%"></em><u style="left:${p.mx[k]}%"></u></i><b>${p.sk[k]}</b><small>/${p.mx[k]}</small></div>`).join('')}</div>`};
  const nxf=lpXFev()-C.lvl%lpXFev(),XK=Object.keys(XF);
  const xfh=feat('xf')?lcCard(`X-factors · ${C.xf.length} of ${XK.length}`,`${C.xf.length?C.xf.map(k=>`<p><b>${XF[k][0]}</b>: <span class="small">${XF[k][1]}</span></p>`).join(''):'<p class="small">None yet.</p>'}
+  ${C.xf.length<XK.length?`<details class="lpxl"><summary>${XK.length-C.xf.length} more you can choose from</summary>${XK.filter(k=>!C.xf.includes(k)).map(k=>`<p class="small"><b>${XF[k][0]}</b>: ${XF[k][1]}</p>`).join('')}</details>`:''}
   ${C.pendingXF?`<p class="w">A new X-factor is waiting.</p>${B('xfPick()','Pick your X-factor','big')}`:C.xf.length<XK.length?`<p class="small">You pick a new one every ${lpXFev()} levels: next at level ${C.lvl+nxf}.</p>`:'<p class="small">You have them all.</p>'}`):'';
  const T=[`<li><b>${CA.term.games[0].toUpperCase()+CA.term.games.slice(1)}:</b> XP for playing, winning and your stats. Simmed ${CA.term.games} give less.</li>`];
  if(typeof lcOn=='function'&&lcOn()&&feat('drills'))T.push(`<li><b>Training:</b> drills between ${CA.term.games} (${lcS().e} session${lcS().e==1?'':'s'} left). ${B('lcTrainUI()','Go to training','xs')}</li>`);
@@ -49,6 +50,7 @@ function lpUI(){if(!lpOn())return homeUI();if(G&&G.live)return;PAGE='upg';closeM
 // ---------- looks ----------
 (()=>{const s=document.createElement('style');s.textContent=`
 .lphead{display:flex;gap:14px;align-items:center}
+.lpxl{margin:6px 0}.lpxl summary{cursor:pointer;font-size:13px;opacity:.85}.lpxl p{margin:4px 0 4px 10px}
 .lpban{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:10px 16px;border-radius:12px;background:linear-gradient(90deg,#1e293b,#111a2e);border:1px solid #334155}
 .lpban.hot{border-color:#facc15aa;box-shadow:0 0 0 1px #facc1544,0 4px 16px #facc1522}
 .lpbi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 20px sans-serif;background:#facc15;color:#0f172a;flex:none}
