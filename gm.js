@@ -70,7 +70,7 @@ const hofTot=p=>{const t=newSS();p.car.forEach(r=>r.slice(2).forEach((v,i)=>t[i]
 const hofScore=(t,p)=>{const v=k=>t[SI[k]];return v('py')/900+v('ptd')*.6+v('ry')/350+v('rtd')*.7+v('ty')/350+v('tt')*.7+v('tk')/40+v('sk')*1.1+v('in')*1.8+v('fgm')*.12+(p.aw||[]).length*4+p.car.length*.5};
 {const _ns=newSeason;newSeason=function(){const before=R.pl.slice(),old={},cols=R.lg.t.map(t=>t.col);before.forEach(p=>{if(p.tid>=0&&p.age<=26)old[p.id]=ovr(p)});
  const r=_ns();try{gmSeason(before,old,cols)}catch(e){console.error(e)}return r}}
-function gmSeason(before,old,cols){cols.forEach((c,i)=>{if(c)R.lg.t[i].col=c});if(R.slen&&R.slen<17)R.lg.sched.length=R.slen;
+function gmSeason(before,old,cols){cols.forEach((c,i)=>{if(c)R.lg.t[i].col=c});if(R.slen&&R.slen<17)R.lg.sched=mkSched(R.slen);
  const now=new Set(R.pl.map(p=>p.id));
  before.filter(p=>!now.has(p.id)&&p.tid!=-2&&p.car&&p.car.length).forEach(p=>{const t=hofTot(p),sc=hofScore(t,p),w0=p.car.filter(r=>r[1]===0).length;
   if(sc>=45){R.hof.push({n:p.n,g:p.g,s:R.season-1,sc:Math.round(sc),tm:R.lg.t[p.car[p.car.length-1][1]]?R.lg.t[p.car[p.car.length-1][1]].n:'',tot:t,id:p.id});addNews(`${p.g} ${p.n} is headed to the Hall of Fame.`);if(w0)achGet('hof')}
@@ -187,7 +187,7 @@ function newLeagueUI(){const T=R.lg.t[0],c=teamCol(0),sel=(id,o,v)=>`<select id=
 function newLeagueGo(){const v=id=>$(id).value,o={city:v('nlc').replace(/[<>"&]/g,'').trim()||'Home',nick:v('nln').replace(/[<>"&]/g,'').trim()||'Hawks',col:[v('nl1'),v('nl2'),v('nl3')],slen:+v('nls'),cap:+v('nlcap'),era:v('nle'),fd:$('nlf').checked};
  if(!confirm('Start over with these settings?'))return;lsSet('gdnew',JSON.stringify(o));const c=lsGet(SAVE_KEY);if(c)lsSet(SAVE_KEY+'_prerestore',c);lsDel(SAVE_KEY);location.reload()}
 (function applyNew(){const s=lsGet('gdnew');if(!s||!R||R.season!=1||R.lg.wk!=0||R.cust)return;lsDel('gdnew');let o;try{o=JSON.parse(s)}catch(e){return}R.cust=1;
- R.lg.t[0].n=(o.city+' '+o.nick).trim();R.lg.t[0].col=o.col;R.cap=o.cap||220;R.era=o.era||'modern';if(o.slen&&o.slen<17){R.slen=o.slen;R.lg.sched.length=o.slen}if(o.fd)fantasyDraft();save()})();
+ R.lg.t[0].n=(o.city+' '+o.nick).trim();R.lg.t[0].col=o.col;R.cap=o.cap||220;R.era=o.era||'modern';if(o.slen&&o.slen<17){R.slen=o.slen;R.lg.sched=mkSched(o.slen)}if(o.fd)fantasyDraft();save()})();
 function fantasyDraft(){const pool=R.pl.filter(p=>p.tid>=0&&p.id!==R.me);pool.forEach(p=>p.tid=-9);const cnt=[...Array(32)].map(()=>({})),ord=[...Array(32).keys()].sort(()=>rnd()-.5);let left=pool.slice(),rd=0;
  while(left.length&&rd<60){const o=rd%2?ord.slice().reverse():ord;let any=0;for(const t of o){const c=cnt[t];let best=null,bs=-1e9;for(const p of left){const n=c[p.g]||0;if(n>=DEPTH[p.g])continue;const s=pval(p)+(n<NEED[p.g]?60:0);if(s>bs){bs=s;best=p}}
    if(best){best.tid=t;c[best.g]=(c[best.g]||0)+1;left.splice(left.indexOf(best),1);any=1}}if(!any)break;rd++}
