@@ -42,14 +42,23 @@ function hcList(){const T=R.t[G.home],k=G.home+':'+T.col.join();if(HC.k===k&&HC.
  [[-27,-9],[CW+9,CW+27]].forEach(([x0,x1])=>{for(let x=x0;x<x1;x+=1.4)for(let y=-4;y<CH+5;y+=1.05){if(r()<.12)continue;a.push({x:x+r()*.4,y,sc:.95,dim:.8,L:L(),ph:r()*6.3,end:1})}});
  a.sort((p,q)=>p.y-q.y);return HC.fans=a}
 const hcScale=y=>typeof arF=='function'?arF(y):(typeof pvF=='function'&&PROJ===pvProj?pvF(y):1);
-function hcFans(){if(!G||!R||!R.t[G.home]||!feat('crowd'))return;const t=performance.now()/1000,hy=G.hype>0?Math.min(1.5,G.hype):0;
+// one fan, with the sign he holds up
+function hcOne(c,f,x,y,h,up){FANKIT.blit(c,x,y,h,f.L,{up,back:!!f.back,dim:f.dim});
+ if(f.sign&&h>6){const w=h*1.05,sh=h*.42,sy=y-h*1.02;c.globalAlpha=f.dim;c.fillStyle='#f8fafc';c.fillRect(x-w/2,sy-sh,w,sh);c.fillStyle=R.t[G.home].col[0];c.font=`900 ${Math.round(sh*.6)}px system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(f.sign,x,sy-sh/2,w*.92);c.globalAlpha=1}}
+function hcFans(){if(!G||!R||!R.t[G.home]||!feat('crowd'))return;const t=performance.now()/1000,hy=G.hype>0?Math.min(1.5,G.hype):0,list=hcList();
  // rows that the live front-row fans (h-arena.js) already fill
- const live=typeof ar2=='function'&&ar2()&&!(typeof arLow=='function'&&arLow()),small=VW<900;
- for(const f of hcList()){if(live&&!f.end&&(f.near?!small&&f.row==0:(small?f.row==0:f.row<=2)))continue;
+ const live=typeof ar2=='function'&&ar2()&&!(typeof arLow=='function'&&arLow()),small=VW<900,skip=f=>live&&!f.end&&(f.near?!small&&f.row==0:(small?f.row==0:f.row<=2));
+ if(hy<=.35){// everybody sits: whole sections at once; each section shuffles a little on its own
+  if(!list.rows)list.rows=FANKIT.rows(list,16,(a,b)=>a.y===b.y&&a.end===b.end);
+  let ahead=1; // sections just off the screen get their picture early, one per frame, so a moving camera never stutters
+  for(const s of list.rows){const f0=s.f[0];if(skip(f0))continue;const q=P(s.x0,s.y,0);if(q[1]<-40||q[1]>VH+40)continue;const k=S*hcScale(s.y),h=1.6*k*f0.sc;if(h<1)continue;
+   const off=q[0]+(s.x1-s.x0)*k<-30||q[0]>VW+30;if(off&&(!ahead||s.p.length))continue;if(off)ahead=0;
+   FANKIT.section(CX,s,q[0],q[1]-Math.sin(t*1.1+s.ph)*h*.012,k,h*1.5,(c,f,x,y,z)=>hcOne(c,f,x,y,h*z,false),off)}
+  return}
+ for(const f of list){if(skip(f))continue;
   const q=P(f.x,f.y,0);if(q[0]<-30||q[0]>VW+30||q[1]<-40||q[1]>VH+40)continue;const k=S*hcScale(f.y),h=1.6*k*f.sc;if(h<1)continue;
-  const loud=hy>.35&&(f.ph*7|0)%3!=0,j=loud?Math.abs(Math.sin(t*8+f.ph))*hy*h*.22:Math.sin(t*1.1+f.ph)*h*.012;
-  FANKIT.blit(CX,q[0],q[1]-j,h,f.L,{up:loud&&hy>.6&&!f.sign,back:!!f.back,dim:f.dim});
-  if(f.sign&&h>6){const w=h*1.05,sh=h*.42,sy=q[1]-j-h*1.02;CX.globalAlpha=f.dim;CX.fillStyle='#f8fafc';CX.fillRect(q[0]-w/2,sy-sh,w,sh);CX.fillStyle=R.t[G.home].col[0];CX.font=`900 ${Math.round(sh*.6)}px system-ui,sans-serif`;CX.textAlign='center';CX.textBaseline='middle';CX.fillText(f.sign,q[0],sy-sh/2,w*.92);CX.globalAlpha=1}}}
+  const loud=(f.ph*7|0)%3!=0,j=loud?Math.abs(Math.sin(t*8+f.ph))*hy*h*.22:Math.sin(t*1.1+f.ph)*h*.012;
+  hcOne(CX,f,q[0],q[1]-j,h,loud&&hy>.6&&!f.sign)}}
 // right after the stands picture is put on the screen (flat arena view and Hoop Land-style view)
 if(typeof blit=='function'){const _bl=blit;blit=function(img,x0,y0,px,id,...a){const r=_bl(img,x0,y0,px,id,...a);if(id==='s')try{hcFans()}catch(err){console.error(err)}return r}}
 if(typeof pvBlit=='function'){const _pb=pvBlit;pvBlit=function(c,...a){const r=_pb(c,...a);if(c&&typeof PV=='object'&&c===PV.s)try{hcFans()}catch(err){console.error(err)}return r}}

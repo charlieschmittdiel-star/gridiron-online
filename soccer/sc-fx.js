@@ -113,12 +113,12 @@ function rpDraw(_hd){const r=G.rp,f=r.fr[Math.min(r.fr.length-1,Math.floor(r.i))
  CX.fillStyle='rgba(185,28,28,.9)';CX.fillRect(14,70,150,30);CX.fillStyle='#fff';CX.font='900 16px system-ui';CX.textAlign='left';CX.textBaseline='middle';CX.fillText((r.sp<1?'SLOW MO ':'')+(r.pause?'PAUSED':'REPLAY'),24,85);
  CX.font='700 15px system-ui';CX.fillText(r.title,14,116);CX.font='500 12px system-ui';CX.fillStyle='rgba(226,232,240,.85)';CX.fillText('Y or Esc: done · ←/→ rewind and forward · S slow motion · Space pause',14,VH-62);
  CX.fillStyle='rgba(255,255,255,.2)';CX.fillRect(14,VH-50,240,4);CX.fillStyle='#ef4444';CX.fillRect(14,VH-50,240*r.i/(r.fr.length-1),4)}
-const HLKEY='soccer_hl';function hlList(){try{return JSON.parse(lsGet(HLKEY))||[]}catch(e){return[]}}
-function hlSave(){if(!G||!G.hls||!G.hls.length)return;const L=hlList();G.hls.slice(0,3).forEach(h=>L.unshift(h));if(L.length>30)L.length=30;if(!lsSet(HLKEY,JSON.stringify(L))){L.length=10;lsSet(HLKEY,JSON.stringify(L))}}
+const HLKEY='soccer_hl';function hlList(){return reelList(HLKEY)}
+function hlSave(){if(!G||!G.hls||!G.hls.length)return;const L=hlList();G.hls.slice(0,3).forEach(h=>L.unshift(h));if(L.length>30)L.length=30;if(!reelSave(HLKEY,L)){if(L.length>10)L.length=10;reelSave(HLKEY,L)}}
 {const _dg=doneGame;doneGame=function(){try{if(feat('hl'))hlSave()}catch(e){}crowd(0);return _dg()}}
-function hlWatch(i){const h=hlList()[i];if(!h)return;viewerG(h);$('ui').hidden=true;$('gamewrap').hidden=false;hResize();startReplay(h.fr,h.t,()=>{G=null;hlUI()});runLoop()}
+function hlWatch(i){const h=hlList()[i];if(!h)return;viewerG(h);$('ui').hidden=true;$('gamewrap').hidden=false;hResize();startReplay(reelFrames(h),h.t,()=>{G=null;hlUI()});runLoop()}
 function viewerG(h){G={viewer:1,home:h.home,tm:h.tm,ent:[],b:{x:52.5,y:34,z:0,vx:0,vy:0,vz:0,own:null},sc:[0,0],half:1,clk:0,hl:240,phase:'over',shown:1,msg:'',msgT:0,live:1,dir:[1,-1],ev:[],st:{},bench:[[],[]],subs:[0,0],hot:{},mom:0,secs:{},bx:{},auto:1,paused:false,stop:[0,0],poss:[0,0],cards:{},goals:[],pbp:[]}}
-function hlDel(i){const L=hlList();L.splice(i,1);lsSet(HLKEY,JSON.stringify(L));hlUI()}
+function hlDel(i){const L=hlList();L.splice(i,1);reelSave(HLKEY,L);hlUI()}
 function hlUI(){PAGE='hl';const L=hlList();shell(`<div class="head"><h1>Highlights</h1><p>The best goals and saves from matches you played.</p></div><div class="card"><table class="t">${L.map((h,i)=>`<tr><td>Season ${h.s}, matchday ${h.d+1}</td><td>${esc(R.t[h.tm[1]]?R.t[h.tm[1]].n:'')}</td><td><b>${esc(h.t)}</b></td><td>${B(`hlWatch(${i})`,'Watch','xs')} ${B(`hlDel(${i})`,'Delete','xs')}</td></tr>`).join('')||'<tr><td>Play a match: your goals and big saves show up here.</td></tr>'}</table></div>`)}
 {const i=NAV.findIndex(n=>n[0]=='hist');NAV.splice(i<0?NAV.length:i+1,0,['hl','Highlights','hlUI()'])}
 {const _no=navOK;navOK=function(k){if(k=='hl'&&!feat('hl'))return false;return _no(k)}}

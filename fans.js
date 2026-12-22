@@ -12,6 +12,7 @@
 // canvas (for crowd pictures built once); FANKIT.blit(g,x,y,h,look,opts) draws him from a cached picture (fast enough
 // for thousands of fans every frame). x is the middle of the fan, y the bottom of his torso (the seat), h his height
 // in pixels from the seat to the top of his head. opts: up (arms up), back (seen from behind), dim (0-1, how lit).
+// FANKIT.section draws a whole stretch of a calm row at once.
 // Each game's own file (crowd3.js, hoops/h-crowd3.js, soccer/sc-crowd3.js) puts these fans into its stands.
 const FANKIT=(function(){
  const SKIN=['#f6d8c6','#eec3a6','#e2ae8d','#cf9470','#b47852','#94603e','#744629','#4e2e1b'],SKW=[.13,.16,.16,.14,.13,.11,.1,.07];
@@ -81,15 +82,32 @@ const FANKIT=(function(){
   if(!small){g.fillStyle='rgba(255,255,255,.08)';g.fillRect(cx-sw*.8,sy,sw*1.2,th*.08)}
   g.restore()}
  // ---------- cached pictures, for crowds drawn every frame ----------
- const CACHE=new Map();let ccount=0;
- function sprite(L,h,o){const dpr=Math.min(2,(typeof window!='undefined'&&window.devicePixelRatio)||1),hq=+Math.exp(Math.round(Math.log(h)/.06)*.06).toFixed(2),
-   k=L.id+'|'+hq+'|'+(o.up?1:0)+(o.back?1:0)+'|'+dpr;let c=CACHE.get(k);if(c)return c;
-  if(ccount>9000){CACHE.clear();ccount=0}
-  const W=Math.ceil(hq*1.15+4),H=Math.ceil(hq*1.75+4);c=document.createElement('canvas');c.width=Math.ceil(W*dpr);c.height=Math.ceil(H*dpr);const g=c.getContext('2d');
-  if(g){g.scale(dpr,dpr);draw(g,W/2,H-2,hq,L,{up:o.up,back:o.back})}c.W=W;c.H=H;CACHE.set(k,c);ccount++;return c}
+ // Each look keeps its own pictures (by size step and pose), so they go away with the look when the teams change.
+ let ccount=0,gen=0,lastDpr=0,lh=-1,lstep=0,lhq=0;
+ function sprite(L,h,o){const dpr=Math.min(2,(typeof window!='undefined'&&window.devicePixelRatio)||1);if(dpr!==lastDpr){lastDpr=dpr;gen++;ccount=0}
+  if(h!==lh){lh=h;lstep=Math.round(Math.log(h)/.06);lhq=+Math.exp(lstep*.06).toFixed(2)}
+  if(ccount>9000){gen++;ccount=0}
+  if(L.gen!==gen||!L.pics){L.pics=new Map();L.gen=gen}
+  const hq=lhq,k=lstep*4+(o.up?2:0)+(o.back?1:0);let c=L.pics.get(k);if(c)return c;
+  // room above the head only when the arms are up
+  const W=Math.ceil(hq*1.15+4),H=Math.ceil(hq*(o.up?1.75:1.2)+4);c=document.createElement('canvas');c.width=Math.ceil(W*dpr);c.height=Math.ceil(H*dpr);const g=c.getContext('2d');
+  if(g){g.scale(dpr,dpr);draw(g,W/2,H-2,hq,L,{up:o.up,back:o.back})}c.W=W;c.H=H;L.pics.set(k,c);ccount++;return c}
  function blit(g,x,y,h,L,o){o=o||{};if(!(h>.8))return;if(h<2.2){// too far away for any detail: a body and a head
    const k=L.sz;g.globalAlpha=o.dim==null?1:Math.max(.15,o.dim);g.fillStyle=L.top;g.fillRect(x-h*.28,y-h*.6*k,h*.56,h*.6*k);g.fillStyle=L.style=='cap'||L.style=='beanie'?L.hat:o.back?L.hair:L.sk;g.fillRect(x-h*.12,y-h*.95*k,h*.24,h*.3*k);g.globalAlpha=1;return}
   const c=sprite(L,h,o);const a=o.dim==null?1:Math.max(.15,o.dim);if(a<1)g.globalAlpha=a;g.drawImage(c,x-c.W/2,y-c.H+2,c.W,c.H);if(a<1)g.globalAlpha=1}
+ // ---------- calm rows, drawn as whole sections ----------
+ // While the crowd sits, a row does not change from frame to frame, so about 16 neighbors are drawn into one picture
+ // and only that is put on the screen (one picture instead of 16, thousands of times per frame in a full arena).
+ // rows(list,width,same) splits fans that are sorted by row into sections: same(a,b) says if two fans share a row.
+ function rows(list,width,same){const out=[];let s=null;for(const f of list){if(!s||!same(s.f[0],f)||f.x-s.x0>width||f.x<s.x0){s={f:[],x0:f.x,x1:f.x,y:f.y,ph:f.ph,p:[]};out.push(s)}s.f.push(f);if(f.x>s.x1)s.x1=f.x}return out}
+ // section(g,s,x,y,k,h,paint): x,y = where the section's first fan (s.x0) sits on the screen, k = pixels per unit of x,
+ // h = the tallest a fan (or a sign) gets above his seat, in pixels. paint(ctx,fan,x,y,z) draws one fan z times as big
+ // as on the screen. The last two sizes are kept (the camera has a normal and a close view).
+ function section(g,s,x,y,k,h,paint,only){const dpr=Math.min(2,(typeof window!='undefined'&&window.devicePixelRatio)||1),st=Math.round(Math.log(k)/.06);
+  let c=s.p.find(q=>q.st===st&&q.dpr===dpr);
+  if(!c){const kq=Math.exp(st*.06),z=kq/k,pad=Math.ceil(h*z*.7)+3,W=Math.ceil((s.x1-s.x0)*kq)+pad*2,H=Math.ceil(h*z)+6,cv=document.createElement('canvas');cv.width=Math.ceil(W*dpr);cv.height=Math.ceil(H*dpr);
+   const q=cv.getContext('2d');if(!q)return;q.scale(dpr,dpr);for(const f of s.f)paint(q,f,pad+(f.x-s.x0)*kq,H-3,z);c={st,dpr,cv,kq,pad,W,H};s.p.unshift(c);if(s.p.length>2)s.p.length=2}
+  if(only)return;const z=k/c.kq;g.drawImage(c.cv,x-c.pad*z,y-(c.H-3)*z,c.W*z,c.H*z)}
  // a set of looks for one crowd (fans share them, so the cached pictures stay few): n home fans, na away fans
  function palette(seed,home,away,n,na){const r=rng(seed),P={home:[],away:[]};for(let i=0;i<(n||72);i++)P.home.push(look(r,home,away,false));for(let i=0;i<(na||24);i++)P.away.push(look(r,home,away,true));return P}
- return{look,draw,blit,palette,rng,shade,mix,SKIN,HAIR}})();
+ return{look,draw,blit,rows,section,palette,rng,shade,mix,SKIN,HAIR}})();

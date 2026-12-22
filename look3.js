@@ -8,7 +8,10 @@
  add.forEach(a=>{if(FEATS.some(f=>f[1]==a[1]))return;let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)})}
 try{const c=FCATS.find(x=>x[0]=='look');if(c&&!/\bmodel3\b/.test(c[2]))c[2]+=' model3'}catch(e){}
 // lighten (k>0) or darken (k<0) a #hex color; anything else comes back unchanged
-function m3Tone(h,k){if(typeof h!='string'||h[0]!='#'||!k)return h;const n=h.slice(1),x=n.length==3?n.split('').map(c=>c+c).join(''):n.slice(0,6),v=parseInt(x,16);if(isNaN(v))return h;
+// (the same few team and skin colors come up for every player in every frame, so the answers are remembered)
+const M3T=new Map();
+function m3Tone(h,k){if(typeof h!='string'||h[0]!='#'||!k)return h;const q=h+k;let r=M3T.get(q);if(r===undefined){if(M3T.size>2000)M3T.clear();M3T.set(q,r=m3Tone0(h,k))}return r}
+function m3Tone0(h,k){const n=h.slice(1),x=n.length==3?n.split('').map(c=>c+c).join(''):n.slice(0,6),v=parseInt(x,16);if(isNaN(v))return h;
  const t=k>0?255:0,a=Math.abs(k);return'#'+[v>>16&255,v>>8&255,v&255].map(c=>Math.round(c+(t-c)*a).toString(16).padStart(2,'0')).join('')}
 // one player, same arguments and return value (top of the helmet, screen y) as mDraw in models.js
 function m3Draw(g,cx,yb,u,o){const ps=o.ps,d=ps.d,l=ps.l,hs=o.hs,C=o.C,bw=5*o.bw,hw=bw/2,side=o.view=='side',back=o.view=='back',f=side?o.f:1;
@@ -69,13 +72,14 @@ function m3Draw(g,cx,yb,u,o){const ps=o.ps,d=ps.d,l=ps.l,hs=o.hs,C=o.C,bw=5*o.bw
   if(!back){armF(0);armF(1)}}
  // paint: one dark outline pass under everything (so only the silhouette gets an outline), then the colors in order
  const ow=Math.max(1,u*.3);g.save();g.lineCap='round';g.lineJoin='round';
- const path=s=>{g.beginPath();if(s.k==1){const p=s.p.map(P),n=p.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],s0=m(p[n-1],p[0]);g.moveTo(s0[0],s0[1]);
+ // each outline is worked out once and used for both passes
+ const path=s=>{const g=new Path2D();if(s.k==1){const p=s.p.map(P),n=p.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],s0=m(p[n-1],p[0]);g.moveTo(s0[0],s0[1]);
    for(let i=0;i<n;i++){const q=m(p[i],p[(i+1)%n]);g.quadraticCurveTo(p[i][0],p[i][1],q[0],q[1])}g.closePath()}
   else if(s.k==2){const c=P([s.x,s.y]);g.ellipse(c[0],c[1],Math.max(.5,s.rx*u),Math.max(.5,s.ry*hs*u),0,0,7)}
-  else{s.p.forEach((q,i)=>{const r=P(q);i?g.lineTo(r[0]+.01,r[1]):g.moveTo(r[0],r[1])})}};
+  else{s.p.forEach((q,i)=>{const r=P(q);i?g.lineTo(r[0]+.01,r[1]):g.moveTo(r[0],r[1])})}return g};
  g.strokeStyle='rgba(9,14,22,.74)';
- for(const s of S){if(!s.ol)continue;path(s);g.lineWidth=s.k==0?s.w*u+ow*2:ow*2;g.stroke()}
- for(const s of S){path(s);if(s.k==0||s.k==3){g.lineCap=s.bt?'butt':'round';g.strokeStyle=s.c;g.lineWidth=Math.max(.6,s.w*u);g.stroke()}else{g.fillStyle=s.c;g.fill()}}
+ for(const s of S){if(!s.ol)continue;g.lineWidth=s.k==0?s.w*u+ow*2:ow*2;g.stroke(s.d=path(s))}
+ for(const s of S){const d=s.d||path(s);if(s.k==0||s.k==3){g.lineCap=s.bt?'butt':'round';g.strokeStyle=s.c;g.lineWidth=Math.max(.6,s.w*u);g.stroke(d)}else{g.fillStyle=s.c;g.fill(d)}}
  if(o.num!=null&&txt&&u>1.4){const sz=Math.max(6,Math.round(txt[2]*u*hs));g.font=`800 ${sz}px "Barlow Condensed","Trebuchet MS",sans-serif`;g.textAlign='center';g.textBaseline='alphabetic';
   const x=side?SX(txt[0]):cx+txt[0]*u,y=SY(txt[1]);g.lineWidth=Math.max(1,sz*.14);g.strokeStyle='rgba(0,0,0,.35)';g.strokeText(String(o.num),x,y);g.fillStyle=C.num||'#fff';g.fillText(String(o.num),x,y);g.textAlign='left'}
  if(ballAt){const bx=ballAt[2]?cx+ballAt[0]*u:SX(ballAt[0]+.5),by=SY(ballAt[1]+.1),k=u/2.6;g.translate(bx,by);g.rotate(f*-.4);

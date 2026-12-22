@@ -141,7 +141,7 @@ if(typeof pcField=='function'){const _pf=pcField;pcField=function(...a){const r=
 // ---------- the playbook cards ----------
 // the old red stub on a run play is replaced by the real direction arrows (and a separate keep arrow on a read option)
 {const _os=offSVG;offSVG=function(pl,...a){let s=_os.call(this,pl,...a);try{if(!feat('runarrows')||!pl||!(pl.run||pl.boot||pl.fj))return s;
-  const nm=Object.keys(allP()).find(k=>allP()[k]===pl)||'',X0=y=>6+clamp(y,0,53)*1.9,Y0=dx=>58-dx*1.45,ar=p5Arrows(pl,nm);if(!ar.length)return s;
+  const all=allP(),nm=Object.keys(all).find(k=>all[k]===pl)||'',X0=y=>6+clamp(y,0,53)*1.9,Y0=dx=>58-dx*1.45,ar=p5Arrows(pl,nm);if(!ar.length)return s;
   s=s.replace(/<line [^>]*stroke="#ff5a4d"[^>]*\/>/,'');let g='';
   ar.forEach(a=>{const pts=a.pts.map(([dx,y])=>[X0(y),clamp(Y0(dx),3,78)]);if(pts.length<2)return;const n=pts.length,A=pts[n-2],B=pts[n-1],ux=B[0]-A[0],uy=B[1]-A[1],m=Math.hypot(ux,uy)||1,fx=ux/m,fy=uy/m;
    g+=`<polyline points="${pts.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${a.col}" stroke-width="2.2" ${a.dash||a.k=='fake'?'stroke-dasharray="3 2"':''}/>`;
