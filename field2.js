@@ -149,14 +149,16 @@ function hlEnc(p){const rf=p.rf,L=p.rp,fr=[];const t0=rf[0].t;
   const bx=b.st=='carry'&&b.c?b.c.x:b.x,by=b.st=='carry'&&b.c?b.c.y:b.y;a.push(st,Math.round((bx||0)*20),Math.round((by||0)*20),Math.round(z*20));fr.push(a)}
  return{n:L.map(q=>[q.t,q.s,q.i,q.pos,q.pid,q.fall?Math.round(q.fall.vx*10):0,q.fall?Math.round(q.fall.vy*10):0,q.fall?Math.round(q.fall.lag*100):0,q.fall?Math.round(q.fall.dur*100):0,G.nmap&&G.nmap[q.pid]?G.nmap[q.pid].j:0,q.gone?1:0]),f:fr,tm:{U:{...TEAM.U},C:{...TEAM.C}}}}
 function hlDec(h){const pl=h.n.map(n=>({t:n[0],s:n[1],i:n[2],pos:n[3],pid:n[4],x:0,y:0,vx:0,vy:0,fa:0,stun:0,bite:0,ml:0,gone:n[10],fall:n[8]?{t:0,lag:n[7]/100,dur:n[8]/100,vx:n[5]/10,vy:n[6]/10}:null}));
- const nm={};h.n.forEach(n=>{if(n[9])nm[n[4]]={n:'',j:n[9]}});const k=pl.length,rf=[],F=h.f;
+ if(!h.f)h={...h,f:reelOpen(h.z)};const nm={};h.n.forEach(n=>{if(n[9])nm[n[4]]={n:'',j:n[9]}});const k=pl.length,rf=[],F=h.f;
  for(let i=0;i<F.length;i++){const A=F[i],B=F[Math.min(i+1,F.length-1)];for(let s=0;s<3;s++){const w=s/3,a=new Float32Array(k*6),mix=(o)=>A[o]+(B[o]-A[o])*w;
    for(let j=0;j<k;j++){const o=1+j*4;a[j*6]=mix(o)/20;a[j*6+1]=mix(o+1)/20;a[j*6+2]=A[o+2]/100;a[j*6+3]=(B[o]-A[o])/20*20;a[j*6+4]=(B[o+1]-A[o+1])/20*20;a[j*6+5]=A[o+3]<0?-1:mix(o+3)/100}
    const o=1+k*4;rf.push({t:mix(0)/100,a,b:A[o]?{st:'kick',x:mix(o+1)/20,y:mix(o+2)/20,z:mix(o+3)/20}:{st:'dead',x:A[o+1]/20,y:A[o+2]/20},jz:null})}}
  return{P:{off:pl.filter(p=>p.s=='O'),def:pl.filter(p=>p.s=='D'),rp:pl,rf,b:{st:'dead',x:0,y:0},L:60,kr:1,run:0,look:null,aim:null},nmap:nm}}
 {const _nx=next;next=function(){try{if(feat('hl')&&G.live&&P&&P.rf&&P.rf.length>20&&!G.chal){const s=hlScore();if(s>=5){G.hls=G.hls||[];G.hls.push({s,t:G.msg.split(/[.!]/)[0].slice(0,40),q:`${G.q>=5?'OT':'Q'+G.q} ${xClk()}`,line:(G.pbp||[]).slice(-1)[0]||'',h:hlEnc(P)});G.hls.sort((a,b)=>b.s-a.s);if(G.hls.length>3)G.hls.length=3}}}catch(e){console.error(e)}return _nx()}}
-function hlLoad(){try{return JSON.parse(lsGet(HLK))||[]}catch(e){return[]}}
-function hlSave(){if(!G.hls||!G.hls.length)return;const a=hlLoad();a.push({s:R.season,w:R.lg.wk,po:R.lg.po?RD[R.lg.po.rd]:'',on:G.opp.n,sc:G.sc.join('-'),list:G.hls});while(a.length>2)a.shift();if(!lsSet(HLK,JSON.stringify(a))){a.shift();lsSet(HLK,JSON.stringify(a))}}
+// the reels are kept packed (reelPack in store.js) under their own key; reels saved by an older version still play
+function hlLoad(){const get=k=>{try{const a=JSON.parse(lsGet(k));return Array.isArray(a)?a:[]}catch(e){return[]}};return get(reelKey(HLK)).concat(get(HLK)).slice(-2)}
+function hlStore(a){a.forEach(g=>{g.list=g.list.map(h=>{const z=h.h&&h.h.f?reelPack(h.h.f):null;return z?{...h,h:{...h.h,f:undefined,z}}:h})});if(!lsSet(reelKey(HLK),JSON.stringify(a)))return false;lsDel(HLK);return true}
+function hlSave(){if(!G.hls||!G.hls.length)return;const a=hlLoad();a.push({s:R.season,w:R.lg.wk,po:R.lg.po?RD[R.lg.po.rd]:'',on:G.opp.n,sc:G.sc.join('-'),list:G.hls});while(a.length>2)a.shift();if(!hlStore(a)){a.shift();hlStore(a)}}
 function hlPlay(gi,hi){const g=hlLoad()[gi],h=g&&g.list[hi];if(!h||!G||!P||G.live)return;const dec=hlDec(h.h),sv={U:{...TEAM.U},C:{...TEAM.C}},nm=G.nmap,ph=G.phase;
  Object.assign(TEAM.U,h.h.tm.U);Object.assign(TEAM.C,h.h.tm.C);G.nmap=dec.nmap;$('modal').hidden=1;
  G.rp={P:dec.P,t:0,i:0,ph:ph=='replay'?'over':ph,msg:G.msg,hold:0,after:()=>{Object.assign(TEAM.U,sv.U);Object.assign(TEAM.C,sv.C);G.nmap=nm;hlUI()}};G.phase='replay';ui()}

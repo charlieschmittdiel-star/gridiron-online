@@ -60,13 +60,14 @@ function mkPl(g,age,base,pot,tid){const sk={},mx={};ST.forEach(k=>{const v=clamp
  const p={id:++R.uid,n:N1[rnd()*N1.length|0]+' '+N2[rnd()*N2.length|0],g,age,sk,mx,tid:tid==null?0:tid,exp:R.season+(rnd()*4|0),inj:0,ss:newSS(),car:[],mood:mkMood(),yt:0,aw:[]};p.sal=salFor(p);return p}
 const teamPl=tid=>R.pl.filter(p=>p.tid===tid);
 const FB={QB:['WR','RB'],WR:['TE','RB','CB','S'],TE:['WR','OL','RB'],RB:['WR','TE','LB'],OL:['DL','TE'],DL:['OL','LB'],LB:['S','DL'],CB:['S','WR'],S:['CB','LB'],K:['P'],P:['K']};
-function depthOrder(tid,g){const pl=R.pl.filter(p=>p.tid===tid&&p.g==g);
- let a=pl.sort((x,y)=>ovr(y)-ovr(x));
+// src: that team's players at that position, when the caller has them already. Every rating is worked out once per sort.
+function depthOrder(tid,g,src){const pl=src||R.pl.filter(p=>p.tid===tid&&p.g==g);
+ let a=pl.map(p=>[ovr(p),p]).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
  if(tid===0&&R.depth&&R.depth[g]&&!(R.dAuto&&R.dAuto[g])){const ix=R.depth[g];a=a.slice().sort((x,y)=>{const i=ix.indexOf(x.id),j=ix.indexOf(y.id);return(i<0?999:i)-(j<0?999:j)||ovr(y)-ovr(x)})}
  a=a.filter(p=>!p.inj).concat(a.filter(p=>p.inj));
  if(tid===0&&R.mode=='career'&&R.me){const i=a.findIndex(p=>p.id===R.me);if(i>0&&!a[i].inj)a.unshift(a.splice(i,1)[0])}
  return a}
-function lineup(tid){tid=tid==null?0:tid;const by={},used=new Set(),pl=R.pl.filter(p=>p.tid===tid);GR.forEach(g=>by[g]=depthOrder(tid,g));
+function lineup(tid){tid=tid==null?0:tid;const by={},used=new Set(),pl=R.pl.filter(p=>p.tid===tid);GR.forEach(g=>by[g]=depthOrder(tid,g,pl.filter(p=>p.g==g)));
  const pick=g=>{let p=by[g].find(q=>!used.has(q.id)&&!q.inj);
   if(!p)for(const h of FB[g]){p=by[h].find(q=>!used.has(q.id)&&!q.inj);if(p)break}
   if(!p)p=pl.find(q=>!used.has(q.id)&&!q.inj)||by[g][0]||pl[0];if(p)used.add(p.id);return p};

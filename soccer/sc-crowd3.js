@@ -23,8 +23,15 @@ function tvFans(){const P=pal();if(C3.tv)return C3.tv;const r=FANKIT.rng(G.home*
   else{const rows=Math.max(1,Math.round(Math.abs(s[1]-s[0])/.85));for(let i=0;i<rows;i++){const t=(i+.5)/rows,x=s[0]+t*(s[1]-s[0]),z=s[4]+t*(s[5]-s[4]);
     for(let y=s[2]+.3;y<s[3];y+=.56){const a=(y-s[2])/(s[3]-s[2]);if(((y+260)%18)<.9||r()<.09)continue;const away=si==3&&a>.15&&a<.6;
      if(away&&(a<.18||a>.57))continue;ends.push({x,y:y+(r()-.5)*.1,z,L:pick_(r,away?P.away:P.home),ph:r()*6})}}}});
- side.sort((p,q)=>p.y-q.y);ends.sort((p,q)=>Math.abs(q.x-52.5)-Math.abs(p.x-52.5)||p.y-q.y);C3.tv=side.concat(ends);return C3.tv}
-function tvDraw(){const C=tvFans(),t=performance.now()/1000,hy=loudOf(),dim=G.night?.8:1;
+ side.sort((p,q)=>p.y-q.y);ends.sort((p,q)=>Math.abs(q.x-52.5)-Math.abs(p.x-52.5)||p.y-q.y);C3.tv=side.concat(ends);C3.rows=FANKIT.rows(side,9,(a,b)=>a.y===b.y&&a.z===b.z);C3.ends=ends;return C3.tv}
+function tvDraw(){let C=tvFans();const t=performance.now()/1000,hy=loudOf(),dim=G.night?.8:1;
+ // while the crowd sits, the long side stands are drawn a section at a time (the ends run toward the camera, so every
+ // fan there has his own size: they are always drawn one by one)
+ if(hy<=.35){if(C3.dim!==dim){C3.dim=dim;C3.rows.forEach(s=>{s.p=[]})}let ahead=1;
+  for(const s of C3.rows){const f0=s.f[0],q=tvProj(s.x0,s.y,f0.z);if(q[1]<-40||q[1]>VH+40)continue;const k=TV.S*tvF(s.y),h=k*.9,off=q[0]+(s.x1-s.x0)*k<-30||q[0]>VW+30;
+   if(off&&(!ahead||s.p.length))continue;if(off)ahead=0;
+   FANKIT.section(CX,s,q[0],q[1]-Math.sin(t*1.1+s.ph)*k*.012,k,h*1.2,(c,f,x,y,z)=>FANKIT.blit(c,x,y,h*z,f.L,{dim}),off)}
+  C=C3.ends}
  for(const p of C){const q=tvProj(p.x,p.y,p.z);if(q[0]<-30||q[0]>VW+30||q[1]<-40||q[1]>VH+40)continue;const s=TV.S*tvF(p.y),m=motion(p,t,hy,s);
   FANKIT.blit(CX,q[0],q[1]-m.j,s*.9,p.L,{up:m.up,dim})}}
 // the old flat camera's stands drew squares from tvCrowd; with this file they are drawn here instead

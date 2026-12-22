@@ -24,9 +24,9 @@ function logoSVG(t,sz){const T=R.t[t];if(!T)return'';sz=sz||20;const h=(T.n.leng
 {const _tu=teamUI;teamUI=function(t){_tu(t);try{if(feat('logos')){const h=$('modal').querySelector('h2');if(h)h.insertAdjacentHTML('afterbegin',logoSVG(t,44)+' ')}}catch(e){}}}
 {const _sh=shell;shell=function(h){_sh(h);try{if(feat('logos')&&R){const l=document.querySelector('.brand .logo');if(l)l.outerHTML=logoSVG(0,42)}}catch(e){}}}
 // ---------- highlights: keep up to 40, and star the ones you never want to lose ----------
-hlSave=function(){if(!G||!G.hls||!G.hls.length)return;let L=hlList();G.hls.slice(0,3).forEach(h=>L.unshift(h));while(L.length>40){const i=L.map(x=>!!x.keep).lastIndexOf(false);if(i<0)break;L.splice(i,1)}if(!lsSet(HLKEY,JSON.stringify(L))){L=L.filter((x,i)=>x.keep||i<12);lsSet(HLKEY,JSON.stringify(L))}};
-function hlKeep(i){const L=hlList();if(!L[i])return;L[i].keep=!L[i].keep;lsSet(HLKEY,JSON.stringify(L));hlUI()}
-{const _hu=hlUI;hlUI=function(){_hu();try{document.querySelectorAll('#mainpg table.t tr').forEach((tr,i)=>{const L=hlList();if(!L[i])return;const td=tr.lastElementChild;if(td)td.insertAdjacentHTML('beforeend',B(`hlKeep(${i})`,L[i].keep?'&#9733; Kept':'&#9734; Keep','xs'))})}catch(e){}}}
+hlSave=function(){if(!G||!G.hls||!G.hls.length)return;let L=hlList();G.hls.slice(0,3).forEach(h=>L.unshift(h));while(L.length>40){const i=L.map(x=>!!x.keep).lastIndexOf(false);if(i<0)break;L.splice(i,1)}if(!reelSave(HLKEY,L)){L=L.filter((x,i)=>x.keep||i<12);reelSave(HLKEY,L)}};
+function hlKeep(i){const L=hlList();if(!L[i])return;L[i].keep=!L[i].keep;reelSave(HLKEY,L);hlUI()}
+{const _hu=hlUI;hlUI=function(){_hu();try{const L=hlList();document.querySelectorAll('#mainpg table.t tr').forEach((tr,i)=>{if(!L[i])return;const td=tr.lastElementChild;if(td)td.insertAdjacentHTML('beforeend',B(`hlKeep(${i})`,L[i].keep?'&#9733; Kept':'&#9734; Keep','xs'))})}catch(e){}}}
 // ---------- All-Star weekend ----------
 function asScore(p){return pg(p,'pts')+pg(p,'orb')*.8+pg(p,'drb')*.5+pg(p,'ast')*1.1+pg(p,'stl')*1.5+pg(p,'blk')*1.3+wpct(p.tid)*6+ovr(p)*.15}
 function asPick(){const el=R.pl.filter(p=>p.tid>=0&&p.ss[SI.gp]>=Math.max(2,R.day*.4));const conf=c=>el.filter(p=>R.t[p.tid].conf==c).sort((a,b)=>asScore(b)-asScore(a)).slice(0,12);

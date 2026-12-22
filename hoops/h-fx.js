@@ -145,10 +145,10 @@ function rpKey(code,down){const r=G.rp;if(!down)return true;if(code=='KeyY'||cod
   CX.font='700 15px system-ui';CX.fillText(r.title,14,116);CX.font='500 12px system-ui';CX.fillStyle='rgba(226,232,240,.85)';CX.fillText('Y or Esc: done · ←/→ rewind and forward · S slow motion · Space pause',14,VH-62);
   CX.fillStyle='rgba(255,255,255,.2)';CX.fillRect(14,VH-50,240,4);CX.fillStyle='#ef4444';CX.fillRect(14,VH-50,240*r.i/(r.fr.length-1),4)}}
 // keep the best plays of games you play
-const HLKEY='hoops_hl';function hlList(){try{return JSON.parse(lsGet(HLKEY))||[]}catch(e){return[]}}
-function hlSave(){if(!G||!G.hls||!G.hls.length)return;const L=hlList();G.hls.slice(0,3).forEach(h=>L.unshift(h));if(L.length>24)L.length=24;if(!lsSet(HLKEY,JSON.stringify(L))){L.length=10;lsSet(HLKEY,JSON.stringify(L))}}
+const HLKEY='hoops_hl';function hlList(){return reelList(HLKEY)}
+function hlSave(){if(!G||!G.hls||!G.hls.length)return;const L=hlList();G.hls.slice(0,3).forEach(h=>L.unshift(h));if(L.length>24)L.length=24;if(!reelSave(HLKEY,L)){if(L.length>10)L.length=10;reelSave(HLKEY,L)}}
 {const _dg=doneGame;doneGame=function(){try{if(feat('hl'))hlSave()}catch(e){}return _dg()}}
-function hlWatch(i){const h=hlList()[i];if(!h)return;viewerG(h);$('ui').hidden=true;$('gamewrap').hidden=false;hResize();startReplay(h.fr,h.t,()=>{G=null;hlUI()});runLoop()}
+function hlWatch(i){const h=hlList()[i];if(!h)return;viewerG(h);$('ui').hidden=true;$('gamewrap').hidden=false;hResize();startReplay(reelFrames(h),h.t,()=>{G=null;hlUI()});runLoop()}
 function viewerG(h){G={viewer:1,home:h.home,tm:h.tm,ent:[],b:{st:'dead'},sc:[0,0],q:1,clk:0,ql:240,shot:99,tf:[0,0],to:[0,0],phase:'over',msg:'',msgT:0,live:1,poss:0,dir:[1,-1],ev:[],st:{},bench:[[],[]],hot:{},mom:0,secs:{},bx:{},auto:1,calls:null,paused:false}}
 function hlUI(){PAGE='hl';const L=hlList();shell(`<div class="head"><h1>Highlights</h1><p>The best plays from games you played.</p></div><div class="card"><table class="t">${L.map((h,i)=>`<tr><td>Season ${h.s}, game ${h.d+1}</td><td>${esc(R.t[h.tm[1]]?R.t[h.tm[1]].n:'')}</td><td><b>${esc(h.t)}</b></td><td>${B(`hlWatch(${i})`,'Watch','xs')}</td></tr>`).join('')||'<tr><td>Play a game: dunks, blocks and buzzer beaters show up here.</td></tr>'}</table></div>`)}
 // ---------- pre-game intro ----------

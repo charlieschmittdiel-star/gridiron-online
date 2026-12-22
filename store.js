@@ -16,8 +16,45 @@ let STORE_IDB=Promise.resolve();
 // Big saves (leagues, careers and their backups) are packed down to a fraction of their size before they are
 // stored, and unpacked again when the game reads them, so the games never notice. Small settings stay as they are.
 // Old unpacked saves still load fine; they get packed the next time they are saved (or right after the game opens).
-// lz-string 1.5.0 (MIT License, Copyright (c) 2013 pieroxy, https://github.com/pieroxy/lz-string)
-function storeLZMake(){var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",n="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$",e={};function t(r,o){if(!e[r]){e[r]={};for(var n=0;n<r.length;n++)e[r][r.charAt(n)]=n}return e[r][o]}var i={compressToBase64:function(r){if(null==r)return"";var n=i._compress(r,6,function(r){return o.charAt(r)});switch(n.length%4){default:case 0:return n;case 1:return n+"===";case 2:return n+"==";case 3:return n+"="}},decompressFromBase64:function(r){return null==r?"":""==r?null:i._decompress(r.length,32,function(n){return t(o,r.charAt(n))})},compressToUTF16:function(o){return null==o?"":i._compress(o,15,function(o){return r(o+32)})+" "},decompressFromUTF16:function(r){return null==r?"":""==r?null:i._decompress(r.length,16384,function(o){return r.charCodeAt(o)-32})},compressToUint8Array:function(r){for(var o=i.compress(r),n=new Uint8Array(2*o.length),e=0,t=o.length;e<t;e++){var s=o.charCodeAt(e);n[2*e]=s>>>8,n[2*e+1]=s%256}return n},decompressFromUint8Array:function(o){if(null==o)return i.decompress(o);for(var n=new Array(o.length/2),e=0,t=n.length;e<t;e++)n[e]=256*o[2*e]+o[2*e+1];var s=[];return n.forEach(function(o){s.push(r(o))}),i.decompress(s.join(""))},compressToEncodedURIComponent:function(r){return null==r?"":i._compress(r,6,function(r){return n.charAt(r)})},decompressFromEncodedURIComponent:function(r){return null==r?"":""==r?null:(r=r.replace(/ /g,"+"),i._decompress(r.length,32,function(o){return t(n,r.charAt(o))}))},compress:function(o){return i._compress(o,16,function(o){return r(o)})},_compress:function(r,o,n){if(null==r)return"";var e,t,i,s={},u={},a="",p="",c="",l=2,f=3,h=2,d=[],m=0,v=0;for(i=0;i<r.length;i+=1)if(a=r.charAt(i),Object.prototype.hasOwnProperty.call(s,a)||(s[a]=f++,u[a]=!0),p=c+a,Object.prototype.hasOwnProperty.call(s,p))c=p;else{if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++),s[p]=f++,c=String(a)}if(""!==c){if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++)}for(t=2,e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;for(;;){if(m<<=1,v==o-1){d.push(n(m));break}v++}return d.join("")},decompress:function(r){return null==r?"":""==r?null:i._decompress(r.length,32768,function(o){return r.charCodeAt(o)})},_decompress:function(o,n,e){var t,i,s,u,a,p,c,l=[],f=4,h=4,d=3,m="",v=[],g={val:e(0),position:n,index:1};for(t=0;t<3;t+=1)l[t]=t;for(s=0,a=Math.pow(2,2),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 2:return""}for(l[3]=c,i=c,v.push(c);;){if(g.index>o)return"";for(s=0,a=Math.pow(2,d),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(c=s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 2:return v.join("")}if(0==f&&(f=Math.pow(2,d),d++),l[c])m=l[c];else{if(c!==h)return null;m=i+i.charAt(0)}v.push(m),l[h++]=i+m.charAt(0),i=m,0==--f&&(f=Math.pow(2,d),d++)}}};return i}();return LZString}
+// The packed text is exactly what lz-string 1.5.0 makes (MIT License, Copyright (c) 2013 pieroxy,
+// https://github.com/pieroxy/lz-string), so older copies of the games can still read it; this is the same method written
+// for speed (packing about 5 times faster, unpacking about twice as fast). Never change what it writes.
+// It is also sent to the background packer as text, so it must not use anything from outside itself.
+function storeLZMake(){
+ // pack: LZW over 16-bit characters, written 15 bits at a time. Phrases live in one flat hash table of numbers
+ // (phrase number + next character -> longer phrase number) instead of an object keyed by strings.
+ function compressToUTF16(s){if(s==null)return'';const n=s.length;let cap=1<<14,mask=cap-1,hn=new Int32Array(cap),hc=new Uint16Array(cap),hv=new Int32Array(cap),cnt=0;
+  const first=new Int32Array(65536),fresh=new Uint8Array(65536);let out=new Uint16Array(4096),on=0,val=0,pos=0;
+  const slot=(w,c)=>{let i=(Math.imul(w,0x9E3779B1)^Math.imul(c,0x85EBCA6B));i=(i^i>>>15)&mask;while(hv[i]&&(hn[i]!==w||hc[i]!==c))i=i+1&mask;return i};
+  const grow=()=>{const a=hn,b=hc,d=hv,m=cap;cap*=2;mask=cap-1;hn=new Int32Array(cap);hc=new Uint16Array(cap);hv=new Int32Array(cap);for(let i=0;i<m;i++)if(d[i]){const j=slot(a[i],b[i]);hn[j]=a[i];hc[j]=b[i];hv[j]=d[i]}};
+  const put=(v,bits)=>{for(let i=0;i<bits;i++){val=val<<1|v&1;v>>>=1;if(pos==14){if(on==out.length){const o=new Uint16Array(on*2);o.set(out);out=o}out[on++]=val+32;val=0;pos=0}else pos++}};
+  let w=0,wc=0,left=2,size=3,bits=2; // w: number of the phrase so far (0 = none), wc: its first character (for one that is new)
+  const flush=()=>{if(w<0){// a character that has not been written before: its code goes out in full
+     if(wc<256){put(0,bits);put(wc,8)}else{put(1,bits);put(wc,16)}if(--left==0){left=1<<bits;bits++}fresh[wc]=0}
+    else put(w,bits);if(--left==0){left=1<<bits;bits++}};
+  for(let i=0;i<n;i++){const c=s.charCodeAt(i);if(!first[c]){first[c]=size++;fresh[c]=1}
+   if(w===0){w=fresh[c]?-first[c]:first[c];wc=c;continue}
+   const id=w<0?-w:w,k=slot(id,c);if(hv[k]){w=hv[k];continue}
+   flush();hn[k]=id;hc[k]=c;hv[k]=size++;if(++cnt*2>cap)grow();w=fresh[c]?-first[c]:first[c];wc=c}
+  if(w!==0)flush();put(2,bits);
+  for(;;){val<<=1;if(pos==14){if(on==out.length){const o=new Uint16Array(on+1);o.set(out);out=o}out[on++]=val+32;break}pos++}
+  return str(out,on)+' '}
+ function str(a,n){let r='';for(let i=0;i<n;i+=8192)r+=String.fromCharCode.apply(null,a.subarray(i,Math.min(n,i+8192)));return r}
+ // unpack: every phrase is a piece of text that was already written out, so it is only remembered as (start, length)
+ function decompressFromUTF16(z){if(z==null)return'';if(z=='')return null;const zn=z.length;let val=z.charCodeAt(0)-32,mask=16384,ix=1;
+  const get=bits=>{let r=0;for(let i=0;i<bits;i++){if(val&mask)r|=1<<i;mask>>=1;if(mask==0){mask=16384;val=ix<zn?z.charCodeAt(ix)-32:0;ix++}}return r};
+  let out=new Uint16Array(Math.max(1024,zn*8)),on=0,ps=new Int32Array(8192),pl=new Int32Array(8192),size=3;
+  const need=k=>{if(on+k>out.length){const o=new Uint16Array(Math.max(out.length*2,on+k));o.set(out);out=o}},
+   add=(s,l)=>{if(size==ps.length){const a=new Int32Array(size*2),b=new Int32Array(size*2);a.set(ps);b.set(pl);ps=a;pl=b}ps[size]=s;pl[size++]=l};
+  let c=get(2);if(c==2)return'';if(c>2)return null;need(1);out[on++]=get(c?16:8);add(0,1);let ws=0,wl=1,left=4,bits=3;
+  for(;;){if(ix>zn)return'';c=get(bits);let s,l;
+   if(c==2)return str(out,on);
+   if(c<2){const ch=get(c?16:8);need(1);s=on;l=1;out[on++]=ch;add(s,1);if(--left==0){left=1<<bits;bits++}}
+   else if(c<size){s=ps[c];l=pl[c];need(l);const at=on;for(let i=0;i<l;i++)out[on++]=out[s+i];s=at}
+   else if(c===size){need(wl+1);s=on;l=wl+1;for(let i=0;i<wl;i++)out[on++]=out[ws+i];out[on++]=out[ws]}
+   else return null;
+   add(ws,wl+1);ws=s;wl=l;if(--left==0){left=1<<bits;bits++}}}
+ return{compressToUTF16,decompressFromUTF16}}
 const STORE_LZ=storeLZMake();
 const STORE_TAG='LZ1',STORE_MIN=2048,STORE_BIG=65536,STORE_EST=5242880;
 // STORE_TAG: packed saves start with it. STORE_MIN: smaller values stay unpacked. STORE_BIG: values this big are packed
@@ -78,6 +115,31 @@ function storeKick(){if(STORE_BUSY||!STORE_W)return;
   j.sent=1;STORE_BUSY={key,n:j.n,v:j.v};STORE_W.postMessage([j.n,j.v]);return}}
 // roughly how much of the browser's save space is used, in characters (about 1 character = 1 byte of the 5 MB)
 function storeUsed(){if(!STORE_RAW)return 0;let t=0;STORE_RAW.keys().forEach(k=>{t+=k.length+(STORE_RAW.get(k)||'').length});return t}
+
+// ---------- backups and highlight reels (kept small) ----------
+// The backup copy of a basketball or soccer save (key_b1), refreshed at most every 3 minutes. It used to be written on
+// every save together with a second copy (key_b2), so each league took up three times its size.
+const STORE_BT={};
+function storeBackup(k,s){const now=Date.now();if(now-(STORE_BT[k]||0)<180000)return;
+ try{localStorage.setItem(k+'_b1',s);localStorage.removeItem(k+'_b2');STORE_BT[k]=now}catch(e){}}
+// A highlight reel is a list of frames with the same layout (positions of every player). reelPack keeps the first frame
+// and, for every value in it, only how it changes from frame to frame: 3 to 4 times smaller once packed. It returns
+// null when the frames would not come back exactly the same, and then the frames are stored as they are.
+function reelLeaves(o,a){if(Array.isArray(o)){let s='[';for(const v of o)s+=reelLeaves(v,a);return s+']'}
+ if(o&&typeof o=='object'){let s='{';for(const k in o)s+=k+':'+reelLeaves(o[k],a);return s+'}'}a.push(o);return'.'}
+function reelPack(fr){try{const src=JSON.stringify(fr),F=JSON.parse(src),out=[];let i=0;const L=F.map(f=>{const a=[];return{s:reelLeaves(f,a),a}});
+  while(i<F.length){let j=i+1;while(j<F.length&&L[j].s===L[i].s)j++;const g=L.slice(i,j).map(x=>x.a),num=v=>typeof v=='number',m=g.every(a=>a.every(v=>!num(v)||Number.isInteger(v)))?1:10;
+   out.push([j-i,F[i],g[0].map((v0,c)=>{const col=g.map(a=>a[c]);if(col.every(v=>v===v0))return 0;
+    if(col.every(v=>num(v)&&Math.round(v*m)/m===v)){let p=Math.round(v0*m);return col.slice(1).map(v=>{const q=Math.round(v*m),d=q-p;p=q;return d})}return[col]}),m]);i=j}
+  return JSON.stringify(reelOpen(out))===src?out:null}catch(e){return null}}
+function reelOpen(z){const fr=[];for(const [n,f0,cols,m] of z){const cur=cols.map(()=>0);let started=0;
+  for(let k=0;k<n;k++){let c=0;const walk=o=>{if(Array.isArray(o))return o.map(walk);if(o&&typeof o=='object'){const r={};for(const q in o)r[q]=walk(o[q]);return r}
+     const d=cols[c],i=c++;if(!d)return o;if(Array.isArray(d[0]))return d[0][k];cur[i]=started?cur[i]+d[k-1]:Math.round(o*m);return cur[i]/m};fr.push(walk(f0));started=1}}return fr}
+// the saved reels of basketball and soccer: a list of {t: title, z: packed frames, ...}, newest first. Reels saved by an
+// older version (key itself, with plain frames) are still shown, and are packed the next time the list is saved.
+const reelKey=k=>k+'_2',reelFrames=h=>h.fr||(h.z?reelOpen(h.z):[]);
+function reelList(k){const get=q=>{try{const a=JSON.parse(localStorage.getItem(q));return Array.isArray(a)?a:[]}catch(e){return[]}};return get(k).concat(get(reelKey(k)))}
+function reelSave(k,L){try{localStorage.setItem(reelKey(k),JSON.stringify(L.map(h=>{if(!h.fr)return h;const z=reelPack(h.fr);if(!z)return h;const r={...h,z};delete r.fr;return r})));localStorage.removeItem(k);return true}catch(e){return false}}
 
 (function(){
  let ls=null;try{ls=window.localStorage}catch(e){}

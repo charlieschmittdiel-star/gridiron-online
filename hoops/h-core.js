@@ -79,7 +79,7 @@ function mkSchedule(n){const ids=[...Array(30).keys()],days=[];let arr=ids.slice
 function nextGame(){const d=R.sched[R.day];if(!d)return null;return d.find(g=>g[0]===0||g[1]===0)||null}
 // ---------- saves and options ----------
 const HKEY='hoops_save',OKEY='hoops_opt';
-function hSave(){if(!R)return;R.saved=Date.now();const s=JSON.stringify(R);if(!lsSet(HKEY,s)){try{R.box=R.box.slice(-20);lsSet(HKEY,JSON.stringify(R))}catch(e){}}const old=lsGet(HKEY+'_b1');if(old)lsSet(HKEY+'_b2',old);lsSet(HKEY+'_b1',s)}
+function hSave(){if(!R)return;R.saved=Date.now();const s=JSON.stringify(R);if(!lsSet(HKEY,s)){try{R.box=R.box.slice(-20);lsSet(HKEY,JSON.stringify(R))}catch(e){}}storeBackup(HKEY,s)}
 function hLoad(){try{const s=lsGet(HKEY);if(s){R=JSON.parse(s);return true}}catch(e){}return false}
 let OPT={};try{OPT=JSON.parse(lsGet(OKEY))||{}}catch(e){}
 const optSave=()=>lsSet(OKEY,JSON.stringify(OPT));

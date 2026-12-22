@@ -86,7 +86,7 @@ function nextGame(){const d=R.sched[R.day];if(!d)return null;return d.find(g=>g[
 // ---------- saves and options ----------
 const HKEY='soccer_save',OKEY='soccer_opt';
 function slotKey(){return OPT.slot>1?HKEY+'_'+OPT.slot:HKEY}
-function hSave(){if(!R)return;R.saved=Date.now();const k=slotKey(),s=JSON.stringify(R);if(!lsSet(k,s)){try{R.box=R.box.slice(-20);lsSet(k,JSON.stringify(R))}catch(e){}}const old=lsGet(k+'_b1');if(old)lsSet(k+'_b2',old);lsSet(k+'_b1',s)}
+function hSave(){if(!R)return;R.saved=Date.now();const k=slotKey(),s=JSON.stringify(R);if(!lsSet(k,s)){try{R.box=R.box.slice(-20);lsSet(k,JSON.stringify(R))}catch(e){}}storeBackup(k,s)}
 function hLoad(){try{const s=lsGet(slotKey());if(s){R=JSON.parse(s);uniqAb();return true}}catch(e){}return false}
 // two clubs from towns that start the same way get different short names
 function uniqAb(){if(!R||!R.t)return;const used=new Set();R.t.forEach(T=>{let a=T.ab;if(used.has(a)){const w=T.n.replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean),c=[(w[0]||'X')[0]+(w[0]||'XX')[1]+(w[1]||'X')[0],(w[0]||'X')[0]+(w[1]||'XX').slice(0,2),(w[0]||'XXX').slice(0,2)+(w[0]||'XXX').slice(-1)].map(x=>x.toUpperCase());a=c.find(x=>!used.has(x))||a+R.t.indexOf(T);T.ab=a}used.add(a)})}
