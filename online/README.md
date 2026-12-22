@@ -6,7 +6,8 @@ free public PeerJS server only introduces the browsers; the game data then goes 
 
 | File | What it is |
 |---|---|
-| `football.html` | **Milestones 1-3**, watch a friend's game or play it with them: the normal football page plus the online panel. Open it instead of `index.html`. |
+| `franchise.html` | **Online franchise** (football): a league with friends. See the next section. |
+| `football.html` | **Milestones 1-3**, watch a friend's game or play it with them: the normal football page plus the online panel. Now the page for games between two people of a league. |
 | `hoops.html`, `soccer.html` | **Hardwood Lab and Pitch Lab online**: watch a friend's game or play it as Player 2. Made by `build/online-pages.py` from the built game pages (don't edit by hand). |
 | `court.js` | Basketball and soccer, watching: the host sends the game, a guest draws it (details under "Hardwood Lab and Pitch Lab" below). Football's `watch.js`, for the two "court" games. |
 | `cp2.js` | Basketball and soccer, Player 2: a guest plays the other team through the game's own couch mode. |
@@ -20,18 +21,53 @@ free public PeerJS server only introduces the browsers; the game data then goes 
 | `vendor/peerjs.min.js` | PeerJS 1.5.5 (MIT, license next to it), kept here so the game does not depend on a CDN. |
 
 The online code itself is not in the bundled game (`build/build.py` does not touch `online/`). The game only has the
-way in: **Play online** in the sidebar, under Play (`onlinelink.js` in the root, bundled like every other script, with
-its own switch on the Game features page, "Online link"). It opens `online/football.html`; on that page it opens the
-online panel instead. Hardwood Lab and Pitch Lab have the same, just above the links to the other games
+way in: **Online franchise** in the sidebar, under Play, and in the saves list (`onlinelink.js` in the root, bundled like
+every other script, with its own switch on the Game features page). It opens `online/franchise.html`.
+Hardwood Lab and Pitch Lab have **Play online**, just above the links to the other games
 (`courtlink.js` in the root, in both games' bundles, switch "Online link" under Controls); it opens `online/hoops.html` or
 `online/soccer.html`. Each game has its own rooms (`NET_GAME` in the page), so a basketball code never lands you in a
 football game.
+
+## Online franchise (football)
+
+`online/franchise.html`. Someone creates a league, picks a team and gets a **join code**; friends type it and pick a team
+nobody has (up to 32 people). It is the normal franchise mode with these rules:
+
+- **The week ends when every human team's game is done** (played or simmed). Playoff rounds too.
+- **Two humans against each other:** nothing starts until both pressed "I'm ready to play". Simming it needs both as well.
+- **Trades with a human team** are an offer: they accept or decline. Computer teams answer at once, as offline.
+- **The draft** stops at each human's pick, **free agency** opens when everybody is done re-signing, and its days pass to
+  the earliest day everybody is ready for.
+- **A friend leaves:** the computer runs their team. They can take it back with the code if nobody else has it. A dropped
+  connection waits a minute first.
+- **The host leaves:** the league closes. It is saved in the host's browser (IndexedDB `gridiron-slots`, key
+  `online:CODE`, in the saves list under Online franchise) and opens again with the same code. While it is closed nobody
+  can play in it: there is no server.
+- The host sets quarter length and difficulty. No cheats, undo, backups or import/export.
+
+| File | What it is |
+|---|---|
+| `franchise.html` | The page: the football page plus the files below. |
+| `box.js` | Loaded before the game: the offline save's keys live in memory here, so online never touches an offline save. |
+| `onf-sync.js` | One league on every computer: swapping a friend's team into place 0, whose data is whose, sending changes. |
+| `onf-host.js` | The host's side: weeks, playoffs, draft, free agency, trades, seats, checking what friends send, saving. |
+| `onf.js` | The start screens, the league page, and what the game's own buttons do in an online league. |
+| `match.js` | A game between two humans: `football.html?match=1` in a frame over the league, using Player 2 (below). |
+
+The host's browser owns the league; read the top of `onf-sync.js` first. If you add something to the save (`R`) that is
+about "your" team only, add its name to `ONF_PRIV` there. If it holds team numbers, teach `onfSwTop` to swap them. When the
+messages change, raise `ONF_V`.
+
+Test: `node build/online-test/franchise-test.js` (`--part league`, `season`, `match` or `extra` for one part).
+
+`football.html` by itself (watching, Player 2, friendlies: the milestones below) now goes to Online franchise; only games
+between two humans use it. Add `?solo=1` to open it the old way, as the tests do.
 
 ## Trying it
 
 The page must be served over the web (or `http://localhost`), not opened as a file.
 
-**Watch a game (milestone 1):** open `online/football.html` on two devices (or press **Play online** in the sidebar). On one, press **Online**, then **Host a room**,
+**Watch a game (milestone 1):** open `online/football.html?solo=1` on two devices. On one, press **Online**, then **Host a room**,
 and play as usual. On the other, press **Online**, type the code and press **Watch** (or open the invite link, which is
 `online/football.html?join=CODE`). The panel at the top left shrinks to a small pill with its **–** button; click the
 pill for the room details, the invite link, or Leave / Close room.

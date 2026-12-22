@@ -12,7 +12,7 @@ async function setup(){
   r.writeHead(200,{'Content-Type':TYPES[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
  await new Promise(ok=>web.listen(0,'127.0.0.1',ok));const BASE=`http://127.0.0.1:${web.address().port}`;
  const app=express(),broker=await new Promise(ok=>{const s=app.listen(0,'127.0.0.1',()=>ok(s))});app.use('/',ExpressPeerServer(broker,{path:'/'}));
- const PAGE=`${BASE}/online/football.html?broker=127.0.0.1:${broker.address().port}`;
+ const PAGE=`${BASE}/online/football.html?solo=1&broker=127.0.0.1:${broker.address().port}`;
  const b=await chromium.launch(),errs=[];let failed=0;
  const T={errs,PAGE,
   check(ok,what,extra){console.log((ok?'  ok   ':'  FAIL ')+what+(extra?'  ('+extra+')':''));if(!ok)failed++},
@@ -22,9 +22,10 @@ async function setup(){
    const p=await c.newPage();
    p.on('pageerror',e=>errs.push(tag+': '+e.message));p.on('console',m=>{if(m.type()=='error'&&!/ERR_FAILED|ERR_CONNECTION/.test(m.text()))errs.push(tag+': '+m.text().slice(0,200))});
    await p.addInitScript(store=>{if(sessionStorage.getItem('t'))return;sessionStorage.setItem('t','1');for(const k in store)localStorage.setItem(k,store[k])},{...store,gddev:'TEST-ABCD'});
+   const strip=()=>p.evaluate(()=>setInterval(()=>[...document.body.children].forEach(e=>{if(e.id!='golp'&&e.id!='gp2bar'&&+getComputedStyle(e).zIndex>=100)e.remove()}),200));
    await p.goto(T.PAGE+(query||''));await p.waitForTimeout(1500);   // (T.PAGE: a test may switch to another online page)
    // test only: the access-code screens would cover everything (the real page keeps them, above the online panel)
-   await p.evaluate(()=>setInterval(()=>[...document.body.children].forEach(e=>{if(e.id!='golp'&&e.id!='gp2bar'&&+getComputedStyle(e).zIndex>=100)e.remove()}),200));
+   await strip();p.on('load',()=>strip().catch(()=>{}));   // (again whenever the page loads again)
    return p},
   // host makes a room through the panel, guest joins it through the panel; returns the code
   async connect(h,g){

@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <base href="../">
+<script>/* This page is one game between two people. In the game itself it runs in a frame of online/franchise.html (match=1).
+   Opened by itself it goes to the Online franchise page; solo=1 keeps it here (the tests in build/online-test). */
+(function(){var q=new URLSearchParams(location.search),m=0;try{m=q.get('match')&&parent!==window&&parent.ONFM}catch(e){}if(!m&&!q.get('solo'))location.replace(new URL('online/franchise.html',document.baseURI).href)})()</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>Gridiron Lab Online</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui3.css">
@@ -41,9 +44,12 @@ body.golw #c{pointer-events:none}
 #golp .golok{color:#8ee6a6;font-weight:700}#golp button:disabled{opacity:.45;cursor:default}
 #gp2bar .gp2d{margin-top:6px;padding-top:6px;border-top:1px solid #7f2d2d}
 #gp2bar button.gp2go{background:#2f7d4a;border-color:#3fa363;color:#fff;font-weight:700}
+/* a game of an online league (online/match.js) */
+#mtov{position:fixed;inset:0;z-index:60;background:#0b120e;color:#e8f0ea;display:flex;align-items:center;justify-content:center;text-align:center;font:16px/1.5 system-ui,sans-serif}#mtov[hidden]{display:none}#mtov b{font-size:24px;color:#f5c542}
+body.golm #golx,body.golm #golcp,body.golm #gp2x,body.golm #golrjx,body.golm .golcode{display:none!important}
 </style></head>
 <body>
-<!-- Gridiron Lab online (milestone 1: watch a friend's game; milestone 2: play as Player 2). The <base> above makes every address on this page
+<!-- Gridiron Lab online: one game between two people (watching, playing as Player 2, and the games of an Online franchise). The <base> above makes every address on this page
      start from the game's folder, so this is the normal game page (index.html, copied: keep its markup the same
      when index.src.html changes) plus the online scripts at the end. See online/README.md. -->
 
@@ -61,6 +67,6 @@ body.golw #c{pointer-events:none}
 <div id="modal" hidden></div>
 <script>/* online: first in line for every key, ahead of the game's own handlers (golKeyFirst is in online/watch.js) */
 ['keydown','keyup','keypress'].forEach(t=>addEventListener(t,e=>{if(typeof golKeyFirst=='function')golKeyFirst(e)},true))</script>
-<script src="index.bundle.js"></script>
-<script src="online/vendor/peerjs.min.js"></script><script src="online/net.js"></script><script src="online/watch.js"></script><script src="online/p2.js"></script><script src="online/rejoin.js"></script><script src="online/lobby.js"></script><script src="online/social.js"></script>
+<script src="online/box.js"></script><script src="index.bundle.js"></script>
+<script src="online/vendor/peerjs.min.js"></script><script src="online/net.js"></script><script src="online/watch.js"></script><script src="online/p2.js"></script><script src="online/rejoin.js"></script><script src="online/lobby.js"></script><script src="online/social.js"></script><script src="online/match.js"></script>
 </body></html>

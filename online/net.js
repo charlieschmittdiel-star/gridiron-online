@@ -5,7 +5,8 @@
 // what the host sends back. Nothing in this file knows about football; the dot test (online/dot.html) and the game
 // (online/football.html + watch.js) both use it.
 //
-//   netHost(cb, name)        make a room. NET.code is the code to give your friends.
+//   netHost(cb, name, 0, code)  make a room. NET.code is the code to give your friends. code (optional): open the room
+//                            with this code instead of a random one (an online franchise keeps its code).
 //   netJoin(code, cb, name, hello)  join a room. hello: more values for the host's onJoin (a rejoin token, say).
 //   netSend(msg, toId)       host: to one guest (toId) or to everyone (no toId). Guest: to the host.
 //   netLeave()               close everything.
@@ -64,10 +65,10 @@ const NET_ICE_URL='';
 const NET_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},
  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478','turn:eu-0.turn.peerjs.com:3478?transport=tcp','turn:us-0.turn.peerjs.com:3478?transport=tcp'],username:'peerjs',credential:'peerjsp'}];
 // page-address settings that a friend needs too (the invite link carries them along)
-const NET_PASS=['broker','turn','tu','tp','relay','iceurl'];
+const NET_PASS=['solo','broker','turn','tu','tp','relay','iceurl'];
 // NET_GAME (set by the page before this file: 'hoops-', 'soccer-'; football sets none) keeps each game's rooms apart,
-// so a basketball code never lands you in a football game.
-const NET_PROTO=6,NET_PREFIX='gridiron-online-'+(typeof NET_GAME=='string'?NET_GAME:''),NET_MAX=4,NET_TIMEOUT=6000,NET_CHUNK=15000;
+// so a basketball code never lands you in a football game. NET_LIMIT (also set by the page) is the most players in a room.
+const NET_PROTO=6,NET_PREFIX='gridiron-online-'+(typeof NET_GAME=='string'?NET_GAME:''),NET_MAX=typeof NET_LIMIT=='number'?NET_LIMIT:4,NET_TIMEOUT=6000,NET_CHUNK=15000;
 const NET_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I/L, so codes are easy to read out loud
 const NET={iceX:null,iceU:'',iceGot:0,peer:null,role:null,code:null,myId:null,conns:new Map(),host:null,n:0,rtt:null,lag:0,cb:{},timer:null,sent:0,pk:0};
 
@@ -148,14 +149,18 @@ function netTick(){
   if(!c.path||now-(c.pathT||0)>4000){c.pathT=now;netPath(c)}})}
 function netTimers(){clearInterval(NET.timer);NET.timer=setInterval(netTick,1000)}
 
-function netHost(cb,name,tries){
+function netHost(cb,name,tries,fix){
  netLeave();NET.cb=cb||{};NET.role='host';NET.myId='h';tries=tries||0;
- const me=NET.seq=(NET.seq||0)+1;netIce(()=>{if(NET.seq===me&&NET.role=='host')netHost2(cb,name,tries)})}
-function netHost2(cb,name,tries){
- const code=netCode(),peer=new Peer(NET_PREFIX+code,netOpts());NET.peer=peer;
+ const me=NET.seq=(NET.seq||0)+1;netIce(()=>{if(NET.seq===me&&NET.role=='host')netHost2(cb,name,tries,fix)})}
+function netHost2(cb,name,tries,fix){
+ const me=NET.seq,code=fix||netCode(),peer=new Peer(NET_PREFIX+code,netOpts());NET.peer=peer;
  netStatus('Making a room...');
  peer.on('open',()=>{NET.code=code;netTimers();netStatus('Room '+code+' is open. Give your friend the code.','ok');if(NET.cb.onJoined)NET.cb.onJoined('h')});
  peer.on('error',e=>{
+  if(e.type=='unavailable-id'&&fix&&tries<20){   // our own code, but the matchmaking server still has the old room (a page just closed)
+   peer.destroy();netStatus('Opening room '+fix+'... (its last session is still closing)');
+   return setTimeout(()=>{if(NET.seq===me&&NET.role=='host')netHost2(cb,name,tries+1,fix)},3000)}
+  if(e.type=='unavailable-id'&&fix)return netStatus('Room '+fix+' is already open somewhere else. Close it there first.','bad');
   if(e.type=='unavailable-id'&&tries<5){peer.destroy();return netHost2(cb,name,tries+1)}  // someone has that code: pick another
   if(e.type=='peer-unavailable')return;
   netStatus(netErr(e),'bad')});

@@ -230,7 +230,7 @@ function gp2Bar(){
  if(!gp2Mine()){if(GP2.bar){GP2.bar='';el.innerHTML='';el.style.display='none'}return}
  if(!GP2.act&&typeof golLobbyBar=='function'&&golLobbyBar(el))return;   // between games: the lobby (lobby.js)
  const pre=G&&G.phase=='pre',off=G&&G.poss=='C',c=GP2.calls,d=gp2Btns(),ch=G&&G.ch&&G.ch.k=='p2'?G.ch:null;
- const sig=JSON.stringify([GP2.act,pre,off,c,G&&G.phase=='play',d,ch&&ch.w]);if(sig===GP2.bar)return;GP2.bar=sig;el.style.display='block';
+ const sig=JSON.stringify([GP2.act,pre,off,c,G&&G.phase=='play',d,ch&&ch.w,G&&G.opp&&G.opp.n]);if(sig===GP2.bar)return;GP2.bar=sig;el.style.display='block';
  const wire=()=>{el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>gp2Send({t:'call',n:b.dataset.c}));
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>gp2Send({t:'dec',k:b.dataset.k}))};
  if(!GP2.act){el.innerHTML=`<div class="gp2h">You're Player 2. Waiting for ${golEsc(GOL.host)} to start a game (exhibition or season: Player 2 can't play in career mode).</div>`;return}

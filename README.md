@@ -31,7 +31,9 @@ and `soccer/index.html` without the menus and the town link, plus `h-street.js` 
 saved). If the scripts in either `index.src.html` change, change them in its `street.src.html` too. If a street page cannot load,
 the old top-down game (`smini.js`) opens instead.
 
-Online play (watch a friend's game, or play it as Player 2) is in `online/` (see `online/README.md`): `online/football.html`,
-`online/hoops.html` and `online/soccer.html`. The games only hold the way in (`onlinelink.js` for football, `courtlink.js`
-for basketball and soccer). The basketball and soccer online pages are made by `python3 build/online-pages.py` from the
+Football online is **Online franchise**: one league, everybody runs a team (`online/franchise.html`, see `online/README.md`).
+It is separate from the offline game: its leagues are their own kind of save, and `onlinelink.js` (the sidebar link and
+the "Online franchise" part of the saves list) is all the offline game knows about it. Basketball and soccer still have
+watching and Player 2 (`online/hoops.html`, `online/soccer.html`, way in: `courtlink.js`). Those two pages are made by
+`python3 build/online-pages.py` from the
 built game pages: run it after `build.py` when the markup of `hoops/index.src.html` or `soccer/index.src.html` changes.
