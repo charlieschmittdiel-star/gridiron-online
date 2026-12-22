@@ -77,6 +77,7 @@ const {setup}=require('./lib.js');
  // the host closes the room: the watcher's page does not retry
  await h.evaluate(()=>{GOL.mini=0;golUI();$('golx').click()});
  await g2.waitForFunction(()=>/bye=closed/.test(location.search),null,{timeout:8000}).catch(()=>{});
+ await g2.waitForFunction(()=>typeof GOL!='undefined'&&document.readyState=='complete',null,{timeout:8000}).catch(()=>{});   // (it is loading again)
  const cl=await g2.evaluate(()=>({url:location.search,rj:!!GOL.rj,role:GOL.role,st:GOL.status&&GOL.status[0]}));
  check(/bye=closed/.test(cl.url)&&!cl.rj&&!cl.role&&/closed the room/.test(cl.st),'the host closes the room: friends are told, nobody retries',JSON.stringify(cl));
  await T.done()

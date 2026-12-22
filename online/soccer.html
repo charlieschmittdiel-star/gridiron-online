@@ -30,6 +30,13 @@ body.golw #cv{pointer-events:none}
 /* playing as Player 2 (online/cp2.js): who you are and your keys, along the bottom */
 #gp2bar{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:50;max-width:calc(100vw - 340px);min-width:260px;font:13px/1.35 system-ui,sans-serif;color:#e8eef8;background:#121a2cee;border:1px solid #38bdf8;border-radius:10px;padding:6px 10px;display:none;pointer-events:none;text-align:center}
 #gp2bar .gp2h{color:#7dd3fc;font-weight:700}#gp2bar .gp2k{color:#cbd5e1;font-size:12px;margin-top:2px}
+#gp2bar.glb{pointer-events:auto}#gp2bar select,#gp2bar button,#p2sub button,#p2sb button{font:inherit;border-radius:8px;border:1px solid #34456a;background:#1e2a44;color:#e8eef8;padding:5px 10px;cursor:pointer}
+/* Player 2's bench and timeout buttons (online/clobby.js) */
+#p2sb{position:fixed;right:10px;bottom:10px;z-index:51;display:flex;gap:6px;font:600 13px/1.3 system-ui,sans-serif}#p2sb[hidden],#p2sub[hidden]{display:none}
+#p2sub{position:fixed;right:10px;bottom:52px;z-index:52;font:13px/1.35 system-ui,sans-serif;color:#e8eef8;background:#121a2cf5;border:1px solid #38bdf8;border-radius:10px;padding:10px;max-width:calc(100vw - 20px);max-height:70vh;overflow:auto}
+#p2sub .p2c{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}#p2sub .p2c button{display:block;width:100%;text-align:left;margin-bottom:4px;white-space:nowrap}#p2sub .on{border-color:#f5c542}#p2sub i{color:#9fb0cc;font-style:normal}
+/* a league game (online/cmatch.js) */
+#cmtov{position:fixed;inset:0;z-index:60;background:#0b1020;color:#e8eef8;display:flex;align-items:center;justify-content:center;text-align:center;font:18px/1.4 system-ui,sans-serif}#cmtov[hidden]{display:none}#cmtov b{font-size:26px}
 @media (max-width:700px){#gp2bar{bottom:auto;top:56px;max-width:calc(100vw - 20px)}}
 </style>
 </head>
@@ -41,6 +48,7 @@ body.golw #cv{pointer-events:none}
 <script>const NET_GAME='soccer-',GOL_PAGE='../online/soccer.html',GOL_SPORT='soccer';
 /* online: first in line for every key, ahead of the game's own handlers (golKeyFirst is in online/court.js) */
 ['keydown','keyup','keypress'].forEach(t=>addEventListener(t,e=>{if(typeof golKeyFirst=='function')golKeyFirst(e)},true))</script>
+<script src="../online/crt-box.js"></script>
 <script src="index.bundle.js"></script>
 <script src="../online/vendor/peerjs.min.js"></script>
 <script src="../online/net.js"></script>
@@ -48,6 +56,8 @@ body.golw #cv{pointer-events:none}
 <script src="../online/cp2.js"></script>
 <script src="../online/rejoin.js"></script>
 <script src="../online/social.js"></script>
+<script src="../online/clobby.js"></script>
+<script src="../online/cmatch.js"></script>
 
 <script>if(typeof STORE_BOX=="undefined"||typeof fcShotCalc!="function"||typeof gkReach!="function"||typeof icPlan!="function"||typeof lc2Begin!="function"||typeof hInit!="function"||typeof hDraw!="function"||typeof hStep!="function"||typeof simGame!="function"||typeof newLeague!="function"||typeof userControls!="function"||typeof lkGate!="function"||typeof fcBuild!="function"||typeof slGate!="function"||typeof coachSug!="function"||typeof hlUI!="function"||typeof cupPlay!="function"||typeof careerGo!="function"||typeof pickMode!="function"||typeof tutStart!="function"||typeof addDiv2!="function"||typeof callRunGo!="function"||typeof ssOpen!="function"||typeof spPlan!="function"||typeof mcPick!="function"||typeof lkFigure!="function"||typeof anPose!="function"||typeof a3ShotOK!="function"||typeof spStep!="function"||typeof ballSkin!="function"||typeof skMove!="function"||typeof brkPlan!="function"||typeof koCheck!="function"||typeof ccHTML!="function"||typeof p3Coming!="function"||typeof s3Plan!="function"||typeof k3Bar!="function"||typeof c4Fit!="function"||typeof gk4Hold!="function"){document.body.innerHTML='<div style="font:16px sans-serif;color:#fff;padding:30px">Some game files are missing. Re-download the whole folder and open soccer/index.html again.</div>'}else hInit();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('../sw.js').catch(()=>{});</script>

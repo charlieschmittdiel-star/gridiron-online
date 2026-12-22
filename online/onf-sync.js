@@ -22,13 +22,19 @@
 //
 // R.onf is the shared online part of the save:
 //   code, seats {team: {n: name, on: connected, dp: depth chart, rdy, fa, auto, pl}}, gm [finished games of this round
-//   {a,b,sa,sb,w}], tr [trade offers {id,f,t,a,b,pa,pb}], hh [player vs player games being set up {a,b,i:{team:'play'|'sim'},run}]
+//   {a,b,sa,sb,w}], tr [trade offers {id,f,t,a,b,pa,pb}], hh [player vs player games being set up {a,b,i:{team:'play'|'sim'},run,code}],
+//   gs [how far a player vs player game is {a,b,q,clk,sa,sb}: the score while it is on, and where it picks up if it stopped],
+//   t3 [3-team trades {id,f,ts,mv:[[p|k, player id or pick, from, to]],ok:{team:1}}], fan (the fantasy draft: ord, i, n, on, log),
+//   tm {wk: minutes for a week, pk: seconds for a pick}
+// R.ochat (the league chat) and R.ohist (head-to-head records, trophies) are shared too; they name people by a number
+// that stays theirs (seat.pid), not by team, so there is nothing to swap in them.
 // R.onfh is only in the host's save: tok {team: whose seat it is}, priv {team: ONF_PRIV}, gone {token: a seat somebody left}.
-const ONF_V=1;   // raise it when the messages change: an old copy is told to refresh
+const ONF_V=2;   // raise it when the messages change: an old copy is told to refresh
 const ONF_PRIV=['pts','st','depth','dAuto','dead','news','hist','fin','own','riv','offers','coach','cand','roh','dyn','r1g','recaps','moments','camp','plan','pwS','potwL','pst','box','dsLast','dsc','prk'];
 const ONF_LOCAL=new Set(['uid','saved','ver','mode','tmPick','cht','fired','press','me','onfh',...ONF_PRIV]);
 const ONF_MINE=new Set(['neg','scouted','fz']);   // on a player, but about one person: contract talks and scouting trips
-const ONF={on:0,host:0,me:0,code:'',name:'',tok:'',sv:0,ep:0,base:null,pvBase:null,priv:{},chg:new Map(),pvSv:{},g:new Map(),ctx:0,busy:0};
+const ONF={on:0,host:0,me:0,code:'',name:'',tok:'',sv:0,ep:0,base:null,pvBase:null,priv:{},chg:new Map(),pvSv:{},g:new Map(),ctx:0,busy:0,
+ rx:{},gx:{}};   // more messages (onf-plus.js, onf-deals.js): rx[type](team, m) on the host, gx[type](m) on the page it was sent to
 const onfClone=o=>o===undefined?undefined:JSON.parse(JSON.stringify(o));
 
 // ---------- text from other people ----------
@@ -59,7 +65,8 @@ function onfSwTop(key,v,k){if(!k||v==null)return v;const s=t=>onfSw(t,k);
  else if(key=='prevWP')return onfSwKeys(v,k);
  else if(key=='cst'||key=='nstk')onfSwArr(v,k);
  else if(key=='lnews')v.forEach(n=>{if(n.ids)n.ids=n.ids.map(s)});
- else if(key=='onf'){v.seats=onfSwKeys(v.seats,k);(v.gm||[]).forEach(g=>{g.a=s(g.a);g.b=s(g.b);g.w=s(g.w)});
+ else if(key=='onf'){v.seats=onfSwKeys(v.seats,k);(v.gm||[]).forEach(g=>{g.a=s(g.a);g.b=s(g.b);g.w=s(g.w)});(v.gs||[]).forEach(g=>{g.a=s(g.a);g.b=s(g.b)});
+  if(v.fan&&v.fan.ord)v.fan.ord=v.fan.ord.map(s);(v.t3||[]).forEach(x=>{x.f=s(x.f);x.ts=x.ts.map(s);x.ok=onfSwKeys(x.ok,k);x.mv.forEach(m=>{if(m[0]=='k')m[1]=onfSwPk(m[1],k);m[2]=s(m[2]);m[3]=s(m[3])})});
   (v.hh||[]).forEach(h=>{h.a=s(h.a);h.b=s(h.b);h.i=onfSwKeys(h.i,k);if(h.run!=null)h.run=s(h.run)});
   (v.tr||[]).forEach(x=>{x.f=s(x.f);x.t=s(x.t);x.pa=x.pa.map(q=>onfSwPk(q,k));x.pb=x.pb.map(q=>onfSwPk(q,k))})}
  return v}

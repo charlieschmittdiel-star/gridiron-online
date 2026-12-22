@@ -259,7 +259,8 @@ const golHostCb={
  onJoin(id,name,hello){
   // tok: the guest's rejoin token (letters and numbers), so a friend who drops can get their seat back (rejoin.js)
   const tok=hello&&typeof hello.tok=='string'&&/^[A-Za-z0-9]{6,16}$/.test(hello.tok)?hello.tok:null;
-  GOL.guests.set(id,{name,base:null,cast:0,tok});if(GOL.mini==null)GOL.mini=1;
+  GOL.guests.set(id,{name,base:null,cast:0,tok,mw:hello&&hello.mw?1:0});   // (mw: only here to watch a league game, match.js)
+  if(GOL.mini==null)GOL.mini=1;
   if(typeof golRjJoin=='function')golRjJoin(id);if(typeof golSocJoin=='function')golSocJoin(id);golWho();golUI()},
  onLeave(id){if(typeof golRjLeave=='function')golRjLeave(id);if(typeof golSocLeave=='function')golSocLeave(id);
   if(typeof golP2Left=='function')golP2Left(id);GOL.guests.delete(id);golWho();golUI()},

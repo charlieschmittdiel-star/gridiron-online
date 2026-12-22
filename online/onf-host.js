@@ -55,7 +55,11 @@ const onfRec=m=>m?(R.onf.gm||[]).find(g=>(g.a===m[0]&&g.b===m[1])||(g.a===m[1]&&
 const onfPending=k=>{const m=onfMatch(k);return!!m&&!onfRec(m)};
 const onfOpp=(m,k)=>m[0]===k?m[1]:m[0];
 function onfRecord(k,o,sc,w){R.onf.gm=(R.onf.gm||[]).concat([{a:k,b:o,sa:sc[0],sb:sc[1],w}]);
- R.onf.hh=(R.onf.hh||[]).filter(h=>h.a!==k&&h.b!==k&&h.a!==o&&h.b!==o);[k,o].forEach(x=>{if(onfHum(x))delete R.onf.seats[x].pl})}
+ R.onf.hh=(R.onf.hh||[]).filter(h=>h.a!==k&&h.b!==k&&h.a!==o&&h.b!==o);[k,o].forEach(x=>{if(onfHum(x))delete R.onf.seats[x].pl});onfGsDel(k,o)}
+// a player vs player game that stopped halfway: where it was (R.onf.gs, for everybody) and the game itself (R.onfh.snap)
+const onfPair=(l,k,o)=>(l||[]).find(x=>(x.a===k&&x.b===o)||(x.a===o&&x.b===k));
+function onfGsDel(k,o){R.onf.gs=(R.onf.gs||[]).filter(x=>x!==onfPair(R.onf.gs,k,o));const h=R.onfh;if(h&&h.snap)h.snap=h.snap.filter(x=>x!==onfPair(h.snap,k,o))}
+function onfGsClear(){R.onf.gs=[];if(R.onfh)R.onfh.snap=[]}
 // a game somebody played: its stats go to both teams' players
 function onfMerge(box,gp,ts){const by=new Map(R.pl.map(p=>[p.id,p])),n=newSS().length,ok=id=>{const p=by.get(+id);return p&&ts.includes(p.tid)?p:null};
  for(const id in box||{}){const p=ok(id),s=box[id];if(p&&Array.isArray(s))for(let i=0;i<n;i++)p.ss[i]+=Math.max(-99,Math.min(999,Math.round(+s[i]||0)))}
@@ -82,7 +86,7 @@ function onfWeek(){
   best[k]=onfPotw()})});
  ONF.result(mine.res,mine.o,mine.sc,1);   // the host's week, and everybody else's games (playSim above keeps the played ones)
  if(R.lnews)for(const n of R.lnews){if(n===ln)break;n.t=n.t.replace(/^Your team, the /,'The ')}
- R.onf.gm=[];R.onf.hh=[];
+ R.onf.gm=[];R.onf.hh=[];onfGsClear();
  hs.filter(k=>k).forEach(k=>onfCtx(k,()=>{const r=rs[k],o=onfSw(r.o,k),T=R.lg.t;
   const hurt=teamPl(0).filter(p=>p.inj>0&&!inj.has(p.id)).map(p=>`${p.g} ${p.n} is injured (${p.inj} wk)`);hurt.forEach(addNews);
   if(best[k]){const{p,line}=best[k];p.potw=(p.potw||[]).concat([[R.season,wk+1,line]]);R.potwL={id:p.id,s:R.season,w:wk+1,line};addNews(`Player of the week: ${p.g} ${p.n} (${line}).`)}
@@ -100,7 +104,7 @@ function onfPoRound(){
  const bye=hs.filter(k=>!rs[k]&&alive(k));
  stepRound(null);
  ((po.br||{})[rd]||[]).forEach(g=>{const x=gm.find(q=>(q.a===g.a&&q.b===g.b)||(q.a===g.b&&q.b===g.a));if(x)g.sc=x.a===g.a?[x.sa,x.sb]:[x.sb,x.sa]});
- R.onf.gm=[];R.onf.hh=[];
+ R.onf.gm=[];R.onf.hh=[];onfGsClear();
  hs.forEach(k=>{const r=rs[k];if(r||bye.includes(k))onfCtx(k,()=>{lastMsg=!r?'Bye week. ':r.res>0?`Won the ${nm} ${r.sc[0]}-${r.sc[1]}! `:`Eliminated in the ${nm} (${r.sc[0]}-${r.sc[1]}). `})})}
 
 // ---------- the end of a season ----------
@@ -166,17 +170,18 @@ function onfStep(){
 // ---------- trades between people ----------
 const onfDead=k=>k?((ONF.priv[k]||{}).dead||[]).filter(x=>x.exp>=R.season+(offS()?1:0)).reduce((a,x)=>a+x.amt,0):0;
 const onfPay=k=>payroll(k)+onfDead(k);
-const onfTrOpen=()=>R.stage?true:!R.lg.po&&R.lg.wk<12;
+const onfTrOpen=()=>R.stage?R.stage!='fan':!R.lg.po&&R.lg.wk<12;
 function onfTrGet(x){const P=(ids,t)=>ids.map(id=>R.pl.find(p=>p.id===id&&p.tid===t)),K=(ks,t)=>ks.map(q=>R.picks.find(k=>pkKey(k)===q&&k.own===t));
  const a=P(x.a,x.f),b=P(x.b,x.t),pa=K(x.pa,x.f),pb=K(x.pb,x.t);return[a,b,pa,pb].every(l=>l.every(Boolean))?{a,b,pa,pb}:null}
 function onfTrim(){if(R.onf.tr&&R.onf.tr.length)R.onf.tr=R.onf.tr.filter(x=>onfHum(x.f)&&onfHum(x.t)&&onfTrOpen()&&onfTrGet(x))}
 function onfTrade(f,m){
  const ids=v=>(Array.isArray(v)?v:[]).slice(0,60),x={id:0,f,t:m.to|0,a:ids(m.a).map(Number),b:ids(m.b).map(Number),pa:ids(m.pa).map(String),pb:ids(m.pb).map(String)};
+ const was=(R.onf.tr||[]).find(o=>o.id===(m.ctr|0)&&o.t===f&&o.f===x.t);   // the offer this one answers (a counteroffer)
  if(!onfHum(x.t)||x.t===f)return;if(!onfTrOpen())return onfTell(f,{t:'note',x:'Trading is closed right now.',bad:1});
  if(!(x.a.length+x.b.length+x.pa.length+x.pb.length)||!onfTrGet(x))return onfTell(f,{t:'note',x:'That trade has changed: someone in it has moved. Look again.',bad:1});
- R.onf.tr=(R.onf.tr||[]).filter(o=>!(o.f===f&&o.t===x.t));   // one open offer per pair: a new one replaces it
+ R.onf.tr=(R.onf.tr||[]).filter(o=>o!==was&&!(o.f===f&&o.t===x.t));   // one open offer per pair: a new one replaces it
  x.id=R.onf.trn=(R.onf.trn||0)+1;R.onf.tr.push(x);
- onfTell(x.t,{t:'note',x:`${onfNm(f)} sent you a trade offer.`,go:'offers'});onfTell(f,{t:'note',x:`Trade offer sent to ${onfNm(x.t)}. It's up to them now.`})}
+ onfTell(x.t,{t:'note',x:was?`${onfNm(f)} sent a counteroffer.`:`${onfNm(f)} sent you a trade offer.`,go:'offers'});onfTell(f,{t:'note',x:`Trade offer sent to ${onfNm(x.t)}. It's up to them now.`})}
 function onfTradeAns(k,id,ok){
  const x=(R.onf.tr||[]).find(o=>o.id===id);if(!x||(x.t!==k&&x.f!==k))return;
  const drop=()=>{R.onf.tr=R.onf.tr.filter(o=>o!==x)},no=(w,o)=>{onfTell(k,{t:'note',x:w,bad:1});if(o)onfTell(o,{t:'note',x:w,bad:1})};
@@ -190,7 +195,7 @@ function onfTradeAns(k,id,ok){
  g.a.forEach(p=>{p.tid=x.t;p.yt=0});g.b.forEach(p=>{p.tid=x.f;p.yt=0});g.pa.forEach(q=>{q.own=x.t});g.pb.forEach(q=>{q.own=x.f});drop();
  const say=(ps,ks)=>ps.map(p=>p.g+' '+p.n).concat(ks.map(q=>`a ${q.s} round ${q.rd} pick`)).join(', ')||'nothing';
  const t=`Trade: the ${R.lg.t[x.f].n} send ${say(g.a,g.pa)} to the ${R.lg.t[x.t].n} for ${say(g.b,g.pb)}.`;onfNewsAll(t);
- onfHumans().forEach(q=>onfTell(q,{t:'note',x:q===x.f?`${onfNm(k)} accepted your trade!`:t}))}
+ onfHumans().forEach(q=>onfTell(q,{t:'note',x:q===x.f?`${onfNm(k)} accepted your trade!`:t}));if(ONF.post)ONF.post(t)}
 
 // ---------- a game between two people ----------
 // Both press "I'm here". When both are in, one of them runs the game on their computer (the host if it is the host's
@@ -203,11 +208,16 @@ function onfHere(k,v){
  if(!h.i[o]){if(h.i[k])onfTell(o,{t:'note',x:v=='play'?`${onfNm(k)} is in the locker room, waiting to play you.`:`${onfNm(k)} wants to sim your game. It only happens if you want that too.`,go:'home'});return}
  if(h.i[k]!==h.i[o])return;
  if(v=='sim'){onfSim(k);return}
- autoFill(k);autoFill(o);h.run=h.a;h.key=onfKey();onfPush();
- [k,o].forEach(x=>onfTell(x,{t:'hgo',run:h.run===x?1:0,n:onfNm(x===k?o:k)}))}
+ autoFill(k);autoFill(o);const sn=onfPair((R.onfh||{}).snap,k,o),old=sn&&sn.key===onfKey()?sn:null;h.run=old?old.run:h.a;h.key=onfKey();onfPush();
+ [k,o].forEach(x=>onfTell(x,{t:'hgo',run:h.run===x?1:0,n:onfNm(x===k?o:k),snap:old&&h.run===x?old.s:undefined}))}
+// after each play the computer that runs the game sends where it is: the score for everybody, and the game to pick up later
+function onfSnap(k,m){const h=(R.onf.hh||[]).find(x=>x.run===k),s=m.s;if(!h||h.key!==onfKey()||!s||typeof s!='object')return;const o=h.a===k?h.b:h.a,sc=onfScore(s.sc),q=s.q|0,clk=Math.max(0,Math.round(+s.clk||0));
+ if(!sc||q<1||q>9||JSON.stringify(s).length>150000)return;const H=R.onfh;
+ H.snap=(H.snap||[]).filter(x=>x!==onfPair(H.snap,k,o)).concat([{a:k,b:o,run:k,key:onfKey(),s}]);
+ R.onf.gs=(R.onf.gs||[]).filter(x=>x!==onfPair(R.onf.gs,k,o)).concat([{a:k,b:o,q,clk,sa:sc[0],sb:sc[1]}])}
 // the game stops before it is over (somebody left it, or lost the connection to the league)
 function onfStop(k,why){const h=(R.onf.hh||[]).find(x=>x.a===k||x.b===k);if(!h)return;const was=h.run!=null;R.onf.hh=R.onf.hh.filter(x=>x!==h);
- if(was)[h.a,h.b].forEach(x=>onfTell(x,{t:'hx',x:x===k?'':why||`${onfNm(k)} left the game. Play it again when you're both ready.`}))}
+ if(was)[h.a,h.b].forEach(x=>onfTell(x,{t:'hx',x:x===k?'':why||`${onfNm(k)} left the game. It picks up from the last play when you're both ready.`}))}
 function onfMatchDone(k,m){
  const h=(R.onf.hh||[]).find(x=>x.run===k);if(!h||h.key!==onfKey())return;const o=h.a===k?h.b:h.a,sc=onfScore(m.sc);if(!sc)return;
  const w=sc[0]>sc[1]?1:sc[0]<sc[1]?-1:R.lg.po?(m.w>0?1:-1):0;
@@ -229,7 +239,8 @@ function onfRecv(k,m){
  else if(m.t=='sim'){const mt=onfMatch(k);if(mt&&!onfHum(onfOpp(mt,k)))onfSim(k);else if(mt)onfHere(k,'sim')}
  else if(m.t=='live'){if(m.v)seat.pl=1;else delete seat.pl}
  else if(m.t=='here')onfHere(k,m.v);
- else if(m.t=='hcode'){const h=(R.onf.hh||[]).find(x=>x.run===k);if(h&&/^[A-Z0-9]{4}$/.test(m.code))onfTell(h.a===k?h.b:h.a,{t:'hjoin',code:m.code,n:onfNm(k)});return}
+ else if(m.t=='hcode'){const h=(R.onf.hh||[]).find(x=>x.run===k);if(h&&/^[A-Z0-9]{4}$/.test(m.code)){h.code=m.code;onfTell(h.a===k?h.b:h.a,{t:'hjoin',code:m.code,n:onfNm(k)});onfPush();onfSaveSoon()}return}
+ else if(m.t=='hsnap'){onfSnap(k,m);onfPush();onfSaveSoon();return}
  else if(m.t=='hres')onfMatchDone(k,m);
  else if(m.t=='hout')onfStop(k);
  else if(m.t=='rdy'){if(R.stage!='resign')return;if(m.v)seat.rdy=1;else delete seat.rdy}
@@ -239,6 +250,7 @@ function onfRecv(k,m){
  else if(m.t=='auto'){if(R.stage!='draft')return;if(m.v)seat.auto=1;else delete seat.auto}
  else if(m.t=='tr')onfTrade(k,m);
  else if(m.t=='tra')onfTradeAns(k,m.id|0,!!m.ok);
+ else if(Object.hasOwn(ONF.rx,m.t)){if(ONF.rx[m.t](k,m)===0)return}   // (0: nothing in the league changed)
  else return;
  onfCheck()}
 
@@ -288,7 +300,7 @@ function onfLobby(id){const seat=R.onf.seats,g=ONF.g.get(id);if(!g)return;
  const busy=new Set();onfHumans().forEach(k=>{if(seat[k].pl){const m=onfMatch(k);if(m)busy.add(onfOpp(m,k))}});
  const L={t:'lobby',host:seat[0].n,season:R.season,where:onfWhere(),teams:R.lg.t.map((t,i)=>({i,n:t.n,ab:t.ab||'',col:teamCol(i),r:Math.round(teamR(i)),rec:rec3(t),by:onfHum(i)?seat[i].n:'',busy:busy.has(i)?1:0,c:t.c,d:t.d}))};
  const j=JSON.stringify(L);if(j===g.lob)return;g.lob=j;netSend(L,id)}
-const onfWhere=()=>R.stage?{draft:'the draft',resign:'re-signing players',fa:'free agency'}[R.stage]:R.lg.po?RD[Math.min(3,R.lg.po.rd)]:'week '+(R.lg.wk+1);
+const onfWhere=()=>R.stage?{fan:'the fantasy draft',draft:'the draft',resign:'re-signing players',fa:'free agency'}[R.stage]:R.lg.po?RD[Math.min(3,R.lg.po.rd)]:'week '+(R.lg.wk+1);
 function onfSeat(g,k,back){   // g sits down at team k
  const s=R.onf.seats[k]={n:g.name,on:1},h=R.onfh;h.tok[k]=g.tok;g.k=k;ONF.hold.delete(k);
  if(back){ONF.priv[k]=back.priv;if(back.s!==R.season)ONF.priv[k]._res=[];delete h.gone[g.tok]}
@@ -303,13 +315,13 @@ function onfAi(k,why){
  const s=R.onf.seats[k],h=R.onfh;if(!k||!s)return;onfStop(k);const g=onfGuest(k);
  if(h.tok[k])h.gone[h.tok[k]]={k,n:s.n,s:R.season,priv:ONF.priv[k]};const old=Object.keys(h.gone);if(old.length>40)delete h.gone[old[0]];
  delete R.onf.seats[k];delete h.tok[k];delete ONF.priv[k];ONF.hold.delete(k);h.priv=ONF.priv;
- if(R.stage=='resign')cpuResign(k);if(R.stage!='draft')cpuFill(k);
+ if(R.stage=='resign')cpuResign(k);if(R.stage!='draft'&&R.stage!='fan')cpuFill(k);
  const t=`${s.n} ${why||'left'}. The computer runs the ${R.lg.t[k].n} now.`;onfNewsAll(t);onfAll({t:'note',x:t});
  if(g){g[1].k=null;netSend({t:'out',x:'The host gave your team to the computer. You can pick a team again, or take this one back.'},g[0]);g[1].lob='';setTimeout(()=>onfLobby(g[0]),50)}
  onfCheck()}
 function onfDrop(id){const g=ONF.g.get(id);ONF.g.delete(id);if(!g||g.k==null||!onfHum(g.k))return;const k=g.k,s=R.onf.seats[k];
  if(g.bye)return onfAi(k);
- s.on=0;delete s.pl;onfStop(k,`${s.n} lost the connection. Play it again when you're both back.`);ONF.hold.set(k,Date.now()+ONF_HOLD);
+ s.on=0;delete s.pl;onfStop(k,`${s.n} lost the connection. It picks up from the last play when you're both back.`);ONF.hold.set(k,Date.now()+ONF_HOLD);
  onfAll({t:'note',x:`${s.n} lost the connection. Their team waits a minute for them.`,bad:1});onfCheck()}
 setInterval(()=>{if(!onfHost()||!ONF.hold)return;ONF.hold.forEach((t,k)=>{if(Date.now()>t)onfAi(k,"didn't come back")})},1000);
 

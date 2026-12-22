@@ -36,7 +36,7 @@ try{LCH_PAGE=()=>false}catch(e){}   // no cheat codes in a league with friends
 {const f=tradeEval;tradeEval=function(tr,...a){const e=f.call(this,tr,...a);if(!ONF.on||!onfHum(tr.t)||!(tr.a.length+tr.b.length+tr.pa.length+tr.pb.length))return e;
  if(e.ok||/^They say no|^They would/.test(e.msg))return{...e,ok:true,msg:`${onfNm(tr.t)} runs this team. Send the offer and they decide.`};return e}}
 {const f=tradeDo;tradeDo=function(...a){const tr=VW.tr;if(!ONF.on||!tr||!onfHum(tr.t))return f.apply(this,a);if(!tradeEval(tr).ok)return tradeUI();
- onfSend({t:'tr',...onfTrOut(tr)});VW.tr=null;offersUI()}}
+ onfSend({t:'tr',ctr:tr.ctr,...onfTrOut(tr)});VW.tr=null;offersUI()}}
 {const f=tradeFix;tradeFix=function(...a){if(ONF.on&&VW.tr&&onfHum(VW.tr.t))return tradeUI();return f.apply(this,a)}}
 // my view's numbers -> league numbers
 const onfTrOut=tr=>{const k=ONF.me;return{to:onfSw(tr.t,k),a:tr.a,b:tr.b,pa:tr.pa.map(q=>onfSwPk(q,k)),pb:tr.pb.map(q=>onfSwPk(q,k))}};
@@ -55,7 +55,7 @@ function onfSend(m){
 function onfGot(m){
  if(!m)return;
  if(m.t=='note'){onfToast(onfTxt(String(m.x||'')),m.bad,m.go);return}
- if(m.t=='hgo')return onfPlayGo(m);if(m.t=='hjoin')return onfPlayJoin(m);if(m.t=='hx')return onfPlayStop(m.x&&onfTxt(String(m.x)));if(m.t=='hend')return onfPlayEnd(m);
+ if(m.t=='hgo')return onfPlayGo(m);if(m.t=='hjoin')return onfPlayJoin(m);if(m.t=='hx')return onfPlayStop(m.x&&onfTxt(String(m.x)));if(m.t=='hend')return onfPlayEnd(m);if(Object.hasOwn(ONF.gx,m.t))return ONF.gx[m.t](m);
  if(ONF.host)return;
  if(m.t=='no'){onfBye();return onfStart(onfTxt(String(m.x||'')),1)}
  if(m.t=='bye'){ONF.gone=1;return}
@@ -119,19 +119,20 @@ addEventListener('pagehide',()=>{if(ONF.on&&ONF.host&&!ONF.ctx&&!ONF.closing)onf
 addEventListener('beforeunload',e=>{if(ONF.on&&!ONF.closing&&(ONF.fr||(G&&G.live&&!G.prac&&!G.chal))){e.preventDefault();e.returnValue=''}});
 
 // ---------- a game between two people (match.js runs it in a frame over this page) ----------
-function onfPlayGo(m){ONF.vs=onfTxt(String(m.n||''));if(m.run)onfFrame({role:'run',save:JSON.stringify({...R,onfh:undefined}),me:ONF.name,vs:ONF.vs});else{onfFrame(null);onfCover(`${ONF.vs} is opening the stadium...`)}}
+function onfPlayGo(m){ONF.vs=onfTxt(String(m.n||''));if(m.run)onfFrame({role:'run',snap:m.snap||null,save:JSON.stringify({...R,onfh:undefined}),me:ONF.name,vs:ONF.vs});else{onfFrame(null);onfCover(`${ONF.vs} is opening the stadium...`)}}
 function onfPlayJoin(m){if(ONF.fr&&!ONF.fr.f&&/^[A-Z0-9]{4}$/.test(m.code))onfFrame({role:'join',code:m.code,me:ONF.name,vs:onfTxt(String(m.n||''))})}
 function onfFrame(o){
- onfPlayStop(null,1);const d=document.createElement('div');d.id='onffr';d.innerHTML=`<div class="onfbar"><b>You vs ${esc(ONF.vs||'')}</b><span id="onfcv"></span><button onclick="onfPlayQuit()">Leave game</button></div>`;document.body.appendChild(d);ONF.fr={d};
+ onfPlayStop(null,1);const d=document.createElement('div');d.id='onffr';d.innerHTML=`<div class="onfbar"><b>${o&&o.role=='watch'?`Watching ${esc(o.vs)}`:`You vs ${esc(ONF.vs||'')}`}</b><span id="onfcv"></span><button onclick="onfPlayQuit()">Leave game</button></div>`;document.body.appendChild(d);ONF.fr={d,w:o&&o.role=='watch'?1:0};
  if(!o)return;
  window.ONFM={...o,
   onCode:c=>onfSend({t:'hcode',code:c}),
+  onSnap:s=>{if(ONF.fr&&!ONF.fr.sent)onfSend({t:'hsnap',s:onfClone(s)})},
   onDone:r=>{if(!ONF.fr||ONF.fr.sent)return;ONF.fr.sent=1;['r1g','moments'].forEach(k=>{if(r[k])R[k]=onfClone(r[k])});onfSend({t:'hres',sc:r.sc,w:r.w,box:onfClone(r.box),gp:onfClone(r.gp),xb:onfClone(r.xb)})},
-  onClose:()=>{const s=ONF.fr&&ONF.fr.sent;onfPlayStop();if(!s)onfSend({t:'hout'});lobby()}};
+  onClose:()=>{const s=ONF.fr&&(ONF.fr.sent||o.role=='watch');onfPlayStop();if(!s)onfSend({t:'hout'});lobby()}};
  const q=new URLSearchParams(location.search),u=new URL('online/football.html?match=1',document.baseURI);NET_PASS.forEach(k=>{if(q.has(k))u.searchParams.set(k,q.get(k))});
  const f=ONF.fr.f=document.createElement('iframe');f.allow='autoplay; fullscreen; gamepad';f.src=u.href;f.onload=()=>{try{f.contentWindow.focus()}catch(e){}};d.appendChild(f)}
 function onfCover(t){const e=$('onfcv');if(e)e.textContent=t}
-function onfPlayQuit(){if(ONF.fr&&ONF.fr.sent){onfPlayStop();return lobby()}if(!confirm('Leave the game? It ends here for both of you and has to be played again.'))return;onfPlayStop();onfSend({t:'hout'});lobby()}
+function onfPlayQuit(){if(ONF.fr&&(ONF.fr.sent||ONF.fr.w)){onfPlayStop();return lobby()}if(!confirm('Leave the game? It stops for both of you and picks up from the last play when you are both back.'))return;onfPlayStop();onfSend({t:'hout'});lobby()}
 function onfPlayStop(why,quiet){const had=ONF.fr;if(had){had.d.remove();ONF.fr=null}window.ONFM=null;if(quiet)return;if(why)onfToast(why,1);if(had&&!(G&&G.live)){if(ONF.on)lobby()}}
 // the game is over (the one who joined it hears it from the host)
 function onfPlayEnd(m){onfPlayStop();const w=m.w>0?'You beat':m.w<0?'You lost to':'You tied';
@@ -141,6 +142,7 @@ function onfPlayEnd(m){onfPlayStop();const w=m.w>0?'You beat':m.w<0?'You lost to
 function onfWaitL(){if(!ONF.on)return[];const hs=onfHumans(),s=R.onf.seats;
  if(!R.stage)return hs.filter(onfPending);
  if(R.stage=='draft'){const d=R.dr,k=d&&d.order[d.cur]&&d.order[d.cur].own;return k!=null&&onfHum(k)?[k]:[]}
+ if(R.stage=='fan')return onfFanWait();
  if(R.stage=='resign')return hs.filter(k=>!s[k].rdy);
  if(R.stage=='fa'){const m=Math.min(...hs.map(k=>s[k].fa||0));return hs.filter(k=>(s[k].fa||0)===m&&m<=R.fa.day)}return[]}
 const onfWho=l=>l.map(k=>k?onfNm(k):'you').join(', ').replace(/, ([^,]*)$/,' and $1');
@@ -149,6 +151,7 @@ function onfDoing(k){const s=R.onf.seats[k];if(k&&!s.on)return'<span class="onfo
  if(!R.stage){const m=onfMatch(k),g=onfRec(m);if(!m)return'<span class="dim">no game right now</span>';if(g)return'<span class="onfk">played</span>';if(s.pl)return'playing now';
   const h=(R.onf.hh||[]).find(x=>x.a===k||x.b===k);if(h&&h.run!=null)return'playing now';if(h&&h.i[k])return'in the locker room';return'<span class="onfo">still has to play</span>'}
  if(R.stage=='draft')return onfWaitL().includes(k)?'<span class="onfo">on the clock</span>':s.auto?'auto drafting':'<span class="dim">drafting</span>';
+ if(R.stage=='fan')return!R.onf.fan.on?'<span class="dim">waiting for the draft</span>':onfWaitL().includes(k)?'<span class="onfo">on the clock</span>':s.auto?'auto drafting':'<span class="dim">drafting</span>';
  if(R.stage=='resign')return s.rdy?'<span class="onfk">done</span>':'<span class="onfo">re-signing players</span>';
  if(R.stage=='fa')return s.fa>30?'<span class="onfk">ready for the season</span>':s.fa>R.fa.day?`<span class="onfk">ready for day ${s.fa}</span>`:'<span class="onfo">signing players</span>';return''}
 
@@ -171,7 +174,7 @@ function onfDeco(n){
 function onfTrHTML(x){const inn=x.t===0,o=inn?x.f:x.t,P=(ids,ks)=>ids.map(id=>{const p=R.pl.find(q=>q.id===id);return p?`${plink(p,esc(p.g+' '+p.n))} (${ovr(p)}, ${M$(p.sal)}, age ${p.age})`:'?'}).concat(ks.map(q=>{const k=R.picks.find(y=>pkKey(y)===q);return k?esc(pkName(k)):'a pick'})).join('<br>')||'nothing';
  const get=inn?P(x.a,x.pa):P(x.b,x.pb),give=inn?P(x.b,x.pb):P(x.a,x.pa);
  return`<div class="onftr"><b>${inn?`${esc(onfNm(o))} (${esc(R.lg.t[o].n)}) offers you`:`You offered ${esc(onfNm(o))} (${esc(R.lg.t[o].n)})`}</b><div><span>You get</span><p>${get}</p></div><div><span>You give</span><p>${give}</p></div>
-  <div class="btns">${inn?B(`onfTrAns(${x.id|0},1)`,'Accept','go')+B(`onfTrAns(${x.id|0},0)`,'Decline'):B(`onfTrAns(${x.id|0},0)`,'Take it back')}</div></div>`}
+  <div class="btns">${inn?B(`onfTrAns(${x.id|0},1)`,'Accept','go')+B(`onfCounter(${x.id|0})`,'Counter')+B(`onfTrAns(${x.id|0},0)`,'Decline'):B(`onfTrAns(${x.id|0},0)`,'Take it back')}</div></div>`}
 function onfTrAns(id,ok){onfSend({t:'tra',id,ok});if(ONF.host)offersUI();else onfToast(ok?'Accepting...':'Answered.')}
 function onfHome(){
  const d=$('modal').querySelector('.dash');if(!d)return;const nx=[...d.querySelectorAll('section.cardx')].find(s=>s.querySelector('button[onclick="startGame()"],button[onclick="playNext()"]')),b=nx&&nx.querySelector('.btns');
@@ -180,7 +183,7 @@ function onfHome(){
   if(g){const r=onfMyRes(0);h=`<div class="onfres ${r.res>0?'w':r.res<0?'l':''}">${r.res>0?'Won':r.res<0?'Lost':'Tied'} ${r.sc[0]}-${r.sc[1]}</div><p class="onfw">${w||'Working out the rest of the games...'}</p>`}
   else if(!m)h=`<p class="onfw">${w}</p>`;
   else{const o=onfOpp(m,0);if(onfHum(o)){const e=(R.onf.hh||[]).find(x=>x.a===0||x.b===0),i=e?e.i:{},n=esc(onfNm(o)),off=!R.onf.seats[o].on;
-    h=`<p class="onfw"><b>${n}</b> runs this team. ${off?`${n} is offline right now.`:i[0]=='play'?`You're in the locker room. The game starts as soon as ${n} is in too.`:i[0]=='sim'?`You want to sim it. It happens if ${n} wants that too.`:i[o]=='play'?`${n} is in the locker room, waiting for you!`:i[o]=='sim'?`${n} wants to sim it.`:'You both have to be here for it to start.'}</p>
+    h=`${onfGsLine(m)}<p class="onfw"><b>${n}</b> runs this team. ${off?`${n} is offline right now.`:i[0]=='play'?`You're in the locker room. The game starts as soon as ${n} is in too.`:i[0]=='sim'?`You want to sim it. It happens if ${n} wants that too.`:i[o]=='play'?`${n} is in the locker room, waiting for you!`:i[o]=='sim'?`${n} wants to sim it.`:'You both have to be here for it to start.'}</p>
      <div class="btns">${i[0]=='play'?B("onfSend({t:'here',v:0});lobby()",'Leave the locker room'):B('startGame()',i[o]=='play'?'Play now':"I'm ready to play",'go')}${i[0]=='sim'?B("onfSend({t:'here',v:0});lobby()","Don't sim"):B('simGame()',i[o]=='sim'?'Yes, sim it':'Sim it')}</div>`}
    else{b.querySelectorAll('button').forEach(x=>{if(/simRest/.test(x.getAttribute('onclick')||''))x.remove()});const l=onfWaitL();b.insertAdjacentHTML('afterend',`<p class="onfw">The week ends when everybody has played. ${l.length>1?`Still to play: ${esc(onfWho(l))}.`:l[0]===0&&onfHumans().length>1?'Everybody else is waiting for you.':''}</p>`)}}
   if(h){b.insertAdjacentHTML('beforebegin',h);b.remove()}}
@@ -240,10 +243,10 @@ function onfNmGet(){const e=$('onfnm');if(e){ONF.name=onfName(e.value);try{local
 async function onfDel(c){if(!confirm(`Delete league ${c}? This cannot be undone.`))return;try{await mlDel(onfSaveKey(c))}catch(e){}onfStart()}
 function onfJoinGo(){const c=($('onfcd').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!=4)return onfStatus('Codes are 4 letters or numbers.','bad');onfJoin(c,onfNmGet())}
 // a new league: settings, then a team
-const ONFN={ql:2,df:1,sl:17,k:-1};
+const ONFN={ql:2,df:1,sl:17,k:-1,fd:0,wk:0,pk:0};
 function onfNewUI(){onfNmGet();const sel=(k,o)=>`<select onchange="ONFN.${k}=+this.value">${o.map(([v,n])=>`<option value="${v}" ${ONFN[k]==v?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
  const T=R.lg.t.map((t,i)=>({i:t.tm!=null?t.tm:i,n:t.n,ab:t.ab||tAbbr(t.n),col:teamCol(i),r:Math.round(teamR(i)),c:t.c,d:t.d}));
- onfOv(`<button onclick="onfStart()">&larr; Back</button><h1>New league</h1><div class="onfset"><label>Quarters ${sel('ql',[[1,'1 min'],[2,'2 min'],[3,'3 min'],[4,'4 min'],[6,'6 min'],[8,'8 min']])}</label><label>Difficulty ${sel('df',DIFFS.map((x,i)=>[i,x.n]))}</label><label>Season ${sel('sl',[[17,'17 games'],[12,'12 games'],[8,'8 games']])}</label></div>
+ onfOv(`<button onclick="onfStart()">&larr; Back</button><h1>New league</h1><div class="onfset"><label>Quarters ${sel('ql',[[1,'1 min'],[2,'2 min'],[3,'3 min'],[4,'4 min'],[6,'6 min'],[8,'8 min']])}</label><label>Difficulty ${sel('df',DIFFS.map((x,i)=>[i,x.n]))}</label><label>Season ${sel('sl',[[17,'17 games'],[12,'12 games'],[8,'8 games']])}</label><label>Rosters ${sel('fd',[[0,'The normal teams'],[1,'Fantasy draft: pick every player']])}</label><label>Time for a week ${sel('wk',ONF_WKT)}</label><label>Time for a draft pick ${sel('pk',ONF_PKT)}</label></div>
  <h2>Pick your team</h2>${onfGrid(T,'onfMake')}${onfSt()}`)}
 function onfGrid(T,fn){let h='';for(const c of[0,1])for(const d of[0,1,2,3]){const l=T.filter(t=>t.c===c&&t.d===d);if(!l.length)continue;
   h+=`<div class="onfg">${l.map(t=>{const col=(Array.isArray(t.col)?t.col:[]).map(x=>/^#[0-9a-f]{3,8}$/i.test(x)?x:'#334155'),off=t.by||t.busy;return`<button ${off?'disabled':''} onclick="${fn}(${t.i|0})" style="border-color:${col[2]||'#334155'}"><i style="background:linear-gradient(135deg,${col[0]||'#334155'},${col[1]||'#1e293b'})">${esc(t.ab||'')}</i><b>${esc(t.n)}</b><small>rating ${t.r|0}${t.rec&&t.rec!='0-0'?' · '+esc(t.rec):''}</small>${t.by?`<em>${esc(t.by)}</em>`:t.busy?'<em>in a game right now</em>':''}</button>`}).join('')}</div>`}return h}
@@ -253,7 +256,8 @@ function onfMake(k){
  R.diff=ONFN.df;R.qlen=ONFN.ql;if(ONFN.sl<17){R.slen=ONFN.sl;R.lg.sched=mkSched(ONFN.sl)}
  if(R.cst&&R.cst[0]){R.st={oc:R.cst[0].oc,dc:R.cst[0].dc,sc:0};['oc','dc'].forEach(x=>{if(R.coach&&R.coach[x])R.coach[x].lv=R.st[x]})}   // everybody starts with the coaches their team has
  try{pwSnap();devSnap(-1)}catch(e){}
- R.onf={code:'',seats:{0:{n:ONF.name,on:1}},gm:[],tr:[],hh:[]};R.onfh={tok:{},gone:{},priv:{}};
+ R.onf={code:'',seats:{0:{n:ONF.name,on:1}},gm:[],tr:[],hh:[],gs:[],t3:[],tm:{wk:ONFN.wk,pk:ONFN.pk}};R.onfh={tok:{},gone:{},priv:{},pid:{},snap:[]};
+ if(ONFN.fd)onfFanMake();
  onfOv(`<h1>Opening your league...</h1>${onfSt()}<div class="btns"><button onclick="netHost(onfHostCb,ONF.name)">Try again</button><button onclick="location.href=onfHref({})">Back</button></div>`);netHost(onfHostCb,ONF.name)}
 function onfCodeUI(){onfOv(`<h1>Your league is open</h1><p>Give your friends this code. They open <b>Online franchise</b>, type it, and pick a team.</p><div class="onfbig">${esc(ONF.code)}</div>
  <div class="btns"><button class="go" onclick="onfCopy()">Copy invite link</button><button onclick="onfOv('');lobby()">Go to my team</button></div><p class="small dim">Friends can join any time while you have the league open. You find the code again on the League page.</p>`,'pop')}

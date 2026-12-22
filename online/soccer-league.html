@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<base href="../soccer/">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pitch Lab Online franchise</title><link rel="stylesheet" href="soccer.css"><link rel="stylesheet" href="../lab3.css">
+<meta name="theme-color" content="#0d1a12"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-192.png"><style>
+/* Online franchise (online/crt.js, crt-ui.js). Under the access-code screens (z-index 100 and up) on purpose. */
+#crov{position:fixed;inset:0;z-index:60;overflow:auto;background:#0b1020;color:#e8eef8;font:15px/1.5 system-ui,sans-serif}#crov[hidden]{display:none}#crov.pop{background:#0b1020d9}
+#crov .crin{max-width:860px;margin:0 auto;padding:24px 20px 60px}#crov.pop .crin{max-width:480px;margin-top:12vh;padding:20px 24px 24px;background:#121a2c;border:1px solid #34456a;border-radius:14px}
+#crov h1{font-size:28px;line-height:1.2;margin:8px 0}#crov h2{font-size:18px;margin:18px 0 8px}#crov a{color:#93c5fd}
+#crov button,#crov input,#crov select,#crfr button{font:inherit;border-radius:9px;border:1px solid #34456a;background:#1e2a44;color:#e8eef8;padding:8px 14px}#crov button,#crfr button{cursor:pointer}#crov button:disabled{opacity:.45;cursor:default}
+#crov .go{background:#2f6fd0;border-color:#4f8ff0;font-weight:700}#crov .crtwo{display:grid;grid-template-columns:1fr 1fr;gap:28px}#crov .crset{display:flex;flex-wrap:wrap;gap:14px;align-items:end}#crov .crset label{display:grid;gap:4px}
+.crcode{font:700 1.2em/1.2 ui-monospace,monospace!important;letter-spacing:.18em;color:#f5c542!important;text-transform:uppercase}#crov input.crcode{width:6.5em}#crov .crbig{font:800 60px/1.1 ui-monospace,monospace;letter-spacing:.18em;color:#f5c542;margin:16px 0}
+#crst{min-height:1.5em}#crst.bad,.crnote.bad{color:#ff9b8f}#crst.ok{color:#8ee6a6}#crov .dim,#ui .dim{color:#9fb0cc}#crov .row{display:flex;gap:8px;flex-wrap:wrap}
+.crsv{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #24304c}.crsv span{flex:1;min-width:150px}.crsv small{display:block;color:#9fb0cc}
+.crg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}#crov .crg button{display:grid;grid-template-columns:44px 1fr;column-gap:10px;text-align:left;padding:8px;background:#121a2c}.crg i{grid-row:1/3;width:44px;height:44px;box-sizing:border-box;border:3px solid;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 12px/1 system-ui;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}.crg b{font-size:14px;line-height:1.25;align-self:end}.crg small{color:#9fb0cc}
+#crpill{position:fixed;right:10px;bottom:10px;z-index:50;font:600 13px/1.3 system-ui,sans-serif;background:#121a2cee;border:1px solid #34456a;color:#e8eef8;border-radius:999px;padding:7px 14px;cursor:pointer;max-width:70vw;margin:0}#crpill.me{border-color:#f5c542;color:#f5c542}#crpill.bad{color:#ff9b8f}#crpill[hidden]{display:none}
+#crtoast{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(560px,92vw)}#crtoast>div{font:600 14px/1.35 system-ui,sans-serif;background:#121a2c;border:1px solid #4f8ff0;color:#e8eef8;border-radius:10px;padding:8px 14px;text-align:center}#crtoast>.bad{border-color:#b4533f;color:#ffd5cc}
+#crfr{position:fixed;inset:0;z-index:55;background:#0b1020;display:flex;flex-direction:column}#crfr iframe{flex:1;border:0;width:100%}.crbar{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:6px 12px;font:14px/1.3 system-ui,sans-serif;color:#e8eef8}
+#ui .cols>.card{overflow-x:auto}#ui .crb{white-space:normal;min-width:190px}#ui .crb button{margin:2px}
+#crchat{max-height:260px;overflow:auto;overflow-wrap:anywhere}#crchat p{margin:0 0 5px}#ui .crw{margin:6px 0}#ui .crck{display:block;margin:10px 0}#ui #crsayi{flex:1;min-width:0}
+@media (max-width:640px){#crov .crtwo{grid-template-columns:1fr;gap:0}}
+</style>
+</head>
+<body>
+<div id="ui"></div>
+<div id="gamewrap" hidden><canvas id="cv"></canvas><div id="gtop"><button onclick="gameMenu()">Menu</button></div></div>
+<div id="modal" hidden></div>
+<!-- Pitch Lab online: Online franchise: one league, everybody runs a team. Made by build/online-pages.py from soccer/index.html (do not edit by hand). The <base> above makes every address on this page start from the game's folder; see online/README.md. -->
+<script>const NET_GAME='soccerlg-',GOL_PAGE='../online/soccer.html',GOL_SPORT='soccer',NET_LIMIT=8;
+</script>
+<script src="../online/crt-box.js"></script>
+<script src="index.bundle.js"></script>
+<script src="../online/vendor/peerjs.min.js"></script>
+<script src="../online/net.js"></script>
+<script src="../online/crt.js"></script>
+<script src="../online/crt-ui.js"></script>
+
+<script>if(typeof STORE_BOX=="undefined"||typeof fcShotCalc!="function"||typeof gkReach!="function"||typeof icPlan!="function"||typeof lc2Begin!="function"||typeof hInit!="function"||typeof hDraw!="function"||typeof hStep!="function"||typeof simGame!="function"||typeof newLeague!="function"||typeof userControls!="function"||typeof lkGate!="function"||typeof fcBuild!="function"||typeof slGate!="function"||typeof coachSug!="function"||typeof hlUI!="function"||typeof cupPlay!="function"||typeof careerGo!="function"||typeof pickMode!="function"||typeof tutStart!="function"||typeof addDiv2!="function"||typeof callRunGo!="function"||typeof ssOpen!="function"||typeof spPlan!="function"||typeof mcPick!="function"||typeof lkFigure!="function"||typeof anPose!="function"||typeof a3ShotOK!="function"||typeof spStep!="function"||typeof ballSkin!="function"||typeof skMove!="function"||typeof brkPlan!="function"||typeof koCheck!="function"||typeof ccHTML!="function"||typeof p3Coming!="function"||typeof s3Plan!="function"||typeof k3Bar!="function"||typeof c4Fit!="function"||typeof gk4Hold!="function"){document.body.innerHTML='<div style="font:16px sans-serif;color:#fff;padding:30px">Some game files are missing. Re-download the whole folder and open soccer/index.html again.</div>'}else hInit();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('../sw.js').catch(()=>{});</script>
+</body></html>

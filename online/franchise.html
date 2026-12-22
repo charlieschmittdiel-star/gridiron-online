@@ -24,6 +24,13 @@
 #onfpill{position:fixed;right:10px;bottom:10px;z-index:50;font:600 13px/1.3 system-ui,sans-serif;background:#14211aee;border:1px solid #3d5a47;color:#e8f0ea;border-radius:999px;padding:6px 14px;cursor:pointer;max-width:70vw}#onfpill b{color:#f5c542;letter-spacing:.12em}#onfpill.bad{border-color:#b4533f;color:#ffc9bf}
 #onftoast{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(560px,92vw)}#onftoast>*{pointer-events:auto;font:600 14px/1.35 system-ui,sans-serif;background:#14211a;border:1px solid #3fa363;color:#e8f0ea;border-radius:10px;padding:8px 14px;text-align:center}#onftoast>button{cursor:pointer}#onftoast>.bad{border-color:#b4533f;color:#ffd5cc}
 #onffr{position:fixed;inset:0;z-index:55;background:#0b120e;display:flex;flex-direction:column}#onffr iframe{flex:1;border:0;width:100%}.onfbar{display:flex;gap:12px;align-items:center;padding:6px 12px;font:14px/1.3 system-ui,sans-serif;color:#e8f0ea;background:#14211a}.onfbar span{flex:1;color:#9fb5a6}.onfbar button{font:inherit;border-radius:8px;border:1px solid #3d5a47;background:#22382b;color:#e8f0ea;padding:4px 12px;cursor:pointer}
+/* the clock, and the league chat (onf-plus.js) */
+.onfclk{font:700 1em/1 ui-monospace,monospace;font-style:normal;color:#f5c542}.onfclk.low{color:#ff9b8f}
+#onfcb{position:fixed;right:10px;bottom:46px;z-index:58;font:600 15px/1.2 system-ui,sans-serif;background:#14211aee;border:1px solid #3d5a47;color:#e8f0ea;border-radius:999px;padding:7px 13px;cursor:pointer;margin:0}#onfcb.new{border-color:#f5c542;color:#f5c542}#onfcb[hidden],#onfcw[hidden]{display:none}
+#onfcw{position:fixed;right:10px;bottom:88px;z-index:59;width:min(340px,calc(100vw - 20px));height:min(440px,calc(100vh - 110px));display:flex;flex-direction:column;background:#0f1a14;border:1px solid #3d5a47;border-radius:14px;overflow:hidden;font:14px/1.4 system-ui,sans-serif;color:#e8f0ea}
+#onfcl{flex:1;overflow:auto;padding:10px 12px;overflow-wrap:anywhere}#onfcl p{margin:0 0 7px}#onfcl b{color:#f5c542}#onfcl .sys{color:#9fb5a6;font-size:13px}
+#onfce{display:flex;flex-wrap:wrap;gap:5px;padding:6px 10px}#onfcf{display:flex;gap:6px;padding:0 10px 10px}#onfcw #onfcf input{flex:1;min-width:0;font:inherit;border-radius:9px;border:1px solid #3d5a47;background:#14211a;color:#e8f0ea;padding:7px 10px;margin:0}
+#onfcw button{font:inherit;border-radius:8px;border:1px solid #3d5a47;background:#22382b;color:#e8f0ea;padding:4px 9px;cursor:pointer;margin:0}
 /* parts of the game's own pages */
 .onfw{color:#f5c542}.onfo{color:#f5c542}.onfk{color:#8ee6a6}.onfres{font-size:26px;font-weight:800;margin:6px 0}.onfres.w{color:#8ee6a6}.onfres.l{color:#ff9b8f}.onfn{background:#dc2626;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}
 .onfjoin{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0}.onfjoin>b{font:800 34px/1 ui-monospace,monospace;letter-spacing:.18em;color:#f5c542}
@@ -48,5 +55,5 @@
 <div id="modal" hidden></div>
 <script src="online/box.js"></script><script src="index.bundle.js"></script>
 <script>/* rooms of leagues: up to 32 people, and codes of their own */var NET_GAME='fr-',NET_LIMIT=32</script>
-<script src="online/vendor/peerjs.min.js"></script><script src="online/net.js"></script><script src="online/onf-sync.js"></script><script src="online/onf-host.js"></script><script src="online/onf.js"></script>
+<script src="online/vendor/peerjs.min.js"></script><script src="online/net.js"></script><script src="online/onf-sync.js"></script><script src="online/onf-host.js"></script><script src="online/onf.js"></script><script src="online/onf-plus.js"></script><script src="online/onf-deals.js"></script>
 </body></html>

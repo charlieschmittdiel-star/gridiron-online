@@ -9,8 +9,10 @@ free public PeerJS server only introduces the browsers; the game data then goes 
 | `franchise.html` | **Online franchise** (football): a league with friends. See the next section. |
 | `football.html` | **Milestones 1-3**, watch a friend's game or play it with them: the normal football page plus the online panel. Now the page for games between two people of a league. |
 | `hoops.html`, `soccer.html` | **Hardwood Lab and Pitch Lab online**: watch a friend's game or play it as Player 2. Made by `build/online-pages.py` from the built game pages (don't edit by hand). |
+| `hoops-league.html`, `soccer-league.html` | **Online franchise** for Hardwood Lab and Pitch Lab. Also made by `build/online-pages.py`. See "Online franchise (basketball and soccer)". |
 | `court.js` | Basketball and soccer, watching: the host sends the game, a guest draws it (details under "Hardwood Lab and Pitch Lab" below). Football's `watch.js`, for the two "court" games. |
 | `cp2.js` | Basketball and soccer, Player 2: a guest plays the other team through the game's own couch mode. |
+| `clobby.js` | Basketball and soccer: the lobby for friendlies, and Player 2's bench (B) and timeouts (T, basketball). |
 | `watch.js` | Milestone 1: the host sends the game, a guest draws it (details below). |
 | `p2.js` | Milestones 2 and 3: a guest plays as Player 2, through the game's own 2-player couch mode, and runs their own team: snaps, timeouts, 4th downs, extra points, onside kicks (details below). |
 | `rejoin.js` | Getting back in after a dropped connection: the guest's page rejoins by itself, the host keeps Player 2's seat for 30 seconds. All three games. |
@@ -43,7 +45,10 @@ nobody has (up to 32 people). It is the normal franchise mode with these rules:
 - **The host leaves:** the league closes. It is saved in the host's browser (IndexedDB `gridiron-slots`, key
   `online:CODE`, in the saves list under Online franchise) and opens again with the same code. While it is closed nobody
   can play in it: there is no server.
-- The host sets quarter length and difficulty. No cheats, undo, backups or import/export.
+- The host sets quarter length and difficulty. No cheats, undo or import/export.
+- **Host tools, backups, chat, rivals, alerts, live games** are in `onf-plus.js`. A backup file also hands the league to a
+  new host. **Trade ideas, counteroffers and the fantasy draft** are in `onf-deals.js`. A game between two people that
+  drops can go on from where it was (`match.js`).
 
 | File | What it is |
 |---|---|
@@ -52,6 +57,7 @@ nobody has (up to 32 people). It is the normal franchise mode with these rules:
 | `onf-sync.js` | One league on every computer: swapping a friend's team into place 0, whose data is whose, sending changes. |
 | `onf-host.js` | The host's side: weeks, playoffs, draft, free agency, trades, seats, checking what friends send, saving. |
 | `onf.js` | The start screens, the league page, and what the game's own buttons do in an online league. |
+| `onf-plus.js`, `onf-deals.js` | The extras listed above. After `onf.js`, each wraps what is there. |
 | `match.js` | A game between two humans: `football.html?match=1` in a frame over the league, using Player 2 (below). |
 
 The host's browser owns the league; read the top of `onf-sync.js` first. If you add something to the save (`R`) that is
@@ -62,6 +68,27 @@ Test: `node build/online-test/franchise-test.js` (`--part league`, `season`, `ma
 
 `football.html` by itself (watching, Player 2, friendlies: the milestones below) now goes to Online franchise; only games
 between two humans use it. Add `?solo=1` to open it the old way, as the tests do.
+
+## Online franchise (basketball and soccer)
+
+`online/hoops-league.html` and `online/soccer-league.html` (a link in the online panel of `hoops.html` / `soccer.html`), up
+to 8 people. A day starts when everybody has played or simmed. Two friends who meet play it live (Simming needs both).
+Trades (basketball) and bids (soccer) with a friend are offers. The league is saved in the host's browser (IndexedDB
+`crtOnline`) and is open while the host has it open. There are no turn timers, and a game between two friends that is
+stopped starts over.
+
+| File | What it is |
+|---|---|
+| `crt-box.js` | Before the game: the save's keys live in memory here, so offline saves are never touched. Turns off what can't work online. |
+| `crt.js` | The league: swapping a person's team into place 0, whose data is whose, making a day, checking what friends send, saving. |
+| `crt-ui.js` | The start screen, the league page, offers, chat, alerts, backups, and what the game's own pages show differently. |
+| `cmatch.js` | A game between two friends: `hoops.html?match=1` in a frame over the league. |
+
+How a day is made: the host runs the game's own `simDay` once, keeps every result, then runs it again from each friend's
+side with the same results and keeps only that friend's own things (money, news, box scores). Friends' changes go to the
+host as differences (`{t:'pt'}`), are checked (`crPatch`) and come back to everybody (`{t:'u'}`). If you add something to
+the save that everybody shares, add its name to `CRG` in `crt.js`; everything else counts as one person's own. If it holds
+team numbers, teach `crSwap` to swap them.
 
 ## Trying it
 
@@ -110,8 +137,7 @@ own keys (couch mode's WASD-only split is off while a friend plays). Season and 
 drills. Watching, the replays, sounds, chat, "Even out lag" and getting back in after a dropped connection work as in
 football; a Player 2 who drops is covered by the CPU until they're back (there's no snap to wait at). In Pitch Lab with
 "kick-off pass" on, everyone waits for the host's kick-off, as in a normal game. On Player 2's screen their own
-player moves at once, as in football (`gp2Pred` in cp2.js). Not yet in these two: the lobby and online friendlies, and
-Player 2's own timeouts and substitutions.
+player moves at once, as in football (`gp2Pred` in cp2.js). The lobby, friendlies and Player 2's timeouts and substitutions are in `clobby.js`.
 
 **Connection test (milestone 0):** open `online/dot.html` on two devices, **Host a room** on one, type the code on the
 other (or open `dot.html?join=CODE`). Move with WASD / the arrow keys, or hold a finger on the field.
@@ -318,6 +344,10 @@ chat, notes and evening out lag, `relay-test.js` checks the relay fallback, rela
 `--game soccer` check Hardwood Lab and Pitch Lab: watching, sounds, replays, Player 2, a dropped connection, chat. See the top of each file for how to run them; `lib.js` is what
 they share.
 
+`franchise2-test.js --part tools|deals|resume|fantasy` covers football's `onf-plus.js` and `onf-deals.js`.
+`crt-test.js --game hoops|soccer --part season|deals|match|cup|friendly` covers the basketball and soccer leagues and
+`clobby.js`; after every stage it compares each friend's league with the host's. Run at most 4 at a time.
+
 ## Rules for later work
 
 - Bump `NET_PROTO` in `net.js` whenever a message changes shape, so old cached copies are told to refresh.
@@ -339,8 +369,6 @@ they share.
 
 ## Later
 
-- **More for Hardwood Lab and Pitch Lab online**: the lobby and online friendlies (lobby.js is football's), and Player 2's
-  timeouts and substitutions.
 - **Career mode online.** Couch mode stays out of career on purpose (in career you are one player, and the game saves
   that player's stats): watching a career game works, playing one as Player 2 doesn't.
 - **A dependable relay.** See "Connecting" above: a TURN service's login address in `NET_ICE_URL`.

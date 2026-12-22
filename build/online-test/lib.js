@@ -20,7 +20,7 @@ async function setup(){
   async open(tag,store,query){const c=await b.newContext({viewport:{width:1100,height:700}});
    await c.route(u=>!u.href.startsWith(BASE)&&!u.href.includes('127.0.0.1'),r=>r.abort());
    const p=await c.newPage();
-   p.on('pageerror',e=>errs.push(tag+': '+e.message));p.on('console',m=>{if(m.type()=='error'&&!/ERR_FAILED|ERR_CONNECTION/.test(m.text()))errs.push(tag+': '+m.text().slice(0,200))});
+   p.on('pageerror',e=>errs.push(tag+': '+e.message));p.on('console',m=>{if(m.type()=='error'&&!/ERR_FAILED|ERR_CONNECTION/.test(m.text()))errs.push(tag+': '+m.text().slice(0,1200))});
    await p.addInitScript(store=>{if(sessionStorage.getItem('t'))return;sessionStorage.setItem('t','1');for(const k in store)localStorage.setItem(k,store[k])},{...store,gddev:'TEST-ABCD'});
    const strip=()=>p.evaluate(()=>setInterval(()=>[...document.body.children].forEach(e=>{if(e.id!='golp'&&e.id!='gp2bar'&&+getComputedStyle(e).zIndex>=100)e.remove()}),200));
    await p.goto(T.PAGE+(query||''));await p.waitForTimeout(1500);   // (T.PAGE: a test may switch to another online page)
