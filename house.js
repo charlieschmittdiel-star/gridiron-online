@@ -134,7 +134,7 @@ function hsSolid(x,y,r){const I=HD.in,d=hsData(I.id);for(const [a,b] of[[-r,-r],
 // standing in something (you put it there, or got up from it): the closest free spot
 function hsFree(){const I=HD.in,me=I.me;if(!hsSolid(me.x,me.y,10))return;for(let d=8;d<900;d+=8)for(let a=0;a<6.28;a+=.4){const x=me.x+Math.cos(a)*d,y=me.y+Math.sin(a)*d;if(!hsSolid(x,y,10)){me.x=x;me.y=y;return}}me.x=I.door[0];me.y=I.door[1]-.45*HC}
 function hsStep(dt){const I=HD.in,me=I.me;I.t+=dt;HD.t+=dt;if(HD.msgT>0&&(HD.msgT-=dt)<=0){const m=$('hdmsg');if(m)m.classList.remove('on')}
- let dx=0,dy=0;if(!HD.pan&&!I.ed){dx=(HDK.d||HDK.arrowright?1:0)-(HDK.a||HDK.arrowleft?1:0);dy=(HDK.s||HDK.arrowdown?1:0)-(HDK.w||HDK.arrowup?1:0)}const l=Math.hypot(dx,dy);
+ let dx=0,dy=0;if(!HD.pan&&!I.ed){dx=(HDK.d||HDK.arrowright?1:0)-(HDK.a||HDK.arrowleft?1:0);dy=(HDK.s||HDK.arrowdown?1:0)-(HDK.w||HDK.arrowup?1:0);if(typeof h3Dir=='function')[dx,dy]=h3Dir(dx,dy)}const l=Math.hypot(dx,dy);
  if(l&&I.sit){me.x=I.sit.x0;me.y=I.sit.y0;I.sit=null;hsFree()}
  if(l){const sp=HDK.shift?230:140,nx=me.x+dx/l*sp*dt,ny=me.y+dy/l*sp*dt;if(!hsSolid(nx,me.y,10))me.x=nx;if(!hsSolid(me.x,ny,10))me.y=ny;me.ph+=dt*(HDK.shift?17:12);let df=Math.atan2(dy,dx)-me.a;df=Math.atan2(Math.sin(df),Math.cos(df));me.a+=df*Math.min(1,dt*14)}else me.ph*=.8;
  // the closest thing that does something
