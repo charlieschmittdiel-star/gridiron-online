@@ -205,7 +205,7 @@ function hdResize(){if(!HD)return;const c=HD.cv,dpr=Math.min(2,globalThis.device
 addEventListener('resize',()=>{try{hdResize()}catch(e){}});
 function hdFrame(ts){if(!HD||!HD.on)return;const dt=HD.last?Math.min(.05,(ts-HD.last)/1000):0;HD.last=ts;try{hdStep(dt);hdDraw()}catch(e){console.error(e)}requestAnimationFrame(hdFrame)}
 function hdStep(dt){const me=HD.me;HD.t+=dt;if(HD.msgT>0&&(HD.msgT-=dt)<=0){const m=$('hdmsg');if(m)m.classList.remove('on')}
- if(HD.drive&&typeof hdCarStep=='function')hdCarStep(dt);else{let dx=0,dy=0;if(!HD.pan){dx=(HDK.d?1:0)-(HDK.a?1:0);dy=(HDK.s?1:0)-(HDK.w?1:0)}const l=Math.hypot(dx,dy),run=HDK.shift?1:0,sp=run?330:200;
+ if(HD.drive&&typeof hdCarStep=='function')hdCarStep(dt);else{let dx=0,dy=0;if(!HD.pan){dx=(HDK.d?1:0)-(HDK.a?1:0);dy=(HDK.s?1:0)-(HDK.w?1:0);if(typeof h3Dir=='function')[dx,dy]=h3Dir(dx,dy)}const l=Math.hypot(dx,dy),run=HDK.shift?1:0,sp=run?330:200;
  let vx=l?dx/l*sp:0,vy=l?dy/l*sp:0;if(me.jk>0){me.jk-=dt;vx+=me.jx;vy+=me.jy}if(me.spin>0){me.spin-=dt;me.a+=dt*18;vx*=1.15;vy*=1.15}
  const nx=me.x+vx*dt,ny=me.y+vy*dt;if(!hdSolid(nx,me.y,10))me.x=nx;if(!hdSolid(me.x,ny,10))me.y=ny;
  me.mv=l?1:0;if(l){me.ph+=dt*(run?17:12);if(me.spin<=0){let df=Math.atan2(dy,dx)-me.a;df=Math.atan2(Math.sin(df),Math.cos(df));me.a+=df*Math.min(1,dt*14)}}else me.ph*=.8}

@@ -24,6 +24,12 @@ The career Neighborhood (football's `hood.js` and the files after it) also runs 
 opens `town/index.html` in a frame over the game and passes your career back and forth (`town/t-shim.js` stands in for the
 football parts the Neighborhood uses, `town/t-port.js` does the basketball and soccer gear).
 
+The Neighborhood is drawn in 3D (WebGL2, no library) by five files that load last: `hood3d.js` (the engine), `hood3dm.js`
+(people, cars, animals), `hood3dw.js` (the town, areas and race tracks), `hood3di.js` (inside your houses) and `hood3dc.js`
+(camera, controls and each frame). The old flat map is still in `hood.js` and does all the thinking; the 3D files only draw it,
+and it comes back by itself if a computer has no WebGL2 or "3D Neighborhood" is switched off on the Game features page.
+New furniture in `house.js` shows up as a plain block until it gets a model in `H3_IT` (`hood3di.js`).
+
 Street basketball and street soccer in the Neighborhood run on the real game engines: `realstreet.js` opens
 `hoops/street.html` (a 2 on 2 on the Hardwood Lab court) or `soccer/street.html` (a 5 a side on the Pitch Lab pitch) in a
 frame over the map, sends your ratings and the crew, and takes the score back. Those two pages are copies of `hoops/index.html`
