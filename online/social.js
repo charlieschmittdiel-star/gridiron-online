@@ -87,3 +87,19 @@ function golEvenFlush(){
  const now=performance.now(),due=Math.max(now+(ms||0),GSO.evDue);GSO.evDue=due;
  const init={key:e.key,code:e.code,location:e.location,repeat:e.repeat,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,altKey:e.altKey,metaKey:e.metaKey,bubbles:true,cancelable:true};
  GSO.q.push({type,init,tg,due});if(!GSO.qT)GSO.qT=setTimeout(golEvenFlush,Math.max(0,GSO.q[0].due-now))},true));
+
+// ---------- the panel's boxes fade ----------
+// Left alone for GOL_FADE_MS, the boxes turn see-through so they don't hide the game. They come back under the mouse,
+// at a tap, while typing in them, and when something changes (a new note, someone joins or leaves).
+const GOL_FADE_MS=5000;
+{const el=$('golp');if(el){
+ const s=document.createElement('style');
+ s.textContent='#golp{transition:opacity .6s}#golp.golfade{opacity:.25}#golp.golfade:hover,#golp.golfade:focus-within{opacity:1;transition-duration:.15s}';
+ document.head.appendChild(s);
+ let last='',since=performance.now();
+ const wake=()=>{since=performance.now();el.classList.remove('golfade')};
+ ['pointerdown','pointermove','pointerleave','keydown','input'].forEach(t=>el.addEventListener(t,wake));
+ setInterval(()=>{
+  const now=[GOL.role,GOL.mini,GOL.open,GOL.status&&GOL.status[0],GOL.guests.size,(GOL.who||[]).length,GP2.id,GP2.me,GP2.who].join('|');
+  if(now!==last){last=now;wake()}
+  else if(!GSO.open&&performance.now()-since>GOL_FADE_MS)el.classList.add('golfade')},250)}}
