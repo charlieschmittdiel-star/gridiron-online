@@ -11,11 +11,11 @@ const tfOn=()=>typeof feat=='function'&&feat('traffic');
 // else); loops go round a block forever.
 const TF_LANES=[
  {p:[[-90,767],[4290,767]]},{p:[[4290,723],[-90,723]]},
- {p:[[1123,-90],[1123,2890]]},{p:[[1167,2890],[1167,-90]]},
- {p:[[2583,-90],[2583,2890]]},{p:[[2627,2890],[2627,-90]]},
+ {p:[[1123,-90],[1123,2578],[-90,2578]]},{p:[[-90,2612],[1167,2612],[1167,-90]]},
+ {p:[[2583,-90],[2583,6262],[14090,6262]]},{p:[[14090,6218],[2627,6218],[2627,-90]]},         // over the bay to the city (city.js) and out to the desert
  {p:[[-90,1967],[4290,1967]]},{p:[[4290,1923],[-90,1923]]},
  {p:[[-90,2612],[4047,2612],[4047,723],[-90,723]]},{p:[[-90,767],[4003,767],[4003,2578],[-90,2578]]},
- {p:[[-90,1312],[1123,1312],[1123,2890]]},{p:[[1167,2890],[1167,1278],[-90,1278]]},
+ {p:[[-90,1312],[1123,1312],[1123,2578],[-90,2578]]},{p:[[-90,2612],[1167,2612],[1167,1278],[-90,1278]]},
  {p:[[1167,767],[2583,767],[2583,1923],[1167,1923]],loop:1},{p:[[2627,723],[1123,723],[1123,1967],[2627,1967]],loop:1}];
 TF_LANES.forEach(L=>{const P0=L.loop?L.p.concat([L.p[0]]):L.p;L.q=P0;L.d=[0];for(let i=1;i<P0.length;i++)L.d.push(L.d[i-1]+Math.hypot(P0[i][0]-P0[i-1][0],P0[i][1]-P0[i-1][1]));L.len=L.d[L.d.length-1]});
 function tfAt(L,s){if(L.loop){s%=L.len;if(s<0)s+=L.len}else s=clamp(s,0,L.len);let i=1;while(i<L.d.length-1&&L.d[i]<s)i++;const a=L.q[i-1],b=L.q[i],k=(s-L.d[i-1])/((L.d[i]-L.d[i-1])||1);return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}
@@ -28,7 +28,7 @@ function tfMake(i,L,s){const r=rnd();let kind='car',acc=0;for(const [k,w] of TF_
  const st=kind=='car'?TF_STY[(rnd()*TF_STY.length)|0]:'',c=st=='taxi'?'#facc15':st=='police'?'#f8fafc':TF_COL[(rnd()*TF_COL.length)|0];
  return{i,L,s,v:0,lo:0,lt:0,kind,st,c:kind=='bus'?'#facc15':c,top:kind=='bus'?200:kind=='van'?250:250+rnd()*90,len:kind=='bus'?97:kind=='van'?52:Math.round(hdBodyOf(st).L*.62),wid:kind=='bus'?17.5:16,
   wait:0,honk:0,say:'',sayT:0,ghost:0,hitC:0,x:0,y:0,a:0,gone:0}}
-function tfInit(){if(!HD)return;HD.tf=[];if(!tfOn())return;const thr=TF_LANES.filter(L=>!L.loop),loops=TF_LANES.filter(L=>L.loop);let i=0;
+function tfInit(){if(!HD)return;HD.tf=[];if(!tfOn())return;const thr=TF_LANES.filter(L=>!L.loop),loops=TF_LANES.filter(L=>L.loop&&!L.city);let i=0;
  loops.forEach(L=>{for(let k=0;k<2;k++)HD.tf.push(tfMake(i++,L,k*L.len/2+rnd()*200))});
  for(let k=0;k<14;k++){const L=thr[k%thr.length];HD.tf.push(tfMake(i++,L,200+rnd()*(L.len-400)))}
  HD.tf.forEach(t=>{tfPlace(t);t.v=t.top*.8})}
@@ -38,7 +38,7 @@ function tfPlace(t){const L=t.L,a=tfAt(L,t.s-18),b=tfAt(L,t.s+18),m=[(a[0]+b[0])
 function tfAhead(t){const c=Math.cos(t.a),s=Math.sin(t.a),look=40+t.v*.55+t.len;let best=0;
  const chk=(x,y,w,obj,still)=>{const dx=x-t.x,dy=y-t.y,f=dx*c+dy*s,l=Math.abs(-dx*s+dy*c);if(f>t.len*.5&&f<look&&l<w+t.wid&&(!best||f<best.f))best={f,obj,still}};
  if(HD.car&&feat('cars'))chk(HD.car.x,HD.car.y,16,'car',Math.abs(HD.car.v)<5&&!HD.drive);
- if(!HD.drive)chk(HD.me.x,HD.me.y,12,'me',0);
+ if(!HD.drive&&!HD.boat&&!HD.fly&&!HD.chute)chk(HD.me.x,HD.me.y,12,'me',0);
  if(t.ghost<=0)HD.tf.forEach(o=>{if(o!==t&&!o.gone)chk(o.x,o.y,o.wid,o,o.v<5)});
  if(HD.husk)chk(HD.husk.x,HD.husk.y,18,'husk',1);[HD.tow,HD.towLeave].forEach(T=>{if(T&&T.x!=null&&T.ph!='wait')chk(T.x,T.y,18,'tow',T.ph=='hook')});
  (HD.tfX||[]).forEach(o=>chk(o.x,o.y,o.w||16,'x',1));
@@ -64,7 +64,7 @@ function tfStep(dt){if(!HD)return;if(!tfOn()){HD.tf=[];return}if(!HD.tf)tfInit()
   if(!L.loop&&t.s>=L.len-5){t.gone=1+rnd()*3;t.x=-999;t.y=-999;return}
   tfPlace(t);
   // you on foot, too close to a moving car
-  if(!HD.drive&&t.v>90&&Math.hypot(HD.me.x-t.x,HD.me.y-t.y)<t.len*.5+10&&!(HD.tfKO>0)){HD.tfKO=3;const me=HD.me,d=Math.hypot(me.x-t.x,me.y-t.y)||1;me.spin=.9;me.jk=.25;me.jx=(me.x-t.x)/d*520;me.jy=(me.y-t.y)/d*520;t.stop=1.5;t.v=0;t.say='Whoa! Sorry!';t.sayT=1.8;hdToast('Ouch! Look both ways before you cross.')}
+  if(!HD.drive&&!HD.boat&&!HD.fly&&!HD.chute&&t.v>90&&Math.hypot(HD.me.x-t.x,HD.me.y-t.y)<t.len*.5+10&&!(HD.tfKO>0)){HD.tfKO=3;const me=HD.me,d=Math.hypot(me.x-t.x,me.y-t.y)||1;me.spin=.9;me.jk=.25;me.jx=(me.x-t.x)/d*520;me.jy=(me.y-t.y)/d*520;t.stop=1.5;t.v=0;t.say='Whoa! Sorry!';t.sayT=1.8;hdToast('Ouch! Look both ways before you cross.')}
   // your car hit this one
   if(HD.car&&HD.drive&&t.hitC<=0&&Math.hypot(HD.car.x-t.x,HD.car.y-t.y)<t.len*.5+30&&Math.abs(HD.car.v)>140){t.hitC=3;t.stop=2;t.v=0;t.say=['Hey!!','My car!','Are you kidding me?!','Learn to drive!'][rnd()*4|0];t.sayT=2}});
  if(HD.tfKO>0)HD.tfKO-=dt}

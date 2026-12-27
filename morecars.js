@@ -24,7 +24,7 @@ const mcOn=()=>typeof feat=='function'&&feat('cars');
    all.push([o.y,()=>{g.save();g.translate(o.x,o.y);g.scale(.62,.62);hdCarTop(g,0,0,o.a,o.c,o.st);g.restore()}])})}catch(e){console.error(e)}}}
 // more traffic: extra cars on every lane, spread out and never right on top of you
 if(typeof tfInit=='function'){const _ti=tfInit;tfInit=function(...a){const r=_ti.apply(this,a);try{if(HD&&HD.tf&&HD.tf.length&&tfOn()){let i=HD.tf.reduce((m,t)=>Math.max(m,t.i),0)+1;
-   TF_LANES.forEach(L=>{const want=Math.min(L.hw?4:L.loop?4:5,Math.floor(L.len/600));
+   TF_LANES.forEach(L=>{if(L.city)return;const want=Math.min(L.hw?4:L.loop?4:5,Math.floor(L.len/600));
     for(let tries=0;tries<30&&HD.tf.filter(o=>o.L===L).length<want;tries++){const s=L.hw&&L.hs?L.hs[0]+rnd()*(L.hs[1]-L.hs[0]):200+rnd()*(L.len-400),p=tfAt(L,s);
      if(Math.hypot(p[0]-HD.me.x,p[1]-HD.me.y)<400||HD.tf.some(o=>Math.hypot(o.x-p[0],o.y-p[1])<150))continue;
      const t=tfMake(i++,L,s);tfPlace(t);t.v=t.top*.8;HD.tf.push(t)}})}}catch(e){console.error(e)}return r}}

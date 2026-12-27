@@ -18,11 +18,12 @@ if(typeof SPW!='object'||typeof rcGo!='function')return;
 const MAP={};['x','y','w','h','cx','cy','Ls','Ro','Ri','Rm','L','s0'].forEach(k=>MAP[k]=SPW[k]);
 const BIG={x:4700,y:350,w:4100,h:2100,cx:6750,cy:1400,Ls:1000,Ro:790,Ri:450};BIG.Rm=(BIG.Ro+BIG.Ri)/2;BIG.L=4*BIG.Ls+2*Math.PI*BIG.Rm;BIG.s0=BIG.Ls;
 let big=false,pic=null;RC2.big=BIG;RC2.reset=()=>{pic=null};
+const bigIn=o=>o.x>BIG.x&&o.x<BIG.x+BIG.w&&o.y>BIG.y&&o.y<BIG.y+BIG.h;
 function bigOn(){if(big)return;big=true;Object.assign(SPW,BIG)}
-function bigOff(){if(!big)return;big=false;Object.assign(SPW,MAP);
+function bigOff(still){if(!big)return;big=false;Object.assign(SPW,MAP);if(still)return;
  // anyone still out at the big track goes back outside the gate
- try{const C=HD&&HD.car;if(C&&C.x>HDW-20){C.x=MAP.cx+80;C.y=MAP.y-38;C.a=0;C.v=0;C.slip=0;if(HD.drive){HD.me.x=C.x;HD.me.y=C.y}if(typeof hdCarSave=='function')hdCarSave()}
-  if(HD&&HD.me&&HD.me.x>HDW-20){HD.me.x=MAP.cx;HD.me.y=MAP.y-40}}catch(e){console.error(e)}}
+ try{const C=HD&&HD.car;if(C&&bigIn(C)){C.x=MAP.cx+80;C.y=MAP.y-38;C.a=0;C.v=0;C.slip=0;if(HD.drive){HD.me.x=C.x;HD.me.y=C.y}if(typeof hdCarSave=='function')hdCarSave()}
+  if(HD&&HD.me&&bigIn(HD.me)){HD.me.x=MAP.cx;HD.me.y=MAP.y-40}}catch(e){console.error(e)}}
 // the big track's picture, drawn once (at half size, to keep it light) with race.js's own drawing
 function bigPic(){if(pic)return pic;const was=big;bigOn();try{const c=document.createElement('canvas'),K=.5;c.width=Math.ceil(BIG.w*K);c.height=Math.ceil(BIG.h*K);const g=c.getContext('2d');if(!g||!g.fillRect)return null;
   g.scale(K,K);g.translate(-BIG.x,-BIG.y);if(RC2.draw){RC2.draw(g);pic=c;return c}rcDraw(g);
@@ -30,7 +31,7 @@ function bigPic(){if(pic)return pic;const was=big;bigOn();try{const c=document.c
   const sd={v:11},r=()=>(sd.v=(sd.v*16807)%2147483647)/2147483647,cols=['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#f8fafc','#111827','#ec4899','#14b8a6','#facc15'],sk=['#f1c27d','#e0ac69','#c68642','#8d5524','#5c3a1e','#ffdbac'];
   for(let i=0;i<26000;i++){const px=BIG.x+10+r()*(BIG.w-20),py=BIG.y+10+r()*(BIG.h-20);if(rcD(px,py)<BIG.Ro+50)continue;if(py<BIG.y+80&&Math.abs(px-BIG.cx)<80)continue;
    g.fillStyle=cols[(r()*cols.length)|0];g.fillRect(px-3,py-2,6,5);g.fillStyle=sk[(r()*sk.length)|0];g.fillRect(px-1.5,py-4.5,3,3)}
-  pic=c;return c}catch(e){console.error(e);return null}finally{if(!was)bigOff()}}
+  pic=c;return c}catch(e){console.error(e);return null}finally{if(!was)bigOff(1)}}
 // ---------- the race runs on the big track ----------
 {const _go=rcGo;rcGo=function(...a){bigOn();let r;try{r=_go.apply(this,a)}finally{if(!(HD&&HD.rc))bigOff()}return r}}
 {const _fin=rcFinish;rcFinish=function(...a){const live=HD&&HD.rc;if(live)bigOff();return _fin.apply(this,a)}}

@@ -3,7 +3,8 @@
 //  - Highway 1: Main Avenue and South Boulevard widen past Far East Road into a divided highway (two lanes each way,
 //    a concrete barrier down the middle) that makes a big U to the east and back. Its east side runs through the
 //    Eagle Peak Tunnel under a mountain (the mountain hides what's inside; your headlights show the road around you).
-//  - Coast Highway 9: Lake Drive becomes a highway along the beach and runs off the east edge of the map.
+//  - Coast Highway 9: Lake Drive becomes a highway along the beach, bends south round the end of the bay and comes into
+//    Gridiron City (city.js) as Bayshore Avenue.
 // On a highway your car's top speed goes up by about a third, traffic moves much faster (cars, vans and now big
 // semi trucks, in both lanes), and there are two gaps in the barrier on Highway 1 (one on the coast) for U-turns.
 // The new land past the old edge is drawn on a second picture (so neither picture gets too big for phones), and
@@ -12,12 +13,13 @@
 // replaces hd2Mini and hd2MiniDraw (the minimap). Load it after realstreet.js (football) or the other town files.
 const HW_W0=4200;                                    // the old east edge: the first picture stops here
 HDW=7400;
+const HW_E=7400,HW_S=2800;                          // this picture's east and south edge (city.js makes the map bigger still)
 const HW_FULL=102,HW_SH=16,HW_T=280;                 // half width of the asphalt, shoulder width, taper length
 const HW_LN=[34.5,79.5];                             // lane centers from the middle (left lane, right lane)
 // ---------- shapes: a highway is a chain of straight ('L') and curved ('A', clockwise when a1>a0) pieces ----------
 const HWY=[
  {k:'h1',n:'Highway 1',w0:45,w1:45,town:22,p:[['L',4200,745,6120,745],['A',6120,1175,430,-Math.PI/2,0],['L',6550,1175,6550,1515],['A',6120,1515,430,0,Math.PI/2],['L',6120,1945,4200,1945]],gaps:[[1200,1290]]},
- {k:'h9',n:'Coast Highway 9',w0:35,w1:0,town:17,p:[['L',4200,2595,7520,2595]],gaps:[[1500,1590]]}];
+ {k:'h9',n:'Coast Highway 9',w0:35,w1:45,town:17,town1:22,p:[['L',4200,2595,7600,2595],['A',7600,3025,430,-Math.PI/2,0],['L',8030,3025,8030,4440]],gaps:[[1500,1590]]}];
 HWY.forEach(H=>{let s=0;H.pc=H.p.map(q=>{const len=q[0]=='L'?Math.hypot(q[3]-q[1],q[4]-q[2]):Math.abs(q[5]-q[4])*q[3],o={q,s0:s,len};s+=len;return o});H.L=s;
  if(H.k=='h1')H.gaps.push([H.L-1290,H.L-1200]);H.m0=H.w0?HW_T-40:0;H.m1=H.w1?H.L-HW_T+40:H.L});
 const hwSm=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
@@ -31,7 +33,7 @@ function hwAt(H,s,off){s=clamp(s,0,H.L);let o=H.pc[H.pc.length-1];for(const p of
 function hwW(H,s){let w=HW_FULL;if(H.w0&&s<HW_T)w=H.w0+(HW_FULL-H.w0)*hwSm(s/HW_T);if(H.w1&&s>H.L-HW_T)w=H.w1+(HW_FULL-H.w1)*hwSm((H.L-s)/HW_T);return w}
 // a lane's offset at s: lane 1 = next to the barrier, 2 = the outside lane; side +1 = the way the highway runs, -1 = back
 function hwLaneOff(H,s,lane,side){const base=HW_LN[lane-1],w=hwW(H,s),w0=s<H.L/2?H.w0:H.w1;if(!w0||w>=HW_FULL-.01)return side*base;
- const k=(w-w0)/(HW_FULL-w0);return side*(H.town+(base-H.town)*k)}
+ const k=(w-w0)/(HW_FULL-w0);const t=s>H.L/2&&H.town1||H.town;return side*(t+(base-t)*k)}
 // the closest point of a highway to (x, y): {s, off, d}
 function hwProj(H,x,y){let best=null;for(const o of H.pc){const q=o.q;let s,px,py,nx,ny;
   if(q[0]=='L'){const dx=q[3]-q[1],dy=q[4]-q[2],l=Math.hypot(dx,dy)||1,u=clamp(((x-q[1])*dx+(y-q[2])*dy)/(l*l),0,1);px=q[1]+dx*u;py=q[2]+dy*u;s=o.s0+u*l;nx=-dy/l;ny=dx/l}
@@ -61,10 +63,12 @@ if(typeof hdCarMul=='function'){const _m=hdCarMul;hdCarMul=function(C,...a){cons
 // ---------- the pictures ----------
 // HWX: painters for the new land, drawn in map coordinates in order of z (ground 0, roads 10, things on top 20+)
 const HWX=[];let HW_BAKE=null,HW_ROOF=null;
-function hwBake(){if(HW_BAKE)return HW_BAKE;const c=document.createElement('canvas');c.width=HDW-HW_W0;c.height=HDH;const g=c.getContext('2d');if(!g||!g.fillRect){HW_BAKE=c;return c}
- g.translate(-HW_W0,0);HWX.slice().sort((a,b)=>a.z-b.z).forEach(p=>{try{g.save();p.f(g);g.restore()}catch(e){console.error(e)}});HW_BAKE=c;return c}
+function hwBake(){if(HW_BAKE)return HW_BAKE;const c=document.createElement('canvas');c.width=HW_E-HW_W0;c.height=HW_S;const g=c.getContext('2d');if(!g||!g.fillRect){HW_BAKE=c;return c}
+ g.translate(-HW_W0,0);hwOld(()=>HWX.slice().sort((a,b)=>a.z-b.z).forEach(p=>{try{g.save();p.f(g);g.restore()}catch(e){console.error(e)}}));HW_BAKE=c;return c}
+// run something that paints or builds the old part of the map, as if the map still ended where it used to
+function hwOld(f){const w=HDW,h=HDH;HDW=HW_E;HDH=HW_S;try{return f()}finally{HDW=w;HDH=h}}
 // the town's own picture is still made 4200 wide; only Lake Drive's end and a sign are added to it
-{const _hb=hdBake;hdBake=function(...a){const w=HDW;HDW=HW_W0;let c;try{c=_hb.apply(this,a)}finally{HDW=w}
+{const _hb=hdBake;hdBake=function(...a){const w=HDW,h=HDH;HDW=HW_W0;HDH=HW_S;let c;try{c=_hb.apply(this,a)}finally{HDW=w;HDH=h}
   try{if(c&&!c._hw){c._hw=1;const g=c.getContext('2d');if(g&&g.fillRect){const F=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
    F('#bdb6a4',4070,2538,130,22);F('#bdb6a4',4070,2630,130,22);F('#3b3f45',4070,2560,130,70);g.fillStyle='#facc15';for(let x=4090;x<4200;x+=60)g.fillRect(x,2593,32,4);
    hdSign(g,4140,655,'Highway 1 ➜',13,'#166534e6');hdSign(g,4140,1872,'Highway 1 ➜',13,'#166534e6');hdSign(g,4140,2522,'Coast Hwy 9 ➜',13,'#166534e6')}}}catch(e){console.error(e)}return c}}
@@ -99,10 +103,10 @@ HWX.push({z:40,f:g=>{
  // signs: names, a speed limit, where they go
  const S=(H,s,off,t,sz,bg)=>{const p=hwAt(H,s,off);hdSign(g,p[0],p[1],t,sz||14,bg||'#166534e6')},H1=HWY[0],H9=HWY[1];
  S(H1,420,150,'Highway 1 East · Eagle Peak Tunnel');S(H1,H1.L-420,-150,'Highway 1 East · Eagle Peak Tunnel');S(H1,H1.L-420,150,'Exit: South Blvd');S(H1,420,-150,'Exit: Main Ave');
- S(H9,420,150,'Coast Hwy 9 East · Bayport 12 mi');S(H9,700,-150,'Exit: Lake Dr');
+ S(H9,420,150,'Coast Hwy 9 · Gridiron City 1 mi');S(H9,700,-150,'Exit: Lake Dr');
  [[H1,700,140],[H1,H1.L-700,-140],[H9,900,140]].forEach(([H,s,off])=>{const p=hwAt(H,s,off);g.fillStyle='#f8fafc';g.fillRect(p[0]-15,p[1]-19,30,38);g.strokeStyle='#111827';g.lineWidth=2;g.strokeRect(p[0]-13,p[1]-17,26,34);
   g.fillStyle='#111827';g.textAlign='center';g.textBaseline='middle';g.font='bold 7px sans-serif';g.fillText('SPEED',p[0],p[1]-10);g.fillText('LIMIT',p[0],p[1]-3);g.font='bold 12px sans-serif';g.fillText('65',p[0],p[1]+8)});
- {const p=hwAt(H9,H9.L-140,-150);hdSign(g,p[0],p[1],'Bayport ➜',14)}
+ {const p=hwAt(H9,H9.L-140,-150);hdSign(g,p[0],p[1],'Downtown ➜',14)}
  {const p=hwAt(H1,H1.tun[0]-30,-HW_FULL-70);hdSign(g,p[0],p[1],'⛰ Eagle Peak Tunnel',14,'#5b3a1ecc')}}});
 // trees beside the highways (never on them); later files can add their own
 const HW_TREES=(()=>{const t=[],sd={v:517},r=()=>(sd.v=(sd.v*16807)%2147483647)/2147483647;let n=0;
@@ -131,7 +135,7 @@ function hwRoof(){if(HW_ROOF)return HW_ROOF;const M=HW_MT,pad=30,c=document.crea
 const hwHide=t=>t&&!t.gone&&(t.kind=='semi'||(HD&&HD.rc&&t.x>HW_W0-40));
 {const _cd=hdCarDraw;hdCarDraw=function(g,all,...a){
   // the new land first (under everything the other drawing code adds to the list)
-  try{if(HD&&HD.cv){const Z=HD.Z*(HD.dpr||1),cx=HD.cam[0],cy=HD.cam[1],vw=HD.cv.width/Z,vh=HD.cv.height/Z,x0=Math.max(HW_W0,cx),x1=Math.min(HDW,cx+vw+2),y0=Math.max(0,cy),y1=Math.min(HDH,cy+vh+2);
+  try{if(HD&&HD.cv){const Z=HD.Z*(HD.dpr||1),cx=HD.cam[0],cy=HD.cam[1],vw=HD.cv.width/Z,vh=HD.cv.height/Z,x0=Math.max(HW_W0,cx),x1=Math.min(HW_E,cx+vw+2),y0=Math.max(0,cy),y1=Math.min(HW_S,cy+vh+2);
    if(x1>x0&&y1>y0)g.drawImage(hwBake(),x0-HW_W0,y0,x1-x0,y1-y0,x0,y0,x1-x0,y1-y0)}}catch(e){console.error(e)}
   // semis are drawn here (traffic.js only knows cars, vans and the bus); during a race the traffic out here is hidden
   const hid=HD&&HD.tf?HD.tf.filter(hwHide):[];hid.forEach(t=>t.gone=1);try{_cd.call(this,g,all,...a)}finally{hid.forEach(t=>t.gone=0)}
@@ -154,7 +158,7 @@ function hwLaneMk(p,o){const L=Object.assign({p,hw:1},o||{});L.q=p;L.d=[0];for(l
  // the stretch that is highway (for the speed)
  let a=null,b=null;for(let i=0;i<p.length;i++)if(p[i][0]>HW_W0+HW_T*.6&&hwOn(p[i][0],p[i][1])){if(a==null)a=L.d[i];b=L.d[i]}L.hs=[a==null?1e9:a,b==null?-1:b];return L}
 if(typeof TF_LANES!='undefined'){const H1=HWY[0],H9=HWY[1],mid=H1.tunMid,E=[[-90,767],[HW_W0,767]],SB=[[-90,1967],[HW_W0,1967]],LD=[[-90,2612],[HW_W0,2612]],
-  toW=y=>[[HW_W0,y],[-90,y]];
+  toW=y=>[[HW_W0,y],[-90,y]],H9OUT=[[8008,6262],[14090,6262]],H9IN=[[14090,6218],[8052,6218]];
  const lanes=[
   hwLaneMk(E.concat(hwLanePts(H1,0,H1.L,1,1).slice(1),toW(1923).slice(1))),          // Main Ave east -> round the U -> South Blvd west
   hwLaneMk(SB.concat(hwLanePts(H1,H1.L,0,1,-1).slice(1),toW(723).slice(1))),         // South Blvd east -> round the U -> Main Ave west
@@ -162,10 +166,10 @@ if(typeof TF_LANES!='undefined'){const H1=HWY[0],H9=HWY[1],mid=H1.tunMid,E=[[-90
   hwLaneMk(hwLanePts(H1,mid,H1.L,2,1).concat(toW(1923).slice(1))),                    // out of the tunnel
   hwLaneMk(hwLanePts(H1,mid,0,2,-1).concat(toW(723).slice(1))),
   hwLaneMk(SB.concat(hwLanePts(H1,H1.L,mid,2,-1).slice(1))),
-  hwLaneMk(LD.concat(hwLanePts(H9,0,H9.L,1,1).slice(1)),{fast:1}),                     // the coast, both ways (off the map's edge)
-  hwLaneMk(LD.concat(hwLanePts(H9,0,H9.L,2,1).slice(1))),
-  hwLaneMk(hwLanePts(H9,H9.L,0,1,-1).concat([[-90,2578]]),{fast:1}),
-  hwLaneMk(hwLanePts(H9,H9.L,0,2,-1).concat([[-90,2578]]))];
+  hwLaneMk(LD.concat(hwLanePts(H9,0,H9.L,1,1).slice(1),H9OUT),{fast:1,cor:1}),           // the coast, both ways, on through the city and out across the desert
+  hwLaneMk(LD.concat(hwLanePts(H9,0,H9.L,2,1).slice(1),H9OUT),{cor:1}),
+  hwLaneMk(H9IN.concat(hwLanePts(H9,H9.L,0,1,-1),[[-90,2578]]),{fast:1,cor:1}),
+  hwLaneMk(H9IN.concat(hwLanePts(H9,H9.L,0,2,-1),[[-90,2578]]),{cor:1})];
  lanes[0].fast=1;lanes[1].fast=1;
  // the old ends of Main Ave and South Blvd at the town's edge are gone (those cars come round the U now)
  for(let i=TF_LANES.length-1;i>=0;i--){const L=TF_LANES[i];if(L.loop)continue;const a=L.p[0],b=L.p[L.p.length-1];
@@ -177,11 +181,11 @@ if(typeof tfMake=='function'){const _mk=tfMake;tfMake=function(i,L,s,...a){const
 let HW_FR=0;const hwCP=(o,H)=>{if(!o._hp||o._hp.f!==HW_FR||o._hp.H!==H)o._hp={f:HW_FR,H,p:hwProj(H,o.x,o.y)};return o._hp.p};
 function hwAhead(t,H){const me=hwCP(t,H),dir=me.off>=0?1:-1,look=40+t.v*.55+t.len;let best=0;
  const chk=(o,w,obj,still)=>{const p=o._hp!==undefined||obj!=='x'?hwCP(o,H):hwProj(H,o.x,o.y);if(!p||p.d>HW_FULL+HW_SH+40)return;const f=(p.s-me.s)*dir,l=Math.abs(p.off-me.off);if(f>t.len*.5&&f<look&&l<w+t.wid&&(!best||f<best.f))best={f,obj,still}};
- if(HD.car&&feat('cars'))chk(HD.car,16,'car',Math.abs(HD.car.v)<5&&!HD.drive);if(!HD.drive)chk(HD.me,12,'me',0);
+ if(HD.car&&feat('cars'))chk(HD.car,16,'car',Math.abs(HD.car.v)<5&&!HD.drive);if(!HD.drive&&!HD.boat&&!HD.fly&&!HD.chute)chk(HD.me,12,'me',0);
  if(t.ghost<=0)HD.tf.forEach(o=>{if(o!==t&&!o.gone)chk(o,o.wid,o,o.v<5)});
  if(HD.husk)chk(HD.husk,18,'husk',1);[HD.tow,HD.towLeave].forEach(T=>{if(T&&T.x!=null&&T.ph!='wait')chk(T,18,'tow',T.ph=='hook')});(HD.tfX||[]).forEach(o=>chk(o,o.w||16,'x',1));return best}
 if(typeof tfAhead=='function'){const _ah=tfAhead;tfAhead=function(t,...a){try{const L=t&&t.L;if(L&&L.hw&&HD&&!HD.rc&&t.s>=L.hs[0]-40&&t.s<=L.hs[1]+40){const H=hwOn(t.x,t.y);if(H)return hwAhead(t,H)}}catch(e){console.error(e)}return _ah.call(this,t,...a)}}
-if(typeof tfTurnAhead=='function'){const _ta=tfTurnAhead;tfTurnAhead=function(L,...a){if(L&&L.hw)return -1;return _ta.call(this,L,...a)}}
+if(typeof tfTurnAhead=='function'){const _ta=tfTurnAhead;tfTurnAhead=function(L,...a){if(L&&L.hw){if(L.cor){const s=a[0],k=L.cr||(L.cr=L.q.map((p,i)=>i&&i<L.q.length-1&&Math.abs(Math.sin(Math.atan2(L.q[i+1][1]-p[1],L.q[i+1][0]-p[0])-Math.atan2(p[1]-L.q[i-1][1],p[0]-L.q[i-1][0])))>.7?L.d[i]:-1).filter(d=>d>0));for(const d of k)if(d-s>-10&&d-s<a[1])return d-s}return -1}return _ta.call(this,L,...a)}}
 // faster on the highway: each car's top speed is set for where it is
 if(typeof tfStep=='function'){const _ts=tfStep;tfStep=function(dt,...a){HW_FR++;try{if(HD&&HD.tf)HD.tf.forEach(t=>{if(t.gone||!t.L)return;if(t.top!==t.hwSet)t.top0=t.top;
    const L=t.L,on=L.hw&&t.s>=L.hs[0]&&t.s<=L.hs[1];t.top=on?t.top0*(t.kind=='semi'?1.6:L.fast?1.9:1.7):t.top0;t.hwSet=t.top})}catch(e){}return _ts.call(this,dt,...a)}}
@@ -198,7 +202,7 @@ hd2MiniDraw=function(g){if(!HD||!HD.cv)return;const h=HDS();if(h.mm===0)return;c
  const Z=HD.Z,[cx,cy]=HD.cam;g.strokeStyle='#ffffffaa';g.lineWidth=1;g.strokeRect(x0+cx*k,y0+cy*k,innerWidth/Z*k,innerHeight/Z*k);
  const dot=(x,y,c,r)=>{const q=P0(x,y);g.fillStyle=c;g.beginPath();g.arc(q[0],q[1],r||2.5,0,7);g.fill()};
  HD2DOTS.forEach(f=>{try{f(dot)}catch(e){}});
- if(HD.car&&!HD.drive)dot(HD.car.x,HD.car.y,'#22d3ee',3);dot(HD.me.x,HD.me.y,'#ffd84d',4);
+ if(HD.car&&!HD.drive)dot(HD.car.x,HD.car.y,'#22d3ee',3);dot(HD.me.x,HD.me.y,'#ffffff',4);
  g.fillStyle='#cbd5e1';g.font='bold 10px "Trebuchet MS",sans-serif';g.textAlign='right';g.textBaseline='top';g.fillText('M hides the map',x0+W,y0+Hh+6);g.restore()};
 // ---------- a word the first time you drive onto a highway; never stuck in a wall when you come back ----------
 {const _st=hdStep;hdStep=function(dt,...a){const r=_st.call(this,dt,...a);try{if(HD&&HD.drive&&HD.car&&hwLive()){const H=hwOn(HD.car.x,HD.car.y);
