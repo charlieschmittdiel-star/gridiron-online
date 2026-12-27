@@ -6,6 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 pages = ['index.html', 'hoops/index.html', 'hoops/street.html', 'soccer/index.html', 'soccer/street.html', 'town/index.html']
 extra = ['./', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'townlink.js']  # not linked by a page tag
+extra += sorted('fonts/' + f for f in os.listdir('fonts') if f.endswith('.woff2'))  # loaded by ui4.css
 old = open('sw.js').read()
 m = re.search(r"const CACHE='labfull-v(\d+)',FILES=(\[.*?\]);", old, re.S)
 files = []

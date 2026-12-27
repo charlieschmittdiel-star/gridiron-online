@@ -30,6 +30,18 @@ The Neighborhood is drawn in 3D (WebGL2, no library) by five files that load las
 and it comes back by itself if a computer has no WebGL2 or "3D Neighborhood" is switched off on the Game features page.
 New furniture in `house.js` shows up as a plain block until it gets a model in `H3_IT` (`hood3di.js`).
 
+**Sounds.** Every sound is made in code (Web Audio), there are no sound files. `snd.js` is the engine and holds all the
+recipes (`SND.play('name')`, `SND.loop('name')`). `sndui.js` sorts every button into a family by what it does (go, ok, back,
+buy, trade, train, sim...), so buttons that do the same kind of thing always sound the same: a new button needs nothing, or
+`data-snd="family"` to force one. The game sounds are in `sndfb.js` (football), `hoops/h-snd.js`, `soccer/sc-snd.js` and
+`sndtown.js` (Neighborhood). They only listen to the game: never call the game's own `rnd()` from them (use `SND.rr()`), or
+replays and online games drift apart. Volumes are on the Settings page and in the pause menu.
+
+**Menus.** `ui4.css` + `ui4.js` are the "locker room" look for all three games and the Neighborhood: the side menu is your
+jersey, big buttons are stitched nameplates. It sits on top of `ui3.css` / `lab3.css` and is all under `body.ui3.ui4`, so the
+"Locker room menus" switch takes it off again. `ui4.js` works the colors out from your team and makes sure they are readable.
+A new page in the side menu gets its icon from the `FN` list in `ui4.js`. The two typefaces are in `fonts/` (open license).
+
 Street basketball and street soccer in the Neighborhood run on the real game engines: `realstreet.js` opens
 `hoops/street.html` (a 2 on 2 on the Hardwood Lab court) or `soccer/street.html` (a 5 a side on the Pitch Lab pitch) in a
 frame over the map, sends your ratings and the crew, and takes the score back. Those two pages are copies of `hoops/index.html`
