@@ -30,6 +30,13 @@ The Neighborhood is drawn in 3D (WebGL2, no library) by five files that load las
 and it comes back by itself if a computer has no WebGL2 or "3D Neighborhood" is switched off on the Game features page.
 New furniture in `house.js` shows up as a plain block until it gets a model in `H3_IT` (`hood3di.js`).
 
+The map (14000 x 11000) is made in `city.js`: Old Town (the first small map, unchanged inside), the bay and its two bridges,
+downtown, midtown, the suburbs, the harbor, the airport, the forest, the desert and the snow. Streets, blocks and buildings come
+from the lists at the top (`GC_RD`, `GC_BL`, `GC_B`); `city3d.js` gives them walls, windows and roofs and builds the small stuff
+only near you. On top of that: `boats.js` and `planes.js` (yours to rent or buy, and the ones that go by), `srace.js` (street
+races: `SR_RT` is the list of routes) and `npcev.js` (random things that just happen to you, no markers; `evMake('dog')` in the
+console starts one).
+
 Street basketball and street soccer in the Neighborhood run on the real game engines: `realstreet.js` opens
 `hoops/street.html` (a 2 on 2 on the Hardwood Lab court) or `soccer/street.html` (a 5 a side on the Pitch Lab pitch) in a
 frame over the map, sends your ratings and the crew, and takes the score back. Those two pages are copies of `hoops/index.html`
