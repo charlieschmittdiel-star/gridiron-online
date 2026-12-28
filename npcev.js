@@ -16,12 +16,14 @@ function evRew(){const h=HDS();if(!h.evw||h.evw.wk!==h.wk)h.evw={wk:h.wk,n:0};if
 const evFree=(x,y,r)=>x>40&&y>40&&x<HDW-40&&y<HDH-120&&!hdSolid(x,y,r||14);
 function evSpot(near,dmin,dmax,test){for(let i=0;i<60;i++){const a=rnd()*7,d=dmin+rnd()*(dmax-dmin),x=near.x+Math.cos(a)*d,y=near.y+Math.sin(a)*d;if(evFree(x,y,18)&&(!test||test(x,y)))return{x,y}}return null}
 const evRoad=(x,y)=>typeof hdOnRoad=='function'&&hdOnRoad(x,y);
+// a place at the curb near somebody, away from the crossings (for a car that broke down)
+function evCurb(n){for(const R of RD.slice().sort((a,b)=>rdProj(a,n.x,n.y).d-rdProj(b,n.x,n.y).d).slice(0,2)){const p=rdProj(R,n.x,n.y),sd=p.off<0?-1:1;if(p.d>240)break;for(let i=0;i<12;i++){const s=p.s+(rnd()*2-1)*170,q=rdAt(R,s,sd*(R.hw-13));if(s>120&&s<R.len-120&&rdFree(R,s,200)&&evFree(q[0],q[1],18))return{x:q[0],y:q[1],a:sd>0?q[2]:q[2]+Math.PI}}}return null}
 function evNew(){const me=HD.me,f=fame(),N=HD.npc.filter(n=>!n.ev&&Math.hypot(n.x-me.x,n.y-me.y)>220&&Math.hypot(n.x-me.x,n.y-me.y)<900);if(!N.length)return;
  const n=N[(rnd()*N.length)|0],inPark=n.x>EV_PARK.x&&n.x<EV_PARK.x+EV_PARK.w&&n.y>EV_PARK.y-60&&n.y<EV_PARK.y+EV_PARK.h,hasCar=!!(HD.car&&feat('cars'));
  const kinds=[['sign',f>=10?3:1],['dog',2],['pkg',2],['busk',1.2],['wallet',1.2],['snap',f>=15?1.5:.6],['jump',hasCar?1.6:0],['race',inPark?2.5:0]];let s=kinds.reduce((a,k)=>a+k[1],0),q=rnd()*s,k='sign';for(const [kk,w] of kinds){q-=w;if(q<=0){k=kk;break}}
  const E={k,n,t:0,life:k=='snap'?40:70,st:0};n.ev=E;n.stop=999;
  if(k=='wallet'){const p=evSpot(me,260,520);if(!p){n.ev=null;n.stop=0;return}E.item=p;n.ev=null;n.stop=0;E.n=null}
- if(k=='jump'){const p=evSpot(n,40,160,(x,y)=>evRoad(x,y)&&!evRoad(x,y-60)||evRoad(x,y)&&!evRoad(x,y+60));if(!p){n.ev=null;n.stop=0;return}E.car={x:p.x,y:p.y,a:rnd()<.5?0:Math.PI,c:['#64748b','#7c2d12','#0f766e','#a16207'][rnd()*4|0],st:['sedan','hatch','wagon','mini'][rnd()*4|0],w:16};(HD.tfX=HD.tfX||[]).push(E.car)}
+ if(k=='jump'){const p=evCurb(n);if(!p){n.ev=null;n.stop=0;return}E.car={x:p.x,y:p.y,a:p.a,c:['#64748b','#7c2d12','#0f766e','#a16207'][rnd()*4|0],st:['sedan','hatch','wagon','mini'][rnd()*4|0],w:16};(HD.tfX=HD.tfX||[]).push(E.car)}
  if(k=='busk')n.say='♪ ♫ ♪';HD.evc=E}
 function evEnd(E,msg){if(!E)return;if(E.n){E.n.ev=null;E.n.stop=1;E.n.cool=6}if(E.car&&HD.tfX)HD.tfX=HD.tfX.filter(o=>o!==E.car);if(E.dog&&E.dog.follow)E.dog.follow=0;if(msg)hdToast(msg);HD.evc=null;HD.evT=35+rnd()*40}
 // what pressing E near it says and does

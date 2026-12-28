@@ -1,7 +1,7 @@
 'use strict';
 // A real tow truck. Before, "tow" just made a broken-down car appear in the repair bay, and a car that blew up left a
 // burnt shell for a few seconds and then vanished. Now Ace's tow truck (orange lights flashing) drives out from Ace
-// Salvage on South Boulevard along the roads, backs up to the car, hooks it and hauls it away:
+// Salvage on South Boulevard along the streets, backs up to the car, hooks it and hauls it away:
 //  - a totaled car (the burnt shell) goes to the salvage yard. If it wasn't insured, Ace pays a little scrap value.
 //  - "Tow and repair" at Ace Body Shop: the truck brings your car to the repair bay and it's fixed when it gets there.
 // Other cars stop for the tow truck. You can't drive a car while it's on the hook.
@@ -10,18 +10,8 @@
  add.forEach(a=>{if(FEATS.some(f=>f[1]==a[1]))return;let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)})}
 const twOn=()=>typeof feat=='function'&&feat('tow')&&feat('cars');
 const TW={sp:300,scrap:.05,yard:[460,2050],drop:[460,2210],bay:()=>[HD_BAY.x+HD_BAY.w/2,HD_BAY.y+HD_BAY.h/2]};
-// the road centre lines the truck can use
-const TW_ROADS=[[[0,745],[4200,745]],[[0,1295],[1145,1295]],[[0,1945],[4200,1945]],[[0,2595],[4025,2595]],[[1145,0],[1145,2800]],[[2605,0],[2605,2800]],[[4025,745],[4025,2595]]];
-function twProj(p){let best=null;TW_ROADS.forEach((r,ri)=>{const [a,b]=r,dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy,t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2,0,1),q=[a[0]+dx*t,a[1]+dy*t],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(!best||d<best.d)best={q,ri,d}});return best}
-// shortest way along the roads from one point to another (Dijkstra over the crossings)
-function twRoute(from,to){const A=twProj(from),Bp=twProj(to),nodes=[],key=p=>Math.round(p[0])+','+Math.round(p[1]),idx=new Map(),add=p=>{const k=key(p);if(!idx.has(k)){idx.set(k,nodes.length);nodes.push(p)}return idx.get(k)};
- const onR=TW_ROADS.map(()=>[]);TW_ROADS.forEach((r,i)=>{onR[i].push(add(r[0]),add(r[1]));TW_ROADS.forEach((s,j)=>{if(i>=j)return;const h=r[0][1]==r[1][1]?r:s,v=r[0][1]==r[1][1]?s:r;if(h[0][1]!=h[1][1]||v[0][0]!=v[1][0])return;
-  const x=v[0][0],y=h[0][1];if(x>=Math.min(h[0][0],h[1][0])-1&&x<=Math.max(h[0][0],h[1][0])+1&&y>=Math.min(v[0][1],v[1][1])-1&&y<=Math.max(v[0][1],v[1][1])+1){const n=add([x,y]);onR[i].push(n);onR[j].push(n)}})});
- const sA=add(A.q),sB=add(Bp.q);onR[A.ri].push(sA);onR[Bp.ri].push(sB);
- const adj=nodes.map(()=>[]);onR.forEach((L,i)=>{const r=TW_ROADS[i],hz=r[0][1]==r[1][1],u=[...new Set(L)].sort((a,b)=>hz?nodes[a][0]-nodes[b][0]:nodes[a][1]-nodes[b][1]);for(let k=1;k<u.length;k++){const a=u[k-1],b=u[k],d=Math.hypot(nodes[a][0]-nodes[b][0],nodes[a][1]-nodes[b][1]);adj[a].push([b,d]);adj[b].push([a,d])}});
- const dist=nodes.map(()=>1e12),prev=nodes.map(()=>-1),done=new Set();dist[sA]=0;
- for(;;){let u=-1,bd=1e12;dist.forEach((d,i)=>{if(!done.has(i)&&d<bd){bd=d;u=i}});if(u<0||u==sB)break;done.add(u);adj[u].forEach(([v,w])=>{if(dist[u]+w<dist[v]){dist[v]=dist[u]+w;prev[v]=u}})}
- const path=[];for(let u=sB;u>=0;u=prev[u])path.unshift(nodes[u]);if(path[0]!==nodes[sA])path.unshift(nodes[sA]);return[from.slice(),...path,to.slice()]}
+// the way along the streets, on the right-hand side (roads and routes are in roads.js and drivers.js)
+const twRoute=(from,to)=>rdRoute(from,to);
 // ---------- jobs ----------
 function twStart(job){if(!HD)return;HD.twQ=HD.twQ||[];HD.twQ.push(job);if(!HD.tow)twNext()}
 function twNext(){const j=HD.twQ&&HD.twQ.shift();if(!j){HD.tow=null;return}const tgt=j.tgt();j.path=twRoute(TW.yard,[tgt.x-Math.cos(tgt.a)*0,tgt.y]);j.i=1;j.x=TW.yard[0];j.y=TW.yard[1]-30;j.a=-Math.PI/2;j.ph=j.ph=='wait'?'wait':'go';j.t=0;HD.tow=j;
@@ -29,9 +19,10 @@ function twNext(){const j=HD.twQ&&HD.twQ.shift();if(!j){HD.tow=null;return}const
 function twDrive(T,dt,stopAt){const p=T.path,last=p.length-1;if(T.i>last)return true;const tg=p[T.i],dx=tg[0]-T.x,dy=tg[1]-T.y,d=Math.hypot(dx,dy);
  const fin=T.i==last,stop=fin?stopAt:0;if(fin&&d<=stop+2)return true;if(!fin&&d<14){T.i++;return false}
  const want=Math.atan2(dy,dx);let da=Math.atan2(Math.sin(want-T.a),Math.cos(want-T.a));T.a+=clamp(da,-3*dt,3*dt);
- const sp=Math.abs(da)>.6?110:fin&&d<160?Math.max(60,d):TW.sp;const step=Math.min(sp*dt,Math.max(0,d-stop));
- // keep right: drive a little to the right of the centre line
- const lane=fin?0:20,px=-Math.sin(T.a),py=Math.cos(T.a);T.x+=Math.cos(T.a)*step+px*(lane-(T.lo||0))*Math.min(1,dt*3);T.y+=Math.sin(T.a)*step+py*(lane-(T.lo||0))*Math.min(1,dt*3);T.lo=(T.lo||0)+(lane-(T.lo||0))*Math.min(1,dt*3);return false}
+ const sp=Math.abs(da)>.6?110:fin&&d<160?Math.max(60,d):TW.sp;let step=Math.min(sp*dt,Math.max(0,d-stop));
+ // somebody right in front: wait for them, but not forever
+ const c=Math.cos(T.a),s=Math.sin(T.a);if((HD.tf||[]).some(t=>{if(t.gone)return false;const x=t.x-T.x,y=t.y-T.y,f=x*c+y*s;return f>30&&f<62+t.len/2&&Math.abs(-x*s+y*c)<30})&&(T.bl=(T.bl||0)+dt)<5)step=0;else if(T.bl>0)T.bl-=dt*2;
+ T.x+=c*step;T.y+=s*step;return false}
 function twStep(dt){const T=HD&&HD.tow;if(!T)return;T.t+=dt;if(T.flash==null)T.flash=0;T.flash+=dt;
  if(T.ph=='wait'){if((T.delay-=dt)<=0)T.ph='go';return}
  if(T.ph=='go'){const tg=T.tgt();if(!tg){HD.tow=null;return twNext()}if(twDrive(T,dt,62)){T.ph='hook';T.t=0;T.a=Math.atan2(tg.y-T.y,tg.x-T.x)+Math.PI;hdToast('Hooking it up...')}return}

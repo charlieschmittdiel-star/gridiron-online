@@ -37,9 +37,9 @@ const HD_CAR={hatch:{n:'Used hatchback',p:.04,top:430,acc:330,tank:.005,rng:2000
  formula:{n:'Street racer',p:12,top:830,acc:850,tank:.06,rng:8000,fame:.7,spon:.15,st:'racer',c:'#e11d48',d:'A race car with license plates.'}};
 const HD_UPK=.012;                                   // upkeep (insurance and maintenance) after each game, as a share of the car's price
 const HD_SELL=.6;                                    // the dealer buys a car back for this share of its price
-const HD_HOMESPOT={x:250,y:722,a:Math.PI},HD_DEALSPOT={x:400,y:768,a:0};
+const HD_HOMESPOT={x:396,y:640,a:Math.PI/2},HD_DEALSPOT={x:650,y:858,a:-Math.PI/2};   // in the driveway at home; beside the showroom
 const HD_PUMP={x:410,y:1075,w:200,h:150};
-const HD_ROADS=[[0,678,2400,134],[1078,0,134,1600],[0,1238,1100,114],[680,840,400,330],[HD_PUMP.x,HD_PUMP.y,HD_PUMP.w,HD_PUMP.h]];
+const HD_ROADS=[[680,840,400,330],[HD_PUMP.x,HD_PUMP.y,HD_PUMP.w,HD_PUMP.h]];
 // the gas station kiosk joins the buildings, and the dealer opens
 HDBLD.push({k:'gas',n:'Fuel Stop',ic:'⛽',x:220,y:1080,w:160,h:120,door:'s',roof:'#ca8a04'});
 {const d=HDBLD.find(b=>b.k=='cars');if(d)d.soon=null}
@@ -51,7 +51,7 @@ const hdMph=v=>Math.round(v/6);
 const hdSmall$=v=>v<.001?`${typeof HD_CUR=='string'?HD_CUR:'$'}${Math.round(v*1e6)}`:HM$(v);
 function hdFillCost(id){const c=HD_CAR[id],g=hdGas(id);if(!c||g>=99.5)return 0;return Math.max(.001,Math.ceil((100-g)/100*c.tank*1000-1e-9)/1000)}
 function hdCarFree(x,y,a){const c=Math.cos(a),s=Math.sin(a);return!hdSolid(x,y,14)&&!hdSolid(x+c*24,y+s*24,11)&&!hdSolid(x-c*24,y-s*24,11)}
-const hdOnRoad=(x,y)=>HD_ROADS.some(r=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]);
+const hdOnRoad=(x,y)=>typeof rdOn=='function'&&rdOn(x,y)>0||HD_ROADS.some(r=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]);
 const hdAtPump=(x,y)=>x>=HD_PUMP.x&&x<=HD_PUMP.x+HD_PUMP.w&&y>=HD_PUMP.y&&y<=HD_PUMP.y+HD_PUMP.h;
 // ---------- the gas station on the map ----------
 {const _hb=hdBake;hdBake=function(...a){const c=_hb.apply(this,a);try{if(!c._gas){c._gas=1;const g=c.getContext('2d');if(g&&g.fillRect){const P=HD_PUMP,F=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};

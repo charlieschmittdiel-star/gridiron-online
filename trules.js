@@ -1,64 +1,49 @@
 'use strict';
-// Traffic lights and stop signs (Neighborhood). The town's crossings now have rules:
-//  - Traffic lights at the five big crossings (Main Avenue and the Elm/Oak Street avenues, the middle avenue, and the
-//    south-east crossing). Green, then yellow, then red, with a short all-red gap. The lights are drawn on the map with
-//    crosswalks and stop lines.
-//  - Stop signs at the three edge crossings (everyone stops) and on the side street that joins the west avenue.
-//  - The other drivers obey them: they stop at the line on red (or on yellow if they can still stop), stop at a stop sign
-//    for a moment, wait for the crossing to be clear, then go.
-//  - You are not forced to obey, but a traffic camera sees a car that runs a red light or rolls through a stop sign at
-//    speed and sends a small ticket (taken from your wallet, never more than you have). Walking is not affected.
-// Wraps tfAhead (traffic.js), hdStep and hdCarDraw. Load it after traffic.js.
-{const add=[['Career','trules','Traffic lights and stop signs','On by default. The town has traffic lights and stop signs. Other drivers obey them. If you run a red light or roll through a stop sign at speed, a traffic camera sends you a small ticket.']];
+// Traffic lights and stop signs (Neighborhood): the rules at the crossings, and what happens when you break them. Where the
+// crossings are, and the lines and signs you see there, come from roads.js; the other drivers follow the rules in drivers.js.
+//  - Traffic lights at the six big crossings: green, then yellow, then red, with a moment when everybody has red.
+//    One side gets its green a little earlier, so cars turning left get through. People
+//    on foot cross while the cars they'd walk in front of have red.
+//  - Stop signs where the smaller streets meet: at some everyone stops, at others only the side street.
+//  - A roundabout at Elm Street and South Boulevard: give way to the cars already in it.
+//  - You are not forced to obey. But run a red light or roll through a stop sign at speed and a traffic camera may send you
+//    a small ticket (taken from your wallet, never more than you have). If a patrol car sees it, it comes after you
+//    instead (police.js). Walking is not affected.
+// Wraps hdStep and hdCarDraw. Load it after traffic.js.
+{const add=[['Career','trules','Traffic lights and stop signs','On by default. The town has traffic lights and stop signs. Other drivers obey them. If you run a red light or roll through a stop sign at speed, a traffic camera sends you a small ticket, or a patrol car that sees it comes after you.']];
  add.forEach(a=>{if(FEATS.some(f=>f[1]==a[1]))return;let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)})}
-const tlwOn=()=>typeof feat=='function'&&feat('trules')&&typeof feat=='function'&&feat('traffic');
-const TLW_BOX=75;                                   // half the size of a crossing: the stop line is this far from its middle
-// the crossings: x, y of the middle, 'light' or 'stop', which way the cycle starts, and (for a side street) the only approach that stops
-const TLW_X=[{x:1145,y:745,k:'light',o:0},{x:2605,y:745,k:'light',o:4.5},{x:1145,y:1945,k:'light',o:9},{x:2605,y:1945,k:'light',o:13.5},{x:2605,y:2595,k:'light',o:6},
- {x:4025,y:745,k:'stop'},{x:4025,y:1945,k:'stop'},{x:1145,y:2595,k:'stop'},{x:1145,y:1295,k:'stop',only:'E'}];
-const TLW={t:0,dt:0,fine:0,cool:0,seen:null};
-// the light for one road (axis 'NS' or 'EW'): 18 s round: that road has green 6.5 s, yellow 1.5 s, then red until its turn comes again
-function tlwLight(I,axis){const t=(TLW.t+(I.o||0))%18;if(axis=='NS')return t<6.5?'g':t<8?'y':'r';return t<9?'r':t<15.5?'g':t<17?'y':'r'}
-const tlwDir=a=>{const c=Math.cos(a),s=Math.sin(a);return Math.abs(c)>Math.abs(s)?(c>0?'E':'W'):(s>0?'S':'N')};
-const tlwAxis=d=>d=='E'||d=='W'?'EW':'NS';
-// is the crossing empty of moving cars (for a driver waiting at a stop sign)?
-function tlwClear(I,self){if(HD.car&&HD.drive&&Math.abs(HD.car.x-I.x)<TLW_BOX+10&&Math.abs(HD.car.y-I.y)<TLW_BOX+10)return false;
- return!HD.tf.some(o=>o!==self&&!o.gone&&o.v>25&&Math.abs(o.x-I.x)<TLW_BOX+8&&Math.abs(o.y-I.y)<TLW_BOX+8)}
-// a pretend obstacle at the stop line: the traffic code already knows how to stop for something in front of it
-function tlwVirt(t){if(!tlwOn()||!HD||t.gone)return null;const c=Math.cos(t.a),s=Math.sin(t.a),dir=tlwDir(t.a),q=t.tr||(t.tr={clr:null,tm:0});let best=null;
- if(q.clr&&Math.hypot(q.clr.x-t.x,q.clr.y-t.y)>430)q.clr=null;
- for(const I of TLW_X){const dx=I.x-t.x,dy=I.y-t.y,f=dx*c+dy*s,l=Math.abs(-dx*s+dy*c);if(f<TLW_BOX-10||f>380||l>100)continue;if(I.only&&I.only!=dir)continue;const dl=f-TLW_BOX;
-  if(I.k=='light'){const st=tlwLight(I,tlwAxis(dir));if(st=='g')continue;if(st=='y'&&dl<t.v*t.v/1040+22)continue}
-  else{if(q.clr===I)continue;
-   if(dl<t.len*.5+36&&t.v<7){q.tm+=TLW.dt;if(q.tm>=1.1+(t.i%4)*.3&&tlwClear(I,t)){q.clr=I;q.tm=0;continue}}else if(t.v>=7)q.tm=0}
-  if(!best||dl<best.dl)best={dl,f:dl+12,obj:'xline',still:0}}
- return best}
-{const _ta=tfAhead;tfAhead=function(t){const real=_ta.call(this,t);let v=null;try{v=tlwVirt(t)}catch(e){console.error(e)}if(!v)return real;if(!real||v.f<real.f)return v;return real}}
+const tlwOn=()=>typeof feat=='function'&&feat('trules')&&feat('traffic');
+const TLW={t:0,fine:0,cool:0,at:null,slow:0};
+const TLW_G=9.5,TLW_Y=2.2,TLW_R=1.4,TLW_L=3.8;       // seconds of green, of yellow, of red for everyone, and of the head start one side gets
+const TLW_H=TLW_G+TLW_Y+TLW_R,tlwEW=d=>d=='E'||d=='W'||d=='EW',tlwT=(I,d)=>TLW.t+(I.o||0)+(tlwEW(d)?TLW_H:0);
+// at the start of a green one side goes first (they take turns), so cars turning left get a chance: is it this side that waits?
+function tlwLate(I,d){if(d.length>1||!I.arm[d]||!I.arm[TLW_OPP[d]])return false;return(Math.floor(tlwT(I,d)/(2*TLW_H))%2?'EN':'WS').includes(d)}
+const TLW_OPP={E:'W',W:'E',N:'S',S:'N'};
+// the light for the cars coming from one side ('N', 'S', 'E' or 'W'), or for a whole street ('NS' or 'EW'): 'g', 'y' or 'r'
+function tlwLight(I,d){const t=tlwT(I,d)%(2*TLW_H);return t<TLW_G?t<TLW_L&&tlwLate(I,d)?'r':'g':t<TLW_G+TLW_Y?'y':'r'}
+// seconds until that street gets green again (0 while it is green or yellow)
+function tlwWait(I,d){const t=tlwT(I,d)%(2*TLW_H);return t<TLW_G+TLW_Y?0:2*TLW_H-t}
+// may somebody on foot start across here? (x, y) is where they step off the curb. true when no light says otherwise
+function tlwWalk(x,y){if(!tlwOn())return true;for(const I of RD_X){if(I.k!='light'||Math.abs(x-I.x)>95||Math.abs(y-I.y)>95)continue;const dx=x-I.x,dy=y-I.y;
+  // stepping onto the crosswalk of the arm they're next to
+  const A=Object.values(I.arm).map(A=>{const[u,v]=RD_DIR[A.d];return{A,d:Math.abs(dx*u+dy*v-A.cw-11)+(Math.abs(dx*v-dy*u)>A.hw+16?40:0)}}).sort((a,b)=>a.d-b.d)[0];if(!A||A.d>30)return true;return tlwWait(I,A.A.d)>2.6}return true}
 // ---------- tickets for you ----------
-function tlwTicket(why,fine){if(TLW.cool>0)return;TLW.cool=8;const pay=Math.min(fine,Math.max(0,Math.round((R.money||0)*1000)/1000));TLW.fine++;
+function tlwTicket(why,fine){if(TLW.cool>0)return;
+ // a patrol car nearby would rather have a word with you
+ if(typeof plWitness=='function'&&plWitness(why)){TLW.cool=8;return}
+ if(why!='running a red light'&&rnd()>.6)return;TLW.cool=8;const pay=Math.min(fine,Math.max(0,Math.round((R.money||0)*1000)/1000));TLW.fine++;
  if(pay>0)hdPay(`Ticket: ${why}`,-pay);if(typeof hdToast=='function')hdToast(`📸 Flash! A traffic camera caught you ${why}. ${pay>0?`Ticket ${HM$(pay)}.`:'(You are broke, so no ticket this time.)'}`)}
-function tlwCar(dt){const C=HD.car;if(!HD.drive||!C||HD.rc||!tlwOn()){TLW.seen=null;return}
- TLW.cool-=dt;const sp=Math.abs(C.v||0),dir=C.v<-20?tlwDir(C.a+Math.PI):tlwDir(C.a),now={};
- for(const I of TLW_X){const key=I.x+','+I.y,inside=Math.abs(C.x-I.x)<TLW_BOX&&Math.abs(C.y-I.y)<TLW_BOX,near=Math.hypot(C.x-I.x,C.y-I.y)<260,st=TLW.seen&&TLW.seen[key]||{in:0,stopped:0};
-  now[key]={in:inside?1:0,stopped:near&&sp<14?Math.min(2,st.stopped+dt):(near?st.stopped:0)};
-  if(inside&&!st.in&&sp>110){
-   if(I.k=='light'){if(tlwLight(I,tlwAxis(dir))=='r')tlwTicket('running a red light',.004)}
-   else if(!(I.only&&I.only!=dir)&&st.stopped<.3&&sp>140&&rnd()<.6)tlwTicket('rolling through a stop sign',.002)}}
- TLW.seen=now}
-{const _st=hdStep;hdStep=function(dt,...a){TLW.dt=dt;TLW.t+=dt;const r=_st.call(this,dt,...a);try{if(HD)tlwCar(dt)}catch(e){console.error(e)}return r}}
-// ---------- drawing ----------
-function tlwGround(g){g.save();TLW_X.forEach(I=>{const x=I.x,y=I.y,B=TLW_BOX;g.fillStyle='#f1f5f9d0';
-  const zebra=(x0,y0,vertical)=>{for(let k=0;k<9;k++){if(vertical)g.fillRect(x0,y0+k*14-60,16,7);else g.fillRect(x0+k*14-60,y0,7,16)}};
-  if(!I.only){zebra(x-B-21,y,1);zebra(x+B+5,y,1);zebra(x,y-B-21,0);zebra(x,y+B+5,0)}else zebra(x-B-21,y,1);
-  g.fillStyle='#f8fafc';
-  g.fillRect(x-B+1,y+3,5,62);                                    // eastbound stop line (south half of the road)
-  if(!I.only){g.fillRect(x+B-6,y-65,5,62);g.fillRect(x-65,y-B+1,62,5);g.fillRect(x+3,y+B-6,62,5)}});g.restore()}
-function tlwHead(g,x,y,st){g.fillStyle='#00000055';g.fillRect(x-5,y-12,16,38);g.fillStyle='#111827';g.fillRect(x-7,y-16,14,34);g.strokeStyle='#4b5563';g.lineWidth=1;g.strokeRect(x-7,y-16,14,34);
- [['r','#ef4444'],['y','#facc15'],['g','#22c55e']].forEach(([k,c],i)=>{g.fillStyle=st==k?c:'#374151';g.beginPath();g.arc(x,y-9+i*10,3.6,0,7);g.fill();if(st==k){g.fillStyle=c+'55';g.beginPath();g.arc(x,y-9+i*10,8,0,7);g.fill()}})}
-function tlwStopSign(g,x,y){g.fillStyle='#00000040';g.beginPath();g.arc(x+2,y+3,12,0,7);g.fill();g.fillStyle='#e5e7eb';g.fillRect(x-1,y,2,14);g.fillStyle='#dc2626';g.beginPath();for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;i?g.lineTo(x+Math.cos(a)*11,y+Math.sin(a)*11):g.moveTo(x+Math.cos(a)*11,y+Math.sin(a)*11)}g.closePath();g.fill();
- g.strokeStyle='#fff';g.lineWidth=1.4;g.stroke();g.fillStyle='#fff';g.font='bold 6px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',x,y+.5)}
-function tlwPosts(g){TLW_X.forEach(I=>{const x=I.x,y=I.y,B=TLW_BOX;
-  if(I.k=='light'){tlwHead(g,x-B-12,y-B-12,tlwLight(I,'NS'));tlwHead(g,x+B+12,y+B+12,tlwLight(I,'NS'));tlwHead(g,x+B+12,y-B-12,tlwLight(I,'EW'));tlwHead(g,x-B-12,y+B+12,tlwLight(I,'EW'))}
-  else if(I.only){tlwStopSign(g,x-B-14,y+B-4)}
-  else{tlwStopSign(g,x-B-14,y+B-4);tlwStopSign(g,x+B+14,y-B+4);tlwStopSign(g,x-B+4,y-B-14);tlwStopSign(g,x+B-4,y+B+14)}})}
-{const _cd=hdCarDraw;hdCarDraw=function(g,all,...a){_cd.call(this,g,all,...a);try{if(!tlwOn()||!HD||(HD.rc))return;all.push([-1e8,()=>tlwGround(g)]);all.push([1e9-3,()=>tlwPosts(g)])}catch(e){console.error(e)}}}
+// you drive past the line: what did the light or the sign say, and did you stop for it?
+function tlwCar(dt){const C=HD.car;TLW.cool-=dt;if(!HD.drive||!C||HD.rc||!tlwOn()||(HD.cop&&HD.cop.ph=='chase')){TLW.at=null;return}
+ const sp=Math.abs(C.v||0),I=RD_X.find(I=>Math.abs(C.x-I.x)<200&&Math.abs(C.y-I.y)<200);if(!I||I.k=='round'){TLW.at=null;return}
+ const A=Object.values(I.arm).map(A=>{const[u,v]=RD_DIR[A.d];return{A,f:(C.x-I.x)*u+(C.y-I.y)*v,l:Math.abs((C.x-I.x)*v-(C.y-I.y)*u)}}).find(q=>q.f>0&&q.l<q.A.hw+8),was=TLW.at;
+ if(A&&A.f>A.A.c+34){if(!was||was.A!==A.A)TLW.at={A:A.A,slow:0};else if(sp<16)was.slow+=dt;return}
+ if(!was||was.A.I!==I)return;TLW.at=null;const go=C.v<0?C.a+Math.PI:C.a,[u,v]=RD_DIR[was.A.d];if(Math.cos(go)*u+Math.sin(go)*v>-.3)return;
+ if(was.A.ctl=='light'){if(tlwLight(I,was.A.d)=='r'&&sp>70)tlwTicket('running a red light',.004)}
+ else if(was.A.ctl=='stop'&&was.slow<.25&&sp>130)tlwTicket('rolling through a stop sign',.002)}
+{const _st=hdStep;hdStep=function(dt,...a){TLW.t+=dt;const r=_st.call(this,dt,...a);try{if(HD)tlwCar(dt)}catch(e){console.error(e)}return r}}
+// ---------- drawing (the flat map; 3D hangs real lights over the road, see roads3d.js) ----------
+function tlwHead(g,x,y,st){g.fillStyle='#00000055';g.fillRect(x-4,y-9,13,30);g.fillStyle='#111827';g.fillRect(x-6,y-13,12,28);g.strokeStyle='#facc15';g.lineWidth=1;g.strokeRect(x-6,y-13,12,28);
+ [['r','#ef4444'],['y','#facc15'],['g','#22c55e']].forEach(([k,c],i)=>{g.fillStyle=st==k?c:'#374151';g.beginPath();g.arc(x,y-7+i*8,3.1,0,7);g.fill();if(st==k){g.fillStyle=c+'55';g.beginPath();g.arc(x,y-7+i*8,7.5,0,7);g.fill()}})}
+function tlwPosts(g){RD_X.forEach(I=>{if(I.k!='light')return;Object.values(I.arm).forEach(A=>{const p=rdAt(A.R,A.s+A.g*(A.c+44),-A.g*(A.hw+12));tlwHead(g,p[0],p[1],tlwLight(I,A.d))})})}
+{const _cd=hdCarDraw;hdCarDraw=function(g,all,...a){_cd.call(this,g,all,...a);try{if(!tlwOn()||!HD||HD.rc)return;all.push([1e9-3,()=>tlwPosts(g)])}catch(e){console.error(e)}}}
