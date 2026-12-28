@@ -49,6 +49,14 @@ the top edge of a taller map, `GC_AW`), and you stay at the team hotel. Football
 basketball and soccer get the city in the address of the town frame (`tlCity` in `townlink.js`). `heli.js` has the helicopters:
 yours, the helipads (`hePads()`), the skyline tour, the police one, and the ones that fly by.
 
+Golf: every city has a Golf Club door (and its own metro stop). `golf.js` is the course (18 holes, drawn by hand in `GL_HOLES`,
+shaped and planted fresh for each city), the clubs (`GL_CLUBS`) and the ball's flight, bounce and roll. `golf3d.js` draws it with
+the Neighborhood's 3D engine: ground, grass, trees, golfer, cart, cameras. `golfui.js` has the swing pad (each kind of shot is a
+shape in `GL_SHAPE`; `glfRead` grades how well you threw the mouse along it), the maps, the club strip and the sounds. `golfgo.js`
+is the round: walking, driving, scoring, penalties, tournaments, the pro shop, and where the door goes in town. While you play,
+the town is paused: `hdFrame` hands over to `glfFrame`, keys go to `glfKey`. Everything is saved under `golf` in the Neighborhood's
+save. The four load last, in that order, in football and in the town page.
+
 Roads and traffic in the Neighborhood: `roads.js` holds every street of Old Town (`RD_DEF`), `citygrid.js` the ones of the city and
 the country roads (`GC_DEF`), as points that get rounded into curves. Crossings (`RD_X`, `GC_XD`) say who has lights, stop signs
 or the right of way; lines, crosswalks, signs and lamps follow from that by themselves, flat and in 3D (`roads3d.js`). `drivers.js`
