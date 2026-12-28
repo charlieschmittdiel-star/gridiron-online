@@ -68,6 +68,9 @@ or the right of way; lines, crosswalks, signs and lamps follow from that by them
 drives the other cars: lanes, lights, stop signs, limits, letting people cross, pulling over for sirens. `trules.js` has the lights
 and the tickets for you, `police.js` the police chases.
 
+**Simming a game you started.** `simlive.js` (football) puts "Sim the rest of this game" and "Sim to playoffs" in the pause menu; `simseason.js`
+(basketball and soccer) adds the sim of everything after this game next to "Sim the rest of the game".
+
 **Sounds.** Every sound is made in code (Web Audio), there are no sound files. `snd.js` is the engine and holds all the
 recipes (`SND.play('name')`, `SND.loop('name')`). `sndui.js` sorts every button into a family by what it does (go, ok, back,
 buy, trade, train, sim...), so buttons that do the same kind of thing always sound the same: a new button needs nothing, or

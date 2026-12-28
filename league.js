@@ -58,19 +58,20 @@ function startGame(){const o=nextOpp();if(o<0)return byeAdvance();const f=autoFi
  newGame({n:t.n,r:Math.round(teamR(o)),i:o});G.live=1;G.po=R.lg.po?RD[R.lg.po.rd]:'';$('modal').hidden=1;if(f.length)G.msg='Signed '+f.map(p=>p.g+' '+p.n).join(', ')+' to fill your roster. '+G.msg}
 // ---------- simulating games ----------
 function simScore(a,b){const e=(teamR(a)-teamR(b))/7,td=x=>Math.max(0,Math.round(2.4+x*.55+gauss()*1.25)),fg=()=>clamp(Math.round(1.4+gauss()*.9),0,5);return[7*td(e)+3*fg(),7*td(-e)+3*fg()]}
-function simStats(tid,pts,opp,won){const L=lineup(tid),Lo=lineup(opp),add=(p,k,n)=>{if(p&&n)p.ss[SI[k]]+=n};
- new Set([...L.O,...L.D,L.K,L.P].filter(Boolean)).forEach(p=>p.ss[0]++);
- const qb=L.O[0],acc=qb.sk.skl,tds=Math.round(pts/7.4),fgm=Math.max(0,Math.round((pts-tds*7)/3));
- const att=25+(rnd()*14|0)+(won?0:4),cmp=Math.round(att*clamp(NF(.5,.63)+(acc-65)*.006+(rnd()-.5)*.14,.35,.8)),py=Math.round(cmp*(9.5+rnd()*3+(acc-65)*.05));
- const ptd=clamp(Math.round(tds*.66+(rnd()-.5)),0,tds),rtd=tds-ptd,qrt=rtd&&rnd()<.15?1:0,pi=rnd()<.45?0:rnd()<.7?1:2;
- add(qb,'pa',att);add(qb,'pc',cmp);add(qb,'py',py);add(qb,'ptd',ptd);add(qb,'pi',pi);add(qb,'ra',2+(rnd()*3|0));add(qb,'ry',Math.round(rnd()*14));add(qb,'rtd',qrt);
- const rb=L.O[5],ra=13+(rnd()*9|0)+(won?3:0);add(rb,'ra',ra);add(rb,'ry',Math.round(ra*(NF(3.3,3.65)+rnd()*1.8+(ovr(rb)-65)*.04)));add(rb,'rtd',rtd-qrt);
+// part: only the rest of a game you started (simlive.js): f how much of it, td and fg scored in it, box where the stats go
+function simStats(tid,pts,opp,won,part){const L=lineup(tid),Lo=lineup(opp),pb=part&&part.box,f=part?part.f:1,add=(p,k,n)=>{if(!p||!n)return;(pb?pb[p.id]||(pb[p.id]=newSS()):p.ss)[SI[k]]+=n};
+ if(!part)new Set([...L.O,...L.D,L.K,L.P].filter(Boolean)).forEach(p=>p.ss[0]++);
+ const qb=L.O[0],acc=qb.sk.skl,tds=part?part.td:Math.round(pts/7.4),fgm=part?part.fg:Math.max(0,Math.round((pts-tds*7)/3));
+ const att=Math.max(part?tds:0,Math.round((25+(rnd()*14|0)+(won?0:4))*f)),cmp=Math.max(part?tds:0,Math.round(att*clamp(NF(.5,.63)+(acc-65)*.006+(rnd()-.5)*.14,.35,.8))),py=Math.round(cmp*(9.5+rnd()*3+(acc-65)*.05));
+ const ptd=clamp(Math.round(tds*.66+(rnd()-.5)),0,tds),rtd=tds-ptd,qrt=rtd&&rnd()<.15?1:0,pi=rnd()<.45||part&&rnd()>f?0:rnd()<.7?1:2;
+ add(qb,'pa',att);add(qb,'pc',cmp);add(qb,'py',py);add(qb,'ptd',ptd);add(qb,'pi',pi);{const q=Math.max(qrt,Math.round((2+(rnd()*3|0))*f));add(qb,'ra',q);if(q)add(qb,'ry',Math.round(rnd()*14*f))}add(qb,'rtd',qrt);
+ const rb=L.O[5],ra=Math.max(part?rtd-qrt:0,Math.round((13+(rnd()*9|0)+(won?3:0))*f));add(rb,'ra',ra);add(rb,'ry',Math.round(ra*(NF(3.3,3.65)+rnd()*1.8+(ovr(rb)-65)*.04)));add(rb,'rtd',rtd-qrt);
  const tg=[[L.O[1],.3],[L.O[2],.22],[L.O[3],.16],[L.O[4],.17],[L.O[5],.15]];let lc=cmp,ly=py;
- tg.forEach(([p,s],i)=>{const c=i==4?lc:Math.min(lc,Math.round(cmp*s*(.7+rnd()*.6))),y=i==4?ly:Math.min(ly,Math.round(py*s*(.7+rnd()*.6)));lc-=c;ly-=y;add(p,'rc',c);add(p,'ty',y)});
- for(let i=0;i<ptd;i++)add(tg[rnd()<.85?(rnd()*4|0):4][0],'tt',1);
- add(L.K,'fga',fgm+(rnd()<.3?1:0));add(L.K,'fgm',fgm);
- const D=Lo.D,tk=50+(rnd()*16|0);for(let i=0;i<tk;i++){const r=rnd();add(r<.45?D[4+(rnd()*3|0)]:r<.7?D[9+(rnd()*2|0)]:r<.85?D[7+(rnd()*2|0)]:D[rnd()*4|0],'tk',1)}
- const dl=D.slice(0,4).reduce((a,p)=>a+ovr(p),0)/4,sk=Math.round(rnd()*4*clamp(.6+(dl-65)*.03,.2,1.5));for(let i=0;i<sk;i++)add(D[rnd()<.75?rnd()*4|0:4+(rnd()*3|0)],'sk',1);
+ const got=[];tg.forEach(([p,s],i)=>{const c=i==4?lc:Math.min(lc,Math.round(cmp*s*(.7+rnd()*.6))),y=i==4?ly:part&&!c?0:Math.min(ly,Math.round(py*s*(.7+rnd()*.6)));lc-=c;ly-=y;add(p,'rc',c);add(p,'ty',y);if(c)got.push(p)});
+ for(let i=0;i<ptd;i++)add(part&&got.length?got[rnd()*got.length|0]:tg[rnd()<.85?(rnd()*4|0):4][0],'tt',1);
+ add(L.K,'fga',fgm+(rnd()<.3*f?1:0));add(L.K,'fgm',fgm);
+ const D=Lo.D,tk=Math.round((50+(rnd()*16|0))*f);for(let i=0;i<tk;i++){const r=rnd();add(r<.45?D[4+(rnd()*3|0)]:r<.7?D[9+(rnd()*2|0)]:r<.85?D[7+(rnd()*2|0)]:D[rnd()*4|0],'tk',1)}
+ const dl=D.slice(0,4).reduce((a,p)=>a+ovr(p),0)/4,sk=Math.round(rnd()*4*f*clamp(.6+(dl-65)*.03,.2,1.5));for(let i=0;i<sk;i++)add(D[rnd()<.75?rnd()*4|0:4+(rnd()*3|0)],'sk',1);
  for(let i=0;i<pi;i++)add(D[7+(rnd()*4|0)],'in',1)}
 function playSim(a,b,po,noRec){let[pa,pb]=simScore(a,b);if(pa==pb&&(po||rnd()<.75)){if(rnd()<1/(1+Math.exp(-(teamR(a)-teamR(b))/7)))pa+=3;else pb+=3}
  simStats(a,pa,b,pa>pb);simStats(b,pb,a,pb>pa);const T=T_();
@@ -82,7 +83,7 @@ function simGame(quiet){const o=nextOpp();if(o<0)return byeAdvance();autoFill(0)
 function simRest(){let n=0;while(!R.lg.po&&R.stage==null&&n++<20&&!(G&&G.live))simGame(1);if(R.stage!='draft')lobby()}
 function mergeBox(){if(!G.box)return;const by={};R.pl.forEach(p=>by[p.id]=p);
  for(const id in G.box){const p=by[id];if(p)G.box[id].forEach((v,i)=>p.ss[i]+=v)}(G.gp||[]).forEach(id=>{if(by[id])by[id].ss[0]++})}
-function endGame(){if(!G.live)return;const a=G.sc[0],b=G.sc[1];let res=a>b?1:a<b?-1:0;if(!res&&R.lg.po)res=rnd()<.5?1:-1;if(CAR())careerXP(G.box[R.me]||newSS(),res>0,false);mergeBox();R.pts+=res>0?5:res<0?2:3;G.live=0;result(res,G.opp.i,[a,b])}
+function endGame(){if(!G.live)return;const a=G.sc[0],b=G.sc[1];let res=a>b?1:a<b?-1:0;if(!res&&R.lg.po)res=rnd()<.5?1:-1;const sm=G.simf>.5;if(CAR())careerXP(G.box[R.me]||newSS(),res>0,sm);mergeBox();R.pts+=sm?2:res>0?5:res<0?2:3;G.live=0;result(res,G.opp.i,[a,b])}
 function weekly(){const news=[];R.pl.forEach(p=>{if(p.inj>0)p.inj--});
  for(let t=0;t<32;t++){const L=lineup(t);new Set([...L.O,...L.D]).forEach(p=>{if(p&&!p.inj&&rnd()<.012){p.inj=1+(rnd()*6|0);if(t==0)news.push(`${p.g} ${p.n} is injured (${p.inj} wk)`)}})}
  for(let t=T0();t<32;t++)cpuInSeason(t);return news}

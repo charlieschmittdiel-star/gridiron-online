@@ -26,7 +26,7 @@ const UIS=(()=>{
  const FN={},set=(fam,list)=>list.split(/\s+/).forEach(f=>{if(f)FN[f]=fam});
  set('go','startGame playGame playNext mStartPlay newLeagueGo careerStart collegeGo c3Start cupPlay glbStart onfStart lcGo trGo drill pracGo chStart tutStart tutGo hdStreetGo mcStart careerGo rcStart hdGymGo');
  set('travel','hoodUI townOpen olGo hoopHref socHref hoodClose onfPlayQuit exitGo hsGo hsOut');
- set('sim','simGame simGameUI simDaysUI simRest simSeriesUI poDayUI poAllUI faDay cpuDraftUntilUser draftRun cupSimMine lcSim trSim careerOffseason careerOff windowDay simToSub faEnd faFinish autoDraft');
+ set('sim','simGame simGameUI simDaysUI simRest simlGame simlSeason ssGo simSeriesUI poDayUI poAllUI faDay cpuDraftUntilUser draftRun cupSimMine lcSim trSim careerOffseason careerOff windowDay simToSub faEnd faFinish autoDraft');
  set('deal','signFA faPick resign draftPick makePick doTrade tradeDo offerYes negOffer dealTake hire hireC hireStaff takeJob mcPick mcTake carSign buyUI renewDone holdPay onfT3Go acadPromote endHold recAct offerDo offerAns careerToPros');
  set('money','hdBuyCar hdBuyGear hdBuyWear hdBuyMeal hdPerkBuy hdFans perkBuy prBuy prUp stadUp acadUp buyUpg finTix finBud hdUpgGo staffUp');
  set('coins','hdSell hsSellIt sellUI prSell prCollect');
