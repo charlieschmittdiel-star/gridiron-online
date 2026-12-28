@@ -57,6 +57,13 @@ is the round: walking, driving, scoring, penalties, tournaments, the pro shop, a
 the town is paused: `hdFrame` hands over to `glfFrame`, keys go to `glfKey`. Everything is saved under `golf` in the Neighborhood's
 save. The four load last, in that order, in football and in the town page.
 
+Boxing: every city has a Boxing Gym door (and its own metro stop). `box.js` is the fighting with no pictures: punches (`BX_P`),
+dodges, blocks, energy, knockdowns, the judges, how opponents think (`BX_STY`), the ladder (`BX_LAD`) and the four drills (`BX_D`).
+`box3d.js` draws it: boxers with real joints, the gym, the hall and the dome, and the first and third person cameras. `boxui.js`
+has the bars, the panels and the sounds. `boxgo.js` is the playing: walking round the gym, training, fights from the walk-out to
+the judges, keys and mouse, prizes, and where the door goes in town. While you're inside, the town is paused: `hdFrame` hands over
+to `bxFrame`, keys go to `bxKey`. Everything is saved under `box` in the Neighborhood's save. These four load after the golf ones.
+
 Roads and traffic in the Neighborhood: `roads.js` holds every street of Old Town (`RD_DEF`), `citygrid.js` the ones of the city and
 the country roads (`GC_DEF`), as points that get rounded into curves. Crossings (`RD_X`, `GC_XD`) say who has lights, stop signs
 or the right of way; lines, crosswalks, signs and lamps follow from that by themselves, flat and in 3D (`roads3d.js`). `drivers.js`
