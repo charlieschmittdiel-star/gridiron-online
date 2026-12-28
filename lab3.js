@@ -5,7 +5,7 @@
 // loads the two typefaces (Barlow Condensed and Barlow; without internet the menus fall back to system fonts), and
 // passes your team colors to the styles. Shared by hoops/ and soccer/. Load it after the category file (h-cats.js or
 // sc-cats.js). It wraps shell() and leaves the original alone.
-const L3_GAME=/\/soccer\//.test(location.pathname)?'soccer':'hoops';
+const L3_GAME=/\/soccer[\/.-]/.test(location.pathname)?'soccer':'hoops';
 {const add=[['Presentation','menu3','New menu look','Restyled menus like the football game: broadcast-style headings, a team banner, cleaner cards and tables, on/off switches and sharper buttons. Off: the old look.']];
  add.forEach(a=>{if(HFEATS.some(f=>f[1]==a[1]))return;let i=-1;HFEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});HFEATS.splice(i<0?HFEATS.length:i+1,0,a)})}
 try{const c=FCATS.find(x=>x[0]=='look');if(c&&!/\bmenu3\b/.test(c[2]))c[2]+=' menu3'}catch(e){}

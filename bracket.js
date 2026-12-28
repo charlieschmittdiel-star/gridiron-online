@@ -100,4 +100,4 @@ function bracketUI(){VW.page='bracket';VW.ppBack=null;brkCss();
 {const _st=standings;standings=function(...a){const r=_st.apply(this,a);
   try{const h=$('modal').querySelector('h1');if(h)h.insertAdjacentHTML('afterend',`<div class="grid">${B('bracketUI()','Playoff bracket')}</div>`)}catch(e){console.error(e)}return r}}
 {const _dh=dashHome;dashHome=function(...a){const r=_dh.apply(this,a);
-  try{$('modal').querySelectorAll('button[onclick="standings()"]').forEach(b=>b.insertAdjacentHTML('afterend',B('bracketUI()','Playoff bracket')))}catch(e){console.error(e)}return r}}
+  try{$('modal').querySelectorAll('button[onclick="standings()"]:not(.ni)').forEach(b=>b.insertAdjacentHTML('afterend',B('bracketUI()','Playoff bracket')))}catch(e){console.error(e)}return r}}

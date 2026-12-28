@@ -1,0 +1,373 @@
+/* The locker room: the menu look for Gridiron Lab, Hardwood Lab, Pitch Lab and the Neighborhood (switch: "Locker room
+   menus" on the Game features page; ui4.js turns it on and works out the colors). It sits on top of ui3.css / lab3.css,
+   which load it, and everything is scoped to body.ui3.ui4, so switching it off gives the older look back unchanged.
+
+   The idea: the menu is made of your uniform. The side menu is the jersey (mesh fabric in your team color with piping in
+   the trim color). The one big thing to do on a page is a stitched nameplate. Every other button is a key with a real
+   edge that goes down when you press it, in time with the click sounds (sndui.js). Everything else stays quiet: dark
+   panels with a hint of the team color, white text, no decoration that repeats on every card.
+
+   Colors from ui4.js: --jr jersey, --jrd darker jersey, --jt trim, --jti text on trim, --p0 page, --p1 panel, --p2 key,
+   --p3 key when the mouse is on it, --pe the edge under a key. Type: Big Shoulders (headings, numbers), Barlow (the rest),
+   both in fonts/, so they work offline. */
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fonts/barlow-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(fonts/barlow-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:700 900;font-display:swap;src:url(fonts/barlow-700.woff2) format("woff2")}
+@font-face{font-family:"Big Shoulders";font-weight:700;font-display:swap;src:url(fonts/bigshoulders-700.woff2) format("woff2")}
+@font-face{font-family:"Big Shoulders";font-weight:800;font-display:swap;src:url(fonts/bigshoulders-800.woff2) format("woff2")}
+@font-face{font-family:"Big Shoulders";font-weight:900;font-display:swap;src:url(fonts/bigshoulders-900.woff2) format("woff2")}
+body.ui3.ui4{--jr:#1d4ed8;--jrd:#12307f;--jt:#ffd14a;--jti:#17130d;--p0:#101319;--p1:#191e27;--p2:#28303d;--p3:#343e4e;--pe:#0b0d12;
+ --n0:var(--p0);--n1:var(--p0);--n2:var(--p1);--n3:var(--p2);--chalk:#f4f2ec;--mut:#a7afbc;--line:#ffffff16;--gold:var(--jt);--go:#f6f0e2;--goD:#e4dbc6;
+ --tw:#f8f2e4;--twd:#e6dcc6;--twe:#9d9277;--ink:#17130d;--red:#c9382b;--rede:#6d1a12;
+ --disp:"Big Shoulders","Barlow Condensed","Arial Narrow",Impact,sans-serif;--body:"Barlow","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+ --mesh:radial-gradient(circle at 50% 50%,#00000038 0 1px,#0000 1.35px) 0 0/6px 6px,radial-gradient(circle at 50% 50%,#00000038 0 1px,#0000 1.35px) 3px 3px/6px 6px}
+html body.ui3.ui4{background:var(--p0);color:var(--chalk);font-family:var(--body);scrollbar-color:#ffffff33 transparent}
+html body.ui3.ui4 ::selection{background:var(--jt);color:var(--jti)}
+
+/* ---------- buttons: keys that go down ---------- */
+html body.ui3.ui4 button,html body.ui3.ui4 #hood button,html body.ui3.ui4 .btn{font:600 15px/1.25 var(--body);letter-spacing:0;color:var(--chalk);background:var(--p2);border:0;border-radius:7px;padding:9px 14px 10px;clip-path:none;
+ box-shadow:inset 0 1px 0 #ffffff1c,0 3px 0 var(--pe),0 4px 7px #0005;translate:0 0;transition:translate .2s cubic-bezier(.3,1.8,.5,1),box-shadow .2s cubic-bezier(.3,1.8,.5,1),background .12s;-webkit-tap-highlight-color:transparent}
+html body.ui3.ui4 button:hover,html body.ui3.ui4 #hood button:hover{background:var(--p3);translate:0 -1px;box-shadow:inset 0 1px 0 #ffffff26,0 4px 0 var(--pe),0 7px 12px #0006;filter:none}
+html body.ui3.ui4 button:active,html body.ui3.ui4 #hood button:active{transform:none;translate:0 3px;box-shadow:inset 0 1px 3px #0007,0 0 0 var(--pe);transition-duration:.04s}
+html body.ui3.ui4 :is(button,a,summary,input,select):focus-visible{outline:3px solid var(--jt);outline-offset:3px}
+html body.ui3.ui4 button:disabled,html body.ui3.ui4 button.dim,html body.ui3.ui4 button[aria-disabled=true]{opacity:.45;box-shadow:inset 0 0 0 1px #ffffff14;translate:0 0;cursor:not-allowed}
+html body.ui3.ui4 button.xs,html body.ui3.ui4 td button,html body.ui3.ui4 .pg td button{font-size:13.5px;padding:5px 10px 6px;border-radius:6px;box-shadow:inset 0 1px 0 #ffffff1c,0 2px 0 var(--pe)}
+html body.ui3.ui4 button.xs:active,html body.ui3.ui4 td button:active{translate:0 2px;box-shadow:inset 0 1px 2px #0007}
+/* picked: it stays down, in the trim color */
+html body.ui3.ui4 button.on:not(.ni):not(.tg),html body.ui3.ui4 .fcbar button.on,html body.ui3.ui4 #hood button.on{background:var(--jt);color:var(--jti);translate:0 2px;box-shadow:inset 0 2px 4px #0005,0 1px 0 var(--pe)}
+html body.ui3.ui4 button.danger{background:var(--red);color:#fff;box-shadow:inset 0 1px 0 #ffffff30,0 3px 0 var(--rede)}
+html body.ui3.ui4 button.danger:hover{background:#dc4638;box-shadow:inset 0 1px 0 #ffffff30,0 4px 0 var(--rede),0 7px 12px #0006}
+/* the nameplate: the main thing to do */
+html body.ui3.ui4 :is(button.go,button.big,.grid button.big,.cardx button.go,#modal .main button.go,.ni.hot,#hood button.go,.gbig,a.big,#snap){background:linear-gradient(var(--tw),var(--twd))!important;color:var(--ink)!important;border:0!important;border-radius:8px!important;clip-path:none!important;
+ font:800 21px/1.1 var(--disp)!important;font-style:normal;letter-spacing:.35px!important;padding:12px 22px 13px!important;text-shadow:none;outline:1.5px dashed color-mix(in srgb,var(--jr) 62%,transparent);outline-offset:-5px;box-shadow:inset 0 1px 0 #fff,0 4px 0 var(--twe),0 7px 14px #0007}
+html body.ui3.ui4 :is(button.go,button.big,.grid button.big,.cardx button.go,#modal .main button.go,.ni.hot,#hood button.go,.gbig,a.big,#snap):hover{background:linear-gradient(#fffdf8,#f1e8d5)!important;translate:0 -2px;box-shadow:inset 0 1px 0 #fff,0 6px 0 var(--twe),0 11px 20px #0008}
+html body.ui3.ui4 :is(button.go,button.big,.grid button.big,.cardx button.go,#modal .main button.go,.ni.hot,#hood button.go,.gbig,a.big,#snap):active{translate:0 4px;box-shadow:inset 0 2px 4px #0003,0 0 0 var(--twe);transition-duration:.04s}
+html body.ui3.ui4 :is(button.go,button.big,.ni.hot,#hood button.go,.gbig,#snap):focus-visible{outline:3px solid var(--jt);outline-offset:3px}
+html body.ui3.ui4 :is(td,.row,p) button.go,html body.ui3.ui4 #hood .hdi button.go{font-size:18px!important;padding:8px 16px 9px!important;outline-offset:-4px}
+html body.ui3.ui4 button.big.danger{background:var(--red)!important;color:#fff!important;outline-color:#ffffff88}
+/* the thread that jumps off a nameplate when you press it (ui4.js adds it) */
+.u4pop{position:fixed;z-index:2147483000;pointer-events:none;border:2px dashed var(--jt,#ffd14a);border-radius:10px;animation:u4pop .42s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes u4pop{from{opacity:.95;transform:scale(1)}to{opacity:0;transform:scale(1.14,1.42)}}
+
+/* ---------- the jersey: side menu ---------- */
+html body.ui3.ui4 .shell{grid-template-columns:236px 1fr}
+html body.ui3.ui4 .side{width:236px;box-sizing:border-box;padding:14px 18px 18px 12px;gap:2px;border:0;background:linear-gradient(90deg,#0000 calc(100% - 9px),var(--jt) 0 calc(100% - 5px),var(--jrd) 0),var(--mesh),linear-gradient(170deg,var(--jr),var(--jrd) 92%);scrollbar-width:thin;scrollbar-color:#ffffff40 transparent;color:#fff}
+html body.ui3.ui4 .side .brand{position:relative;border:0;margin:0 0 6px;padding:4px 34px 12px 4px;gap:11px;align-items:center}
+html body.ui3.ui4 .side .brand b{font:800 23px/1 var(--disp);font-style:normal;letter-spacing:.2px;color:#fff;text-shadow:0 1px 0 #0005}
+html body.ui3.ui4 .side .brand span{font:500 13px/1.3 var(--body);color:#ffffffd9;margin-top:3px;display:block}
+html body.ui3.ui4 .side .logo{width:46px;height:46px;font:800 19px var(--disp);font-style:normal;letter-spacing:.3px;border:0;color:#fff;background:var(--jrd);outline:1.5px dashed #ffffffa8;outline-offset:-5px;box-shadow:0 0 0 2.5px var(--jt),0 3px 8px #0007}
+html body.ui3.ui4 .side svg.logo,html body.ui3.ui4 .side .brand>svg{outline:0;background:none;box-shadow:none;flex:none}
+html body.ui3.ui4 .sndmute{position:absolute;right:-2px;top:4px;width:32px;height:32px;padding:0;display:grid;place-items:center;background:#0000002e;box-shadow:none;border-radius:8px;color:#fff}
+html body.ui3.ui4 .sndmute:hover{background:#0000004d;box-shadow:none}
+.sndmute svg{width:19px;height:19px}.sndmute .off{display:none}.sndmute.mute .wv{display:none}.sndmute.mute .off{display:inline}
+html body.ui3.ui4 .side .ni,html body.ui3.ui4 .ng>button.ni{display:flex;align-items:center;gap:11px;width:100%;box-sizing:border-box;font:500 15.5px/1.2 var(--body);letter-spacing:0;color:#ffffffe8!important;background:transparent;border-radius:7px;padding:8px 10px;margin:0;box-shadow:none;translate:0 0;text-align:left;text-decoration:none;transition:background .1s,translate .18s cubic-bezier(.3,1.8,.5,1)}
+html body.ui3.ui4 .side .ni svg{width:19px;height:19px;flex:none;opacity:.88}
+html body.ui3.ui4 .side .ni:hover{background:#00000030;color:#fff!important;box-shadow:none;translate:3px 0}
+html body.ui3.ui4 .side .ni:active{translate:3px 1px;background:#0000004d}
+html body.ui3.ui4 .side .ni.on:not(.hot){background:#00000052;color:#fff!important;font-weight:700;outline:1.5px dashed color-mix(in srgb,var(--jt) 85%,transparent);outline-offset:-3px;translate:0 0}
+html body.ui3.ui4 .side .ni.on::before{display:none}
+html body.ui3.ui4 .side .ni.on svg{opacity:1;color:var(--jt)}
+html body.ui3.ui4 .side .ni.hot{margin:4px 0 9px;padding:11px 14px 12px!important;gap:10px;justify-content:flex-start}
+html body.ui3.ui4 .side .ni.hot:hover{translate:0 -2px}html body.ui3.ui4 .side .ni.hot:active{translate:0 4px}
+html body.ui3.ui4 .side .ni.hot svg{opacity:1;color:var(--ink)}
+html body.ui3.ui4 .side .ng{margin:0}
+html body.ui3.ui4 .side .ng>summary.ni{font:500 15.5px/1.2 var(--body);text-transform:none;letter-spacing:0;list-style:none}
+html body.ui3.ui4 .side .ng>summary.ni::-webkit-details-marker{display:none}
+html body.ui3.ui4 .side .ng>summary.ni::after{content:"";width:7px;height:7px;margin-left:auto;margin-right:4px;color:#fff;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .18s;opacity:.75}
+html body.ui3.ui4 .side .ng[open]>summary.ni::after{transform:rotate(45deg) translate(-2px,-2px)}
+html body.ui3.ui4 .side .ng>button.ni{padding:6px 10px 6px 40px;font-size:15px}
+html body.ui3.ui4 .side .ng>button.ni svg{display:none}
+html body.ui3.ui4 .side .ng[open]>button.ni{animation:u4in .18s ease-out backwards}
+html body.ui3.ui4 .side .u4sp{flex:1 1 6px;min-height:6px}
+@keyframes u4in{from{opacity:0;translate:-6px 0}}
+
+/* ---------- the page ---------- */
+html body.ui3.ui4 #modal{background:#07080bd9}
+html body.ui3.ui4 #modal>div{background:var(--p0)}
+html body.ui3.ui4 .main{background:var(--p0);padding:26px 32px 48px}
+html body.ui3.ui4 .main h1,html body.ui3.ui4 .pg h1,html body.ui3.ui4 #modal h1{font:800 46px/1 var(--disp);font-style:normal;letter-spacing:.2px;color:#fff;margin:0 0 8px;text-wrap:balance}
+html body.ui3.ui4 .main h2,html body.ui3.ui4 .pg h2,html body.ui3.ui4 #modal h2{font:800 30px/1.05 var(--disp);font-style:normal;letter-spacing:.2px;color:#fff}
+html body.ui3.ui4 .main h3,html body.ui3.ui4 .pg h3{font:800 25px/1.1 var(--disp);font-style:normal;letter-spacing:.2px;color:#fff;border:0;padding:0;margin:26px 0 10px}
+html body.ui3.ui4 .main p,html body.ui3.ui4 .pg p{line-height:1.5;max-width:78ch}
+html body.ui3.ui4 .hdr p,html body.ui3.ui4 .head p{color:var(--mut);font-size:15px}
+html body.ui3.ui4 .small{font-size:14px}html body.ui3.ui4 .dim{color:var(--mut)}
+html body.ui3.ui4 .main a:not(.ni):not(.big),html body.ui3.ui4 .pg a:not(.ni),html body.ui3.ui4 .mbox a,html body.ui3.ui4 a:not(.ni):not(.big){color:#fff;font-weight:600;text-decoration:underline;text-decoration-color:#ffffff40;text-decoration-thickness:1px;text-underline-offset:3px;transition:text-decoration-color .12s}
+html body.ui3.ui4 .main a:not(.ni):hover,html body.ui3.ui4 .pg a:not(.ni):hover,html body.ui3.ui4 .mbox a:hover{text-decoration-color:var(--jt);text-decoration-thickness:2px}
+/* basketball and soccer: the first heading was a banner; now it is just the page's title */
+html body.ui3.ui4 .main>.head:first-child{background:none;box-shadow:none;border-radius:0;padding:0;overflow:visible;margin-bottom:20px}
+html body.ui3.ui4 .main>.head:first-child::after{display:none}
+html body.ui3.ui4 .main>.head:first-child h1{font-size:46px;text-shadow:none}
+html body.ui3.ui4 .main>.head:first-child p{color:var(--mut)}
+html body.ui3.ui4 .main>.head:first-child button{background:var(--p2)}
+/* football: the banner on the home page, thinner */
+html body.ui3.ui4 .tbanner{background:none;box-shadow:none;border-radius:0;padding:0;margin-bottom:20px;overflow:visible;align-items:center}
+html body.ui3.ui4 .tbanner::after{display:none}html body.ui3.ui4 .tbanner .tl{display:none}
+html body.ui3.ui4 .tbanner h1{font:800 46px/1 var(--disp);font-style:normal;text-shadow:none;margin:0}
+html body.ui3.ui4 .tbanner .sub{color:var(--mut);font-size:15px;margin-top:6px}
+html body.ui3.ui4 .tbanner .chips{gap:26px}
+html body.ui3.ui4 .tbanner .chip{background:none;border:0;padding:0;min-width:0;text-align:right}
+html body.ui3.ui4 .tbanner .chip b{font:800 30px/1 var(--disp)}html body.ui3.ui4 .tbanner .chip span{font-size:13px;color:var(--mut);opacity:1}
+/* a new page settles in; the same page redrawn does not (ui4.js sets u4new) */
+@media (prefers-reduced-motion:no-preference){
+ html body.ui3.ui4 .u4new>*{animation:u4page .26s cubic-bezier(.2,.8,.3,1) backwards}
+ html body.ui3.ui4 .u4new>:nth-child(2){animation-delay:.03s}html body.ui3.ui4 .u4new>:nth-child(3){animation-delay:.06s}html body.ui3.ui4 .u4new>:nth-child(n+4){animation-delay:.09s}
+ html body.ui3.ui4 .mbox{animation:u4box .22s cubic-bezier(.2,1.3,.4,1)}
+}
+@keyframes u4page{from{opacity:0;translate:0 9px}}
+@keyframes u4box{from{opacity:0;scale:.965}}
+
+/* (style.css sets some of these through #modal, so football needs them said again) */
+html body.ui3.ui4 #modal h2{margin:6px 0 10px}html body.ui3.ui4 #modal h3{margin:28px 0 12px}html body.ui3.ui4 #modal .mbox>h2:first-child,html body.ui3.ui4 #modal .mbox>h3:first-child{margin-top:0}
+html body.ui3.ui4 .mbox h3{font:800 25px/1.1 var(--disp);letter-spacing:.2px;color:#fff}
+html body.ui3.ui4 #modal .cardx h4,html body.ui3.ui4 #modal .card h3{margin:0 0 12px}
+html body.ui3.ui4 input:is([type=checkbox],[type=radio]){accent-color:var(--jt)}
+
+/* ---------- the next game ---------- */
+.u4hero{display:grid;grid-template-columns:1fr 1fr;border-radius:14px;overflow:hidden;margin:0 0 20px;background:var(--p1);box-shadow:0 10px 30px #0006;break-inside:avoid}
+.u4hero .u4t{position:relative;display:flex;align-items:center;gap:18px;padding:26px 30px 24px;min-height:150px;box-sizing:border-box;color:#fff;background:var(--mesh),linear-gradient(170deg,var(--a),var(--b))}
+.u4hero .u4t{padding-right:44px}.u4hero .u4t+.u4t{flex-direction:row-reverse;text-align:right;padding:26px 30px 24px 44px}
+/* the seam between the two jerseys */
+.u4hero .u4t+.u4t::before{content:"";position:absolute;left:-1px;top:0;bottom:0;border-left:2px dashed #ffffffb0}
+.u4hero .u4n{flex:1;min-width:0}.u4hero .u4n b{display:block;font:800 40px/.96 var(--disp);letter-spacing:.2px;text-wrap:balance;overflow-wrap:break-word;text-shadow:0 2px 0 #0004}
+.u4hero .u4n span{display:block;margin-top:8px;font:500 14.5px/1.35 var(--body);color:#ffffffe0}
+/* a jersey number: the rating, with a trim outline */
+.u4num{font:900 92px/.8 var(--disp);color:#fff;-webkit-text-stroke:9px var(--o,#0008);paint-order:stroke fill;letter-spacing:-1px;font-variant-numeric:tabular-nums;flex:none;text-align:center}
+.u4num small{display:block;font:600 13px/1 var(--body);letter-spacing:0;-webkit-text-stroke:0;color:#ffffffd0;margin-top:14px}
+.u4vs{position:absolute;right:0;top:50%;transform:translate(50%,-50%);z-index:2;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(var(--tw),var(--twd));color:var(--ink);font:900 21px/1 var(--disp);box-shadow:0 0 0 4px #0000003d,0 4px 10px #0007;outline:1.5px dashed #17130d66;outline-offset:-5px}
+.u4act{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 10px;align-items:center;padding:18px 22px 22px}
+.u4act .u4wk{font:800 23px/1 var(--disp);color:#fff;margin-right:8px}
+.u4act .u4rest{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--mut);font-size:14px}
+html body.ui3.ui4 .u4hero p{margin:0}
+@media (max-width:900px){.u4hero .u4t{padding:18px 34px 18px 20px;gap:12px;min-height:120px}.u4hero .u4t+.u4t{padding:18px 20px 18px 34px}.u4hero .u4n b{font-size:29px}.u4num{font-size:64px;-webkit-text-stroke-width:7px}}
+@media (max-width:620px){.u4num small{display:none}.u4num{font-size:44px;-webkit-text-stroke-width:5px}.u4hero .u4t{flex-direction:column!important;align-items:flex-start;gap:12px;padding:16px 14px 18px}.u4hero .u4t+.u4t{align-items:flex-end;padding:16px 14px 18px}.u4hero .u4n b{font-size:25px}.u4hero .u4n span{font-size:13px}.u4vs{width:40px;height:40px;font-size:17px}.u4act{padding:14px}}
+
+/* ---------- panels ---------- */
+html body.ui3.ui4 .cardx,html body.ui3.ui4.g-hoops .card,html body.ui3.ui4.g-soccer .card{background:var(--p1);border:0;border-radius:12px;padding:18px 20px 20px;box-shadow:inset 0 0 0 1px #ffffff0d}
+html body.ui3.ui4 .cardx::before,html body.ui3.ui4 .card::before{display:none}
+html body.ui3.ui4 .cardx.hot,html body.ui3.ui4.g-hoops .card.hot,html body.ui3.ui4.g-soccer .card.hot{background:var(--mesh),linear-gradient(170deg,var(--jr),var(--jrd));box-shadow:none}
+html body.ui3.ui4 .cardx.hot :is(.dim,.small,p),html body.ui3.ui4 .card.hot :is(.small,p){color:#fffffff0}
+html body.ui3.ui4 .u4hero~.card.hot,html body.ui3.ui4 .u4hero~.dash .cardx.hot{background:var(--p2)!important}
+html body.ui3.ui4 .main>.card{margin-bottom:18px}html body.ui3.ui4 .card>button{margin:4px 8px 4px 0}
+html body.ui3.ui4 .cardx h4,html body.ui3.ui4.g-hoops .card h3,html body.ui3.ui4.g-soccer .card h3{font:800 24px/1.1 var(--disp);font-style:normal;letter-spacing:.2px;color:#fff;margin:0 0 12px}
+html body.ui3.ui4 .cardx p{font-size:15px}html body.ui3.ui4 .cardx .big{font:800 32px/1.02 var(--disp);font-style:normal}
+html body.ui3.ui4 .cardx .btns{margin-top:16px;gap:10px;display:flex;flex-wrap:wrap}
+html body.ui3.ui4 .mbox .card,html body.ui3.ui4 .card .card{background:#ffffff08;box-shadow:none}
+html body.ui3.ui4 :is(.grp,.ser,.ach,.adv>div,.pcrd,.feat,.ft,.hdi){background:#ffffff09!important;border:0!important;border-radius:9px}
+/* the home page packs its panels like bricks, so none of them has a tall empty bottom */
+html body.ui3.ui4 .dash{display:block;columns:310px;column-gap:18px}
+html body.ui3.ui4 .dash>*{break-inside:avoid;margin:0 0 18px;display:inline-block;width:100%;box-sizing:border-box}
+html body.ui3.ui4 .cols,html body.ui3.ui4 .grid3{gap:18px;margin-bottom:18px}html body.ui3.ui4 .main .cols{grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}html body.ui3.ui4 .mbox .cols{align-items:start}html body.ui3.ui4 .main .grid3{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+html body.ui3.ui4 .stats3{gap:18px 14px}
+html body.ui3.ui4 .stats3 div{background:none;border:0;padding:0;text-align:left}
+html body.ui3.ui4 .stats3 b{font:800 34px/1 var(--disp);color:#fff}html body.ui3.ui4 .stats3 span{display:block;font-size:13.5px;line-height:1.25;margin-top:3px}
+html body.ui3.ui4 .ovb,html body.ui3.ui4 .pill{font:800 18px/1.1 var(--disp);border-radius:5px;padding:2px 7px 3px;letter-spacing:.2px;color:#14110b}
+html body.ui3.ui4 .ovb.big{font-size:34px;padding:3px 12px 5px;border-radius:8px}html body.ui3.ui4 .ov .pill{font-size:44px;line-height:1;padding:6px 14px 8px;border-radius:9px}
+html body.ui3.ui4 .pcrd{padding:8px 12px}
+html body.ui3.ui4 .bar{height:9px;background:#00000059}
+html body.ui3.ui4 :is(.rbar .tr,.rt i,.stb,.cmp){background:#00000059}
+html body.ui3.ui4 .rbar .tr i,html body.ui3.ui4 .rt em,html body.ui3.ui4 .bar i:not([style*=background]){background:var(--jt)}
+html body.ui3.ui4 .rbar .tr u{background:#fff}html body.ui3.ui4 .rbar{font-size:15px}html body.ui3.ui4 .dsc{background:var(--p1);border:0;border-radius:11px;padding:14px 16px 16px}html body.ui3.ui4 .dsh b{font:800 21px/1.1 var(--disp)}html body.ui3.ui4 .dsh span{font:800 21px/1.1 var(--disp);color:var(--jt)}html body.ui3.ui4 .dsh button{font-size:13.5px;padding:5px 11px 6px;box-shadow:inset 0 1px 0 #ffffff1c,0 2px 0 var(--pe)}html body.ui3.ui4 .dsr{font-size:14px;margin:5px 0}
+html body.ui3.ui4 .gh b,html body.ui3.ui4 .adv b{font:800 21px/1.1 var(--disp)}
+html body.ui3.ui4 details:not(.ng) summary{color:#fff;font:600 15px var(--body);cursor:pointer;letter-spacing:0}
+html body.ui3.ui4 kbd{background:var(--p2);border:0;border-radius:5px;box-shadow:0 2px 0 var(--pe);font:600 13px var(--body);padding:3px 7px;color:#fff}
+
+/* ---------- tables ---------- */
+html body.ui3.ui4 :is(.pg table,table.mini,.t){font-size:15px;font-variant-numeric:tabular-nums}
+html body.ui3.ui4 :is(.pg th,.t th){font:600 13.5px var(--body);letter-spacing:0;text-transform:none;color:var(--mut);background:var(--p0);border-bottom:1px solid #ffffff2b;padding:9px}
+html body.ui3.ui4 :is(.cardx,.card,.mbox) th{background:transparent}
+html body.ui3.ui4 :is(.pg td,.t td,table.mini td){padding:8px 9px;border-bottom:1px solid #ffffff0f}
+html body.ui3.ui4 table.mini td{padding:7px 0}html body.ui3.ui4 table.mini td+td{padding-left:8px}
+html body.ui3.ui4 :is(.pg tr,.t tr,.click):hover td{background:#ffffff0a}
+html body.ui3.ui4 :is(.pg tr.me,table.mini tr.me,.t tr.me) td{color:var(--jt);font-weight:600;background:#ffffff0a}
+html body.ui3.ui4 #modal table{font-size:14.5px}html body.ui3.ui4 #modal .pg td,html body.ui3.ui4 .pg td{vertical-align:middle}html body.ui3.ui4 #modal td img{vertical-align:middle}
+/* ---------- forms and switches ---------- */
+html body.ui3.ui4 select,html body.ui3.ui4 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html body.ui3.ui4 textarea{background:#00000047;color:var(--chalk);border:0;box-shadow:inset 0 0 0 1px #ffffff2e,inset 0 2px 3px #0005;border-radius:7px;padding:9px 11px;font:500 15px var(--body)}
+html body.ui3.ui4 select option{background:var(--p1);color:var(--chalk)}
+html body.ui3.ui4 .feat b,html body.ui3.ui4 .ft b{font:600 16px/1.3 var(--body);letter-spacing:0}
+html body.ui3.ui4 .feat,html body.ui3.ui4 .ft{padding:12px 14px}
+html body.ui3.ui4 .tg,html body.ui3.ui4 #modal .tg,html body.ui3.ui4 .ft input[type=checkbox]{width:56px;min-width:56px;height:30px;border-radius:15px;background:#00000059;box-shadow:inset 0 2px 4px #0007,inset 0 0 0 1px #ffffff1f;translate:0 0;transition:background .16s}
+html body.ui3.ui4 .tg::after,html body.ui3.ui4 .ft input[type=checkbox]::after{left:4px;top:4px;width:22px;height:22px;background:linear-gradient(var(--tw),var(--twd));box-shadow:0 2px 3px #0008;transition:left .22s cubic-bezier(.3,1.7,.5,1),width .1s}
+html body.ui3.ui4 .tg:active::after,html body.ui3.ui4 .ft input[type=checkbox]:active::after{width:27px}
+html body.ui3.ui4 .tg.on,html body.ui3.ui4 #modal .tg.on,html body.ui3.ui4 .ft input[type=checkbox]:checked{background:#2fae66}
+html body.ui3.ui4 .tg.on::after,html body.ui3.ui4 .ft input[type=checkbox]:checked::after{left:30px}
+html body.ui3.ui4 .tg.on:active::after,html body.ui3.ui4 .ft input[type=checkbox]:checked:active::after{left:25px}
+html body.ui3.ui4 :is(.fcbar,.seg,.tabs){gap:8px;margin-bottom:6px}
+/* volume sliders: a fader with a real cap */
+html body.ui3.ui4 .sndbox{gap:14px}
+html body.ui3.ui4 .sndr{font-size:15px}html body.ui3.ui4 .sndr b{font:800 21px/1 var(--disp)}
+html body.ui3.ui4 input[type=range]{-webkit-appearance:none;appearance:none;height:30px;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;cursor:pointer}
+html body.ui3.ui4 input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--jt) var(--v,50%),#00000059 0);box-shadow:inset 0 1px 2px #0008}
+html body.ui3.ui4 input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--jt) var(--v,50%),#00000059 0)}
+html body.ui3.ui4 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:28px;margin-top:-10px;border-radius:5px;background:linear-gradient(90deg,#0000 44%,#17130d66 44% 56%,#0000 56%),linear-gradient(var(--tw),var(--twd));box-shadow:0 3px 0 var(--twe),0 5px 8px #0007}
+html body.ui3.ui4 input[type=range]::-moz-range-thumb{width:18px;height:28px;border:0;border-radius:5px;background:linear-gradient(var(--tw),var(--twd));box-shadow:0 3px 0 var(--twe)}
+.snddet{margin:4px 0 18px}.snddet summary{padding:6px 0}
+
+/* ---------- pop-ups and notes ---------- */
+html body.ui3.ui4 .mbox{background:var(--p0);border:0;border-radius:16px;padding:24px 28px;box-shadow:0 0 0 1px #ffffff1a,0 30px 80px #000c}
+html body.ui3.ui4 .toast{background:linear-gradient(var(--tw),var(--twd));color:var(--ink);border:0;border-radius:9px;font:600 16px/1.3 var(--body);letter-spacing:0;padding:13px 20px 14px;outline:1.5px dashed color-mix(in srgb,var(--jr) 60%,transparent);outline-offset:-5px;box-shadow:0 4px 0 var(--twe),0 12px 26px #0009}
+@media (prefers-reduced-motion:no-preference){html body.ui3.ui4 .toast{animation:u4toast .28s cubic-bezier(.2,1.5,.4,1)}}
+@keyframes u4toast{from{opacity:0;translate:0 18px}}
+
+/* ---------- picking a team: 32 jerseys on the rack ---------- */
+html body.ui3.ui4 .tm32g{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-bottom:8px}
+html body.ui3.ui4 .tm32c{position:relative;overflow:hidden;min-height:112px;padding:15px 16px 16px;border:0!important;border-radius:11px;background:#222;justify-content:flex-start;gap:0;isolation:isolate;box-shadow:inset 0 1px 0 #ffffff30,0 4px 0 #0009,0 7px 14px #0006}
+html body.ui3.ui4 .tm32c:hover{filter:none;box-shadow:inset 0 1px 0 #ffffff40,0 6px 0 #0009,0 12px 20px #0008;translate:0 -2px}
+html body.ui3.ui4 .tm32c:active{translate:0 4px;box-shadow:none}
+html body.ui3.ui4 .tm32c i{position:absolute;inset:0;z-index:-1;margin:0;padding:0 12px 4px 0;border-radius:0;display:flex;align-items:flex-end;justify-content:flex-end;font:900 66px/.8 var(--disp);color:#ffffff30;text-shadow:none;letter-spacing:-1px}
+html body.ui3.ui4 .tm32c i::after{content:"";position:absolute;inset:0;background:var(--mesh),linear-gradient(#0000,#0000004d)}
+html body.ui3.ui4 .tm32c b{font:600 15px/1.2 var(--body);color:#ffffffe6}html body.ui3.ui4 .tm32c span{font:800 31px/1 var(--disp);color:#fff;opacity:1;text-shadow:0 2px 0 #0005}
+html body.ui3.ui4 .tm32c small{font:500 14px var(--body);opacity:.9;color:#fff;margin-top:auto}
+
+/* ---------- before kickoff: two jerseys and a coin ---------- */
+html body.ui3.ui4 .intro{max-width:1040px;margin:0 auto;padding:4vh 10px 30px;text-align:center}
+html body.ui3.ui4 .intro>p{margin-left:auto;margin-right:auto}
+html body.ui3.ui4 #modal .intro h3{font-size:34px;margin:34px 0 20px}html body.ui3.ui4 .intro p button{margin:0 5px}
+html body.ui3.ui4 .mvs{position:relative;gap:0;margin:16px 0 26px;border-radius:14px;overflow:hidden;box-shadow:0 12px 34px #0008;text-align:left}
+html body.ui3.ui4 .mside{position:relative;border-radius:0;box-shadow:none;padding:28px 30px 26px;gap:6px}
+html body.ui3.ui4 .mside::after{content:"";position:absolute;inset:0;background:var(--mesh);pointer-events:none}
+html body.ui3.ui4 .mside>*{position:relative;z-index:1}
+html body.ui3.ui4 .mside+.mvsx+.mside{text-align:right;align-items:flex-end;border-left:2px dashed #ffffffb0}
+html body.ui3.ui4 .mside b{font:800 44px/.98 var(--disp);letter-spacing:.2px;text-shadow:0 2px 0 #0004;margin-top:6px}html body.ui3.ui4 .mside span{font-size:15px;opacity:1}html body.ui3.ui4 .mside em{font-size:15px;line-height:1.45;margin-top:8px}
+html body.ui3.ui4 .mvsx{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(var(--tw),var(--twd));color:var(--ink);font:900 24px/1 var(--disp);outline:1.5px dashed #17130d66;outline-offset:-5px;box-shadow:0 0 0 5px #0000003d,0 5px 12px #0008}
+html body.ui3.ui4 #modal .u4coins button.u4coin{width:148px;height:148px;border-radius:50%!important;padding:0!important;font:900 30px/1 var(--disp)!important;color:#5a3d05!important;background:radial-gradient(circle at 34% 26%,#fff3bf,#f1c84b 42%,#c8921a 78%,#a87410)!important;outline:2px dashed #7a530a88;outline-offset:-13px;box-shadow:inset 0 0 0 5px #e9b93a,inset 0 0 0 7px #a87410,0 8px 0 #7d5509,0 16px 26px #0009!important;text-shadow:0 1px 0 #fff6}
+html body.ui3.ui4 #modal .u4coins button.u4coin:hover{translate:0 -4px;rotate:-5deg;box-shadow:inset 0 0 0 5px #f4cb58,inset 0 0 0 7px #a87410,0 12px 0 #7d5509,0 24px 34px #000a!important}
+html body.ui3.ui4 #modal .u4coins button.u4coin:active{translate:0 7px;rotate:0deg;box-shadow:inset 0 0 0 5px #e9b93a,inset 0 0 0 7px #a87410,0 1px 0 #7d5509!important}
+html body.ui3.ui4 .grid.u4coins{display:flex;justify-content:center;gap:44px;padding:4px 0 24px}
+
+/* ---------- paused ---------- */
+html body.ui3.ui4 .glb{max-width:1100px}
+html body.ui3.ui4 .gsb{border-radius:14px;box-shadow:0 10px 30px #0007;overflow:hidden}
+html body.ui3.ui4 .gsb .sc{font:900 62px/.85 var(--disp)}html body.ui3.ui4 .gsb .nm{font:800 27px/1 var(--disp);letter-spacing:.2px}html body.ui3.ui4 .gsb .nm span{font:500 14px/1.3 var(--body);margin-top:4px}
+html body.ui3.ui4 .gsb .mid{background:var(--p1)}html body.ui3.ui4 .gsb .mid b{font:800 27px/1 var(--disp);color:#fff}html body.ui3.ui4 .gsb .mid span{font-size:14px;color:var(--mut)}
+html body.ui3.ui4 .gsb .tl{font:800 19px var(--disp);border:0;outline:1.5px dashed #ffffffa0;outline-offset:-5px;background:#00000047;box-shadow:0 0 0 2.5px #ffffffd0}
+html body.ui3.ui4 .gbig{width:auto;display:block;margin:20px auto 22px;padding:14px 46px 15px!important;font-size:25px!important}
+html body.ui3.ui4 .gmenu{grid-template-columns:repeat(4,1fr);gap:12px}
+html body.ui3.ui4 .gmenu button{display:grid;grid-template-columns:30px 1fr;column-gap:12px;align-items:center;text-align:left;font:600 16.5px/1.2 var(--body);padding:15px 16px 16px;border-radius:10px}
+html body.ui3.ui4 .gmenu button em{grid-row:1/3;font-size:0;font-style:normal;color:var(--jt)}html body.ui3.ui4 .gmenu button em svg{width:27px;height:27px;display:block}
+html body.ui3.ui4 .gmenu button span{grid-column:2;font:400 14px/1.3 var(--body);color:var(--mut);opacity:1}
+html body.ui3.ui4 .grid{gap:14px}html body.ui3.ui4 .grid button:not(.big):not(.go):not(.on){font:800 24px/1.1 var(--disp);font-style:normal;padding:22px 14px 24px;background:var(--p2);border:0;border-radius:10px}
+@media (max-width:1000px){html body.ui3.ui4 .gmenu{grid-template-columns:repeat(2,1fr)}}
+
+/* ---------- while you play ---------- */
+html body.ui3.ui4 :is(#top button,#plays button,#dctl button,#mv button,#gtop button,#rpb,#gamewrap button:not(.big):not(.go)){font:600 15px/1.2 var(--body);letter-spacing:0;color:#fff;background:color-mix(in srgb,var(--p1) 88%,transparent);border:0;border-radius:8px;box-shadow:inset 0 1px 0 #ffffff24,0 3px 0 #000a,0 5px 10px #0006}
+html body.ui3.ui4 :is(#top button,#plays button,#dctl button,#gtop button,#gamewrap button:not(.big):not(.go)):hover{background:var(--p3)}
+html body.ui3.ui4 #plays button.on{background:var(--jt);color:var(--jti)}
+html body.ui3.ui4 #snap{font-size:23px!important;padding:11px 40px 12px!important}
+html body.ui3.ui4 #hint{background:color-mix(in srgb,var(--p0) 86%,transparent);border:0;border-radius:8px;font:500 15px/1.35 var(--body)}
+html body.ui3.ui4 #pb{background:color-mix(in srgb,var(--p0) 95%,transparent);border:0;border-radius:14px;box-shadow:0 0 0 1px #ffffff1a,0 20px 60px #000b}
+html body.ui3.ui4 #pb h3{font:800 28px/1 var(--disp);font-style:normal}
+html body.ui3.ui4:not(.g-hoops):not(.g-soccer) .card{background:var(--p1);border:0;border-radius:9px;font:600 14px/1.25 var(--body);letter-spacing:0;color:#fff;padding:7px 7px 9px;box-shadow:inset 0 0 0 1px #ffffff14,0 3px 0 var(--pe);transition:translate .18s cubic-bezier(.3,1.8,.5,1),box-shadow .18s}
+html body.ui3.ui4:not(.g-hoops):not(.g-soccer) .card:hover{translate:0 -3px;box-shadow:inset 0 0 0 1px #ffffff40,0 6px 0 var(--pe),0 12px 18px #0007}
+html body.ui3.ui4:not(.g-hoops):not(.g-soccer) .card:active{translate:0 3px;box-shadow:inset 0 0 0 1px #ffffff40}
+html body.ui3.ui4:not(.g-hoops):not(.g-soccer) .card.on{box-shadow:0 0 0 3px var(--jt)}
+html body.ui3.ui4 #sb{border-radius:9px;border:0;box-shadow:0 0 0 1px #ffffff22,0 8px 20px #0009}
+html body.ui3.ui4 #sb .nm{font:800 19px/1 var(--disp);letter-spacing:.3px}html body.ui3.ui4 #sb .sc{font:900 36px/.9 var(--disp)}html body.ui3.ui4 #sb .q{font:800 20px/1 var(--disp);letter-spacing:.2px}html body.ui3.ui4 #sb .dd{font:600 13.5px var(--body);letter-spacing:0}
+html body.ui3.ui4 #res .t{font:900 92px/.9 var(--disp);font-style:normal;letter-spacing:0}
+html body.ui3.ui4 #lt b{font:800 25px/1 var(--disp);font-style:normal}
+html body.ui3.ui4 #tip{background:var(--p1);border:0;border-radius:11px;box-shadow:0 0 0 2px var(--jt),0 14px 34px #0009}
+
+html body.ui3.ui4 #pbp{font:500 14px/1.4 var(--body);background:color-mix(in srgb,var(--p0) 82%,transparent);border-radius:8px;padding:7px 12px}
+html body.ui3.ui4 #sb2,html body.ui3.ui4 #msg{font-family:var(--body);letter-spacing:0}html body.ui3.ui4 #res .s{font:600 17px/1.3 var(--body);border-radius:8px}
+html body.ui3.ui4 #lt{border:0;border-radius:10px;padding:11px 18px 13px 22px;background:linear-gradient(90deg,var(--jt) 7px,#0000 0),color-mix(in srgb,var(--p0) 92%,transparent);box-shadow:0 8px 22px #0008}
+html body.ui3.ui4 #lt i{font:600 13.5px/1.2 var(--body);letter-spacing:0;text-transform:none;color:var(--mut)}html body.ui3.ui4 #lt span,html body.ui3.ui4 #lt em{font:500 13.5px/1.35 var(--body)}
+html body.ui3.ui4 #playcard .pc-in{border-radius:10px;background:color-mix(in srgb,var(--p0) 92%,transparent);box-shadow:0 8px 24px #0009}html body.ui3.ui4 #playcard .pc-body{padding:10px 20px 12px 15px}
+html body.ui3.ui4 #playcard .pc-h{font:900 36px/1 var(--disp);letter-spacing:.2px}html body.ui3.ui4 #playcard .pc-tags b{font:600 13.5px var(--body);letter-spacing:0;border-radius:6px}html body.ui3.ui4 #playcard .pc-w{font:500 15px/1.3 var(--body);color:var(--chalk)}html body.ui3.ui4 #playcard .pc-s{font:500 14px/1.3 var(--body);color:var(--jt)}
+html body.ui3.ui4 .p3c{background:var(--p2);border:0;border-radius:10px;padding:11px 14px}html body.ui3.ui4 .p3cl{font:600 13.5px/1.2 var(--body);letter-spacing:0;text-transform:none;color:var(--mut)}html body.ui3.ui4 .p3cn{font:800 25px/1.1 var(--disp)}html body.ui3.ui4 .p3cw,html body.ui3.ui4 .p3ca{font-size:13.5px;color:var(--chalk)}
+html body.ui3.ui4 .p3c .p3go{background:var(--jt);color:var(--jti);font-weight:700}
+
+/* ---------- basketball and soccer: the start page ---------- */
+html body.ui3.ui4 .start{max-width:720px;display:flex;flex-direction:column;gap:18px}
+html body.ui3.ui4 .start .hero{order:-1;margin:14px 0 4px}html body.ui3.ui4 .start .card{margin:0}
+html body.ui3.ui4 .hero h1{font:900 104px/.86 var(--disp);font-style:normal;letter-spacing:-.5px;margin-top:16px}
+html body.ui3.ui4 .hero p{font-size:17px}
+html body.ui3.ui4 .sw i{border-radius:50%;width:32px;height:32px;box-sizing:border-box;transition:scale .18s cubic-bezier(.3,1.8,.5,1)}html body.ui3.ui4 .sw:hover i{scale:1.12}html body.ui3.ui4 .sw input:checked+i{scale:1.06;outline:2px solid #fff;outline-offset:2px}
+
+/* ---------- the Neighborhood ---------- */
+html body.ui3.ui4 #hood{font-family:var(--body)}
+html body.ui3.ui4 #hood .hdp{background:var(--p0);border:0;border-radius:16px;box-shadow:0 0 0 1px #ffffff1f,0 26px 70px #000b}
+html body.ui3.ui4 #hood .hdph h2{font:800 34px/1 var(--disp);font-style:normal}html body.ui3.ui4 #hood .hdpb h3{font:800 23px/1.1 var(--disp);font-style:normal;margin-top:22px}
+html body.ui3.ui4 #hood .hdbal{font:800 25px/1 var(--disp);color:var(--jt)}
+html body.ui3.ui4 #hood .hdi{padding:12px 14px;font-size:15px}html body.ui3.ui4 #hood :is(.hdi,.hdpb) :is(.small,small){font-size:13.5px;line-height:1.35}html body.ui3.ui4 #hood .hdi b{font-size:16px}html body.ui3.ui4 #hood .hdnote{background:var(--jt);color:var(--jti);border:0;border-radius:8px;font-weight:600}
+html body.ui3.ui4 #hdmsg{background:linear-gradient(var(--tw),var(--twd))!important;color:var(--ink)!important;border:0!important;border-radius:9px!important;font:600 16px/1.35 var(--body)!important;outline:1.5px dashed color-mix(in srgb,var(--jr) 60%,transparent);outline-offset:-5px;box-shadow:0 4px 0 var(--twe),0 12px 26px #0008!important}
+@media (min-width:900px){html body.ui3.ui4 #hdmsg{max-width:min(560px,44vw)!important}}
+html body.ui3.ui4 #hdhud .hdbox{background:color-mix(in srgb,var(--p0) 86%,transparent);border:0;border-radius:12px;box-shadow:0 0 0 1px #ffffff1f,0 6px 18px #0006}
+html body.ui3.ui4 #hdhud b{font:800 22px/1 var(--disp)}html body.ui3.ui4 #hdhud .hdm{color:var(--jt)}
+@media (prefers-reduced-motion:no-preference){html body.ui3.ui4 #hood .hdp{animation:u4box .22s cubic-bezier(.2,1.3,.4,1)}}
+
+/* ---------- the leftovers: color pickers, rows of buttons on a page, locked achievements, the bracket ---------- */
+html body.ui3.ui4 input[type=color]{width:52px;height:36px;padding:4px;border:0;border-radius:7px;background:#00000047;box-shadow:inset 0 0 0 1px #ffffff2e;cursor:pointer;vertical-align:middle}
+html body.ui3.ui4 input[type=color]::-webkit-color-swatch-wrapper{padding:0}html body.ui3.ui4 input[type=color]::-webkit-color-swatch{border:0;border-radius:4px}
+html body.ui3.ui4 .main .grid{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+html body.ui3.ui4 .main .grid button:not(.big):not(.go):not(.on){font:600 15px/1.25 var(--body);padding:10px 16px 11px;border-radius:7px}
+html body.ui3.ui4 .ach{padding:12px 14px}html body.ui3.ui4 .ach:not(.got){opacity:.72}
+html body.ui3.ui4 .brk-rd{font:600 13.5px var(--body);text-transform:none;letter-spacing:0}html body.ui3.ui4 .brk-col{width:150px}html body.ui3.ui4 .brk-g{background:var(--p2);border:0}
+/* ---------- the play designers ---------- */
+html body.ui3.ui4 :is(#pe,#pd){font-family:var(--body)}
+html body.ui3.ui4 :is(#pe,#pd) :is(.pe-top,.pe-list,.pe-side,.pe-tools),html body.ui3.ui4 #ed #edt{background:var(--p1);border:0;border-radius:11px}
+html body.ui3.ui4 :is(#pe,#pd) .pe-top button{font:600 15px/1.2 var(--body);background:var(--p2);border:0;padding:8px 14px 9px}
+html body.ui3.ui4 :is(#pe,#pd) .pe-top button:hover{background:var(--p3)}html body.ui3.ui4 :is(#pe,#pd) .pe-top .pe-pri{background:var(--jt);color:var(--jti)}
+html body.ui3.ui4 :is(#pe-nm,#pd-nm){font:800 26px/1 var(--disp)!important;background:none!important;box-shadow:none!important}
+html body.ui3.ui4 :is(#pe,#pd) :is(.pe-lh,.pe-ct),html body.ui3.ui4 #ed #edt .de-l{font:600 13.5px var(--body);letter-spacing:0;text-transform:none;color:var(--mut)}
+html body.ui3.ui4 :is(#pe,#pd) .pe-chip,html body.ui3.ui4 :is(#pe,#pd) .pe-tr i{font:600 12px var(--body);letter-spacing:0;text-transform:none}
+html body.ui3.ui4 :is(#pe,#pd) .pe-li,html body.ui3.ui4 :is(#pe,#pd) .pe-tr{font:500 14.5px var(--body);background:none;border:0;box-shadow:none;translate:0 0}html body.ui3.ui4 :is(#pe,#pd) .pe-li b{font-weight:600}
+html body.ui3.ui4 :is(#pe,#pd) .pe-tr b{font-size:14.5px}html body.ui3.ui4 :is(#pe,#pd) .pe-tr span,html body.ui3.ui4 :is(#pe,#pd) .pe-hint{font-size:13.5px;color:var(--mut)}
+html body.ui3.ui4 :is(#pe,#pd) :is(.pe-li,.pe-tr):hover{background:#ffffff12}
+html body.ui3.ui4 :is(#pe,#pd) :is(.pe-li,.pe-tr).on{background:#ffffff14;color:#fff;outline:1.5px dashed var(--jt);outline-offset:-3px}html body.ui3.ui4 :is(#pe,#pd) .pe-tr.on b{color:#fff}
+html body.ui3.ui4 :is(#pe,#pd) .pe-new{font:600 15px var(--body);background:none;color:#fff;border:0;outline:1.5px dashed #ffffff70;outline-offset:-3px;box-shadow:none}
+html body.ui3.ui4 :is(#pe,#pd) .pe-tools button{font:600 15px var(--body);background:none;box-shadow:none}html body.ui3.ui4 :is(#pe,#pd) :is(.pe-tools,.pe-row,.pe-seg) button.on{background:var(--jt);color:var(--jti)}
+html body.ui3.ui4 :is(#pe,#pd) .pe-card{background:#ffffff09;border:0}html body.ui3.ui4 :is(#pe,#pd) .pe-ct b{color:var(--jt)}
+html body.ui3.ui4 :is(#pe,#pd) .pe-rts button{font:600 12px var(--body);background:var(--p2);border:0;padding:5px 2px 6px}html body.ui3.ui4 :is(#pe,#pd) :is(.pe-row,.pe-seg) button{font:600 13.5px var(--body);background:var(--p2);border:0}
+html body.ui3.ui4 :is(#pe,#pd) .pe-pick{font-size:14px}html body.ui3.ui4 :is(#pe,#pd) .pe-pick select{background:#00000047;color:var(--chalk);font-weight:500;padding:6px 8px}
+html body.ui3.ui4 :is(#pe,#pd) .pe-toast{background:linear-gradient(var(--tw),var(--twd));color:var(--ink);border-radius:9px;font:600 16px var(--body);box-shadow:0 4px 0 var(--twe),0 12px 26px #0009}
+/* ---------- playing online: lobbies, league screens, chat (their own styles are in the online pages) ---------- */
+html body.ui3.ui4 :is(#onfov,#crov,#onffr,#crfr){background:var(--p0);color:var(--chalk);font-family:var(--body)}html body.ui3.ui4 :is(#onfov,#crov).pop{background:#07080bd9}
+html body.ui3.ui4 #onfov.pop .onfbox,html body.ui3.ui4 #crov.pop .crin{background:var(--p1);border:0;border-radius:16px;box-shadow:0 0 0 1px #ffffff1a,0 30px 80px #000c}
+html body.ui3.ui4 :is(#onfov,#crov) h1{font:800 46px/1 var(--disp)}html body.ui3.ui4 :is(#onfov,#crov) h2{font:800 25px/1.1 var(--disp)}html body.ui3.ui4 :is(#onfov,#crov) .dim{color:var(--mut)}
+html body.ui3.ui4 :is(#onfov,#crov) a:not(.ni){color:#fff}
+html body.ui3.ui4 .onfcols section,html body.ui3.ui4 .onfnote{background:var(--p1);border:0;padding:8px 20px 20px}html body.ui3.ui4 .onfnote{padding:12px 16px}html body.ui3.ui4 .onfnote.bad{box-shadow:inset 0 0 0 1.5px var(--red)}
+html body.ui3.ui4 #crov .crtwo>*{background:var(--p1);border-radius:12px;padding:16px 20px 20px}html body.ui3.ui4 #crov .crtwo{gap:18px;margin:14px 0}html body.ui3.ui4 #crov .crtwo>*>h2:first-child{margin-top:0}
+html body.ui3.ui4 :is(#onfov,#crov) button:not(.go):not(:disabled){background:var(--p2);border:0;font:600 15px/1.25 var(--body)}html body.ui3.ui4 :is(#onfov,#crov) button:not(.go):hover{background:var(--p3)}
+html body.ui3.ui4 :is(#onfov,#crov) button.go{background:linear-gradient(var(--tw),var(--twd));color:var(--ink);border:0}
+html body.ui3.ui4 :is(#onfov,#crov,#onfcw) :is(input,select){background:#00000047;color:var(--chalk);border:0;box-shadow:inset 0 0 0 1px #ffffff2e}
+html body.ui3.ui4 :is(#onfov .onfcode,#crov .crcode,.crcode,.onfcode,.onfclk,.onfw,.onfo){color:var(--jt)!important}html body.ui3.ui4 :is(#onfov .onfbig,#crov .crbig){font:900 84px/1 var(--disp);letter-spacing:.1em;color:#fff;-webkit-text-stroke:9px var(--jrd);paint-order:stroke fill}
+html body.ui3.ui4 .onfg button,html body.ui3.ui4 #crov .crg button{background:var(--p1)}html body.ui3.ui4 :is(#onfov,#crov) td,html body.ui3.ui4 .crsv{border-color:#ffffff14}
+html body.ui3.ui4 :is(#onfpill,#crpill,#onfcb){background:var(--p1);border:0;border-radius:9px;color:#fff;font:600 14px/1.3 var(--body);box-shadow:0 0 0 1px #ffffff26,0 3px 0 var(--pe),0 8px 18px #0008}html body.ui3.ui4 :is(#onfpill,#crpill) b{color:var(--jt)}
+html body.ui3.ui4 #onfcw{background:var(--p0);border:0;border-radius:14px;box-shadow:0 0 0 1px #ffffff26,0 20px 50px #000b;font-family:var(--body)}html body.ui3.ui4 #onfcl b{color:var(--jt)}html body.ui3.ui4 #onfcw button{background:var(--p2);border:0}
+html body.ui3.ui4 :is(#onftoast>*,#crtoast>div){background:linear-gradient(var(--tw),var(--twd));color:var(--ink);border:0;border-radius:9px;font:600 16px/1.3 var(--body);box-shadow:0 4px 0 var(--twe),0 12px 26px #0009}html body.ui3.ui4 :is(#onftoast,#crtoast)>.bad{color:#8f1d12}
+html body.ui3.ui4 :is(.onfbar,.crbar){background:var(--p1);color:var(--chalk);font-family:var(--body)}html body.ui3.ui4 .onftr{background:#ffffff09;border:0}
+
+/* ---------- phones ---------- */
+@media (max-width:820px),(pointer:coarse) and (max-height:520px){
+ html body.ui3.ui4 .shell{grid-template-columns:176px 1fr}html body.ui3.ui4 .side{width:176px;padding:8px 14px 12px 7px}
+ html body.ui3.ui4 .side .ni,html body.ui3.ui4 .side .ng>summary.ni{font-size:14.5px;padding:8px 7px;gap:8px}html body.ui3.ui4 .side .ng>button.ni{padding:7px 7px 7px 32px;font-size:14px}
+ html body.ui3.ui4 #modal .side .ni.hot.hot{font-size:17px!important;padding:10px 9px 11px!important;gap:7px;white-space:nowrap}html body.ui3.ui4 .side .ni.hot svg{width:15px;height:15px}
+ html body.ui3.ui4 .side .brand{padding:2px 30px 8px 2px;gap:8px}html body.ui3.ui4 .side .brand b{font-size:18px}html body.ui3.ui4 .side .brand span{display:block;font-size:12px}html body.ui3.ui4 .side .logo{width:34px;height:34px;font-size:14px;outline-offset:-4px}
+ html body.ui3.ui4 .main{padding:16px 16px 32px}
+ html body.ui3.ui4 .main h1,html body.ui3.ui4 .pg h1,html body.ui3.ui4 #modal h1,html body.ui3.ui4 .tbanner h1,html body.ui3.ui4 .main>.head:first-child h1{font-size:33px}
+ html body.ui3.ui4 .tbanner .chips{gap:16px}html body.ui3.ui4 .tbanner .chip b{font-size:23px}
+ html body.ui3.ui4 .cardx,html body.ui3.ui4.g-hoops .card,html body.ui3.ui4.g-soccer .card{padding:14px 15px 16px}
+ html body.ui3.ui4 .dash{columns:240px;column-gap:12px}html body.ui3.ui4 .dash>*{margin-bottom:12px}
+ html body.ui3.ui4 .hero h1{font-size:68px}
+ html body.ui3.ui4 .mside{padding:16px 16px}html body.ui3.ui4 .mside b{font-size:28px}html body.ui3.ui4 .intro{padding-top:8px}html body.ui3.ui4 #modal .intro h3{margin:16px 0 10px;font-size:27px}
+ html body.ui3.ui4 #modal .u4coins button.u4coin{width:104px;height:104px;font-size:23px!important;outline-offset:-10px}
+ html body.ui3.ui4 .gsb .sc{font-size:42px}html body.ui3.ui4 .gsb .nm{font-size:20px}
+ html body.ui3.ui4 #snap{font-size:19px!important;padding:9px 28px 10px!important}
+ html body.ui3.ui4 .mbox{padding:16px 16px;border-radius:12px}
+ html body.ui3.ui4 .tm32g{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}html body.ui3.ui4 .tm32c{min-height:96px;padding:11px 12px 12px}html body.ui3.ui4 .tm32c span{font-size:25px}html body.ui3.ui4 .tm32c i{font-size:50px}
+}
+/* basketball and soccer, phone held upright: the pages are one strip you swipe, with the piping along the bottom */
+@media (max-width:760px){
+ html body.ui3.ui4:is(.g-hoops,.g-soccer) .side{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;grid-template-rows:auto auto;justify-content:start;align-items:center;gap:0 2px;width:auto;height:auto;position:static;overflow:auto hidden;padding:10px 12px 15px;scrollbar-width:none;overscroll-behavior-x:contain;
+  background:linear-gradient(0deg,var(--jrd) 4px,var(--jt) 0 7px,#0000 0),var(--mesh),linear-gradient(170deg,var(--jr),var(--jrd) 92%)}
+ html body.ui3.ui4:is(.g-hoops,.g-soccer) .side::-webkit-scrollbar{display:none}
+ html body.ui3.ui4:is(.g-hoops,.g-soccer) .side .brand{grid-row:1;grid-column:1/span 40;position:sticky;left:0;width:calc(100vw - 24px);box-sizing:border-box;padding:2px 40px 8px 2px;margin:0}
+ html body.ui3.ui4:is(.g-hoops,.g-soccer) .side>.ni{grid-row:2;width:auto;white-space:nowrap;padding:10px 12px;margin:0}
+ html body.ui3.ui4:is(.g-hoops,.g-soccer) .side .ni.hot{margin:0 6px 4px 0}html body.ui3.ui4:is(.g-hoops,.g-soccer) .side .u4sp{display:none}
+}
+/* football on a phone held sideways: the coin toss fits without scrolling */
+@media (max-height:520px){
+ html body.ui3.ui4 .intro{padding:0 10px 10px}html body.ui3.ui4 .intro>p{margin-top:4px;margin-bottom:4px}html body.ui3.ui4 .mvs{margin:6px 0 10px}html body.ui3.ui4 .mside{padding:10px 18px 11px;gap:2px}html body.ui3.ui4 .mside img{display:none}html body.ui3.ui4 .mside em{margin-top:2px;line-height:1.3;font-size:14px}html body.ui3.ui4 .mside b{font-size:27px;margin:0}
+ html body.ui3.ui4 #modal .intro h3{margin:8px 0 9px;font-size:24px}html body.ui3.ui4 #modal .u4coins button.u4coin{width:86px;height:86px;font-size:20px!important;outline-offset:-9px}html body.ui3.ui4 .grid.u4coins{padding-bottom:12px}
+}
+@media (prefers-reduced-motion:reduce){html body.ui3.ui4 *,html body.ui3.ui4 *::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
