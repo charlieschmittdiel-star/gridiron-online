@@ -34,7 +34,7 @@ function tlwTicket(why,fine){if(TLW.cool>0)return;
  if(why!='running a red light'&&rnd()>.6)return;TLW.cool=8;const pay=Math.min(fine,Math.max(0,Math.round((R.money||0)*1000)/1000));TLW.fine++;
  if(pay>0)hdPay(`Ticket: ${why}`,-pay);if(typeof hdToast=='function')hdToast(`📸 Flash! A traffic camera caught you ${why}. ${pay>0?`Ticket ${HM$(pay)}.`:'(You are broke, so no ticket this time.)'}`)}
 // you drive past the line: what did the light or the sign say, and did you stop for it?
-function tlwCar(dt){const C=HD.car;TLW.cool-=dt;if(!HD.drive||!C||HD.rc||!tlwOn()||(HD.cop&&HD.cop.ph=='chase')){TLW.at=null;return}
+function tlwCar(dt){const C=HD.car;TLW.cool-=dt;if(!HD.drive||!C||HD.rc||!tlwOn()||HD.sr||(HD.cop&&HD.cop.ph=='chase')){TLW.at=null;return}
  const sp=Math.abs(C.v||0),I=RD_X.find(I=>Math.abs(C.x-I.x)<200&&Math.abs(C.y-I.y)<200);if(!I||I.k=='round'){TLW.at=null;return}
  const A=Object.values(I.arm).map(A=>{const[u,v]=RD_DIR[A.d];return{A,f:(C.x-I.x)*u+(C.y-I.y)*v,l:Math.abs((C.x-I.x)*v-(C.y-I.y)*u)}}).find(q=>q.f>0&&q.l<q.A.hw+8),was=TLW.at;
  if(A&&A.f>A.A.c+34){if(!was||was.A!==A.A)TLW.at={A:A.A,slow:0};else if(sp<16)was.slow+=dt;return}
@@ -45,5 +45,5 @@ function tlwCar(dt){const C=HD.car;TLW.cool-=dt;if(!HD.drive||!C||HD.rc||!tlwOn(
 // ---------- drawing (the flat map; 3D hangs real lights over the road, see roads3d.js) ----------
 function tlwHead(g,x,y,st){g.fillStyle='#00000055';g.fillRect(x-4,y-9,13,30);g.fillStyle='#111827';g.fillRect(x-6,y-13,12,28);g.strokeStyle='#facc15';g.lineWidth=1;g.strokeRect(x-6,y-13,12,28);
  [['r','#ef4444'],['y','#facc15'],['g','#22c55e']].forEach(([k,c],i)=>{g.fillStyle=st==k?c:'#374151';g.beginPath();g.arc(x,y-7+i*8,3.1,0,7);g.fill();if(st==k){g.fillStyle=c+'55';g.beginPath();g.arc(x,y-7+i*8,7.5,0,7);g.fill()}})}
-function tlwPosts(g){RD_X.forEach(I=>{if(I.k!='light')return;Object.values(I.arm).forEach(A=>{const p=rdAt(A.R,A.s+A.g*(A.c+44),-A.g*(A.hw+12));tlwHead(g,p[0],p[1],tlwLight(I,A.d))})})}
+function tlwPosts(g){const P=HD.me;RD_X.forEach(I=>{if(I.k!='light'||Math.abs(I.x-P.x)>1500||Math.abs(I.y-P.y)>1100)return;Object.values(I.arm).forEach(A=>{const p=rdAt(A.R,A.s+A.g*(A.c+44),-A.g*(A.hw+12));tlwHead(g,p[0],p[1],tlwLight(I,A.d))})})}
 {const _cd=hdCarDraw;hdCarDraw=function(g,all,...a){_cd.call(this,g,all,...a);try{if(!tlwOn()||!HD||HD.rc)return;all.push([1e9-3,()=>tlwPosts(g)])}catch(e){console.error(e)}}}

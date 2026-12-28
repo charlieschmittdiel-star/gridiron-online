@@ -63,7 +63,7 @@ function hd2MiniDraw(g){if(!HD||!HD.cv)return;const h=HDS();if(h.mm===0)return;c
  const Z=HD.Z,[cx,cy]=HD.cam;g.strokeStyle='#ffffffaa';g.lineWidth=1;g.strokeRect(x0+cx*k,y0+cy*k,innerWidth/Z*k,innerHeight/Z*k);
  const dot=(x,y,c,r)=>{const q=P0(x,y);g.fillStyle=c;g.beginPath();g.arc(q[0],q[1],r||2.5,0,7);g.fill()};
  HD2DOTS.forEach(f=>{try{f(dot)}catch(e){}});
- if(HD.car&&!HD.drive)dot(HD.car.x,HD.car.y,'#22d3ee',3);dot(HD.me.x,HD.me.y,'#ffd84d',4);
+ if(HD.car&&!HD.drive)dot(HD.car.x,HD.car.y,'#22d3ee',3);dot(HD.me.x,HD.me.y,'#ffffff',4);
  g.fillStyle='#cbd5e1';g.font='bold 10px "Trebuchet MS",sans-serif';g.textAlign='right';g.textBaseline='top';g.fillText('M hides the map',x0+W,y0+Hh+6);g.restore()}
 {const _hd=hdDraw;hdDraw=function(...a){const r=_hd.apply(this,a);try{if(HD&&HD.cv&&!HD.pan){const g=HD.cv.getContext('2d');if(g&&g.drawImage)hd2MiniDraw(g)}}catch(e){console.error(e)}return r}}
 {const _ck=hdCarKey;hdCarKey=function(k,...a){if(k=='m'&&HD){const h=HDS();h.mm=h.mm===0?1:0;save();return true}return _ck.call(this,k,...a)}}

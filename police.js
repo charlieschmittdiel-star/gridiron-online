@@ -1,7 +1,7 @@
 'use strict';
 // Police (Neighborhood). A few patrol cars drive around in the traffic (blue dots on the minimap) and obey the rules like
-// everybody else. The speed limit is on the signs and next to your speed: 35 in the small streets, 45 on the wide ones and
-// 65 on the highways. Go more than 15 mph over where a patrol car can see you, run a red light or a stop sign, or have a
+// everybody else. The speed limit is on the signs and next to your speed: 35 in the small streets, 45 on the wide ones,
+// 55 on the country roads and 65 on the highways. Go more than 15 mph over where a patrol car can see you, run a red light or a stop sign, or have a
 // hard crash in front of one, and it turns on its lights and comes after you:
 //  - stop the car and it pulls in behind you, an officer walks up and writes you a ticket: the faster you went, the
 //    bigger the fine (never more than you have in your wallet)
@@ -48,7 +48,7 @@ function plSees(C){let best=null,bd=PLC.see;(HD.tf||[]).forEach(t=>{if(!t.cop||t
 const plUnits=()=>(HD&&HD.cops||[]).filter(u=>u.lit);
 // a patrol car leaves the traffic
 function plUnit(t){const u={t,x:t.x,y:t.y,a:t.a,v:t.v,lit:1,ti:null,rt:null,rl:0,off:0,stk:0,hm:0,blk:0};t.gone=1e9;t.x=t.y=-999;(HD.cops=HD.cops||[]).push(u);return u}
-const PLWHY={speeding:K=>`You were doing ${K.mph} in a ${K.lim}.`,'reckless driving':()=>'They saw that crash.','running a red light':()=>'You ran a red light.','rolling through a stop sign':()=>'You didn\'t stop at the stop sign.'};
+const PLWHY={speeding:K=>`You were doing ${K.mph} in a ${K.lim}.`,'reckless driving':()=>'They saw that crash.','running a red light':()=>'You ran a red light.','rolling through a stop sign':()=>'You didn\'t stop at the stop sign.','street racing':()=>'Street racing is illegal.'};
 function plStart(t,why){const C=HD.car;if(!C||HD.cop||HD.plCool>0)return;const K=HD.cop=Object.assign(plUnit(t),{ph:'chase',tm:0,run:0,ran:0,tail:0,away:0,still:0,hits:0,why,over:why=='speeding'?spdOver():0,mph:hdMph(Math.abs(C.v)),lim:spdLimit(),tr:[[C.x,C.y,C.v]],t0:0,sx:C.x,sy:C.y,los:0});
  HD.plT=0;hdToast(`🚨 Police! Stop the car. ${(PLWHY[why]||(()=>''))(K)}`)}
 // something happened that a patrol car would mind: did one see it?
@@ -65,7 +65,7 @@ function plMail(){const K=HD&&HD.cop;if(!K)return;const pay=plCharge(K);plFree(K
 function plTicket(K){const pay=plCharge(K),h=HDS();plFree(K);save();
  const row=(a,b)=>`<p>${a}: <b>${b}</b></p>`;
  hdPanel('police','🚓 Pulled over',row('Reason',K.why=='speeding'?`speeding, ${K.mph} mph in a ${K.lim} zone`:K.why)+(K.ran?'<p class="l">You didn\'t stop for the lights, so the fine is doubled.</p>':'')+(K.hits?`<p class="l">You also hit ${K.hits>1?K.hits+' police cars':'a police car'}. That costs extra.</p>`:'')
-  +row('Fine',pay>0?HM$(pay):'none, just a warning (you\'re broke)')+`<p class="small dim">Tickets so far: ${h.tix}. The speed limit is on the signs: 35 in the small streets, 45 on the wide ones, ${SPD.hwy} on the highways. Patrol cars are the blue dots on the map.</p><div class="btns">${hdBtn('hdPanClose()','Drive on')}</div>`)}
+  +row('Fine',pay>0?HM$(pay):'none, just a warning (you\'re broke)')+`<p class="small dim">Tickets so far: ${h.tix}. The speed limit is on the signs: 35 in the small streets, 45 on the wide ones, 55 on the country roads, ${SPD.hwy} on the highways. Patrol cars are the blue dots on the map.</p><div class="btns">${hdBtn('hdPanClose()','Drive on')}</div>`)}
 // ---------- driving a police car ----------
 // everything that could be in its way
 function plObs(u){const O=[],C=HD.car,add=(o,l,w)=>{if(Math.abs(o.x-u.x)+Math.abs(o.y-u.y)<620)O.push({x:o.x,y:o.y,a:o.a||0,v:o.v||0,l,w,o})};(HD.tf||[]).forEach(t=>{if(!t.gone)add(t,t.len/2,t.wid)});HD.cops.forEach(o=>{if(o!==u)add(o,32,15)});(HD.tfX||[]).forEach(o=>add(o,32,o.w||15));if(HD.husk)add(HD.husk,32,16);[HD.tow,HD.towLeave].forEach(T=>{if(T&&T.x!=null&&T.ph!='wait')add(T,45,18)});if(C&&!HD.drive)add(C,32,15);return O}

@@ -150,7 +150,7 @@ void main(){int fl=int(vM.w+.5);vec3 n=normalize(vN);
  else if(!gl_FrontFacing)n=-n;
  if(fl==200){vec2 w=vP.xz;float t=uT;n=normalize(vec3(sin(w.x*.055+t*1.1)*.05+sin(w.x*.021-w.y*.043+t*.7)*.07+sin(w.y*.19+w.x*.11-t*1.9)*.035,1.,cos(w.y*.05+t*.9)*.05+sin(w.x*.034+w.y*.028-t*.8)*.07+cos(w.x*.17-w.y*.13+t*1.7)*.035));
   vec3 v=normalize(uEye-vP),r=reflect(-v,n);r.y=abs(r.y);float f=.04+.8*pow(1.-max(dot(v,n),0.),4.);vec3 c=light(vC,vP,n,0.);c=mix(c,sky(r),f)+uSunC*pow(max(dot(normalize(v+uSun),n),0.),260.)*1.6;o=vec4(finish(c,vP),1.);return;}
- vec4 t=texture(uA,vec3(vT,vM.x));if(t.a<.45)discard;vec3 c=vC*t.rgb;float e=vM.z/255.;vec3 l=light(c,vP,n,vM.y/255.);l=mix(l,c*2.1,e);l=mix(l,uTint.rgb,uTint.a);o=vec4(finish(l,vP),1.);}`;
+ vec4 t=texture(uA,vec3(vT,vM.x));if(t.a<.45)discard;vec3 c=vC*t.rgb;float e=vM.z/255.;float gk=clamp((1.-t.a)*2.7,0.,1.);vec3 l=light(c,vP,n,fl==204?mix(.05,.95,gk):vM.y/255.);if(fl==204&&gk>.05){vec3 v=normalize(uEye-vP);l=mix(l,sky(normalize(reflect(-v,n)+vec3(0,.06,0))),gk*.26);}l=mix(l,c*2.1,e);l=mix(l,uTint.rgb,uTint.a);o=vec4(finish(l,vP),1.);}`;
 const H3_GVX=`#version 300 es
 precision highp float;layout(location=0) in vec3 aP;layout(location=1) in vec2 aT;uniform mat4 uVP;uniform vec4 uR;out vec3 vP;out vec2 vT;void main(){vP=aP*vec3(uR.z,1.,uR.w)+vec3(uR.x,0.,uR.y);vT=aT;gl_Position=uVP*vec4(vP,1.);}`;
 const H3_GFR=`#version 300 es
@@ -181,7 +181,7 @@ function h3Attr(){const g=H3.gl,A=(i,n,t,z,o)=>{g.enableVertexAttribArray(i);g.v
 function h3Many(b,d){const g=H3.gl,m=h3Mesh(b),q=g.createBuffer();g.bindVertexArray(m.va);g.bindBuffer(g.ARRAY_BUFFER,q);g.bufferData(g.ARRAY_BUFFER,d instanceof Float32Array?d:new Float32Array(d),g.DYNAMIC_DRAW);[[7,0],[8,16]].forEach(([i,o])=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,4,g.FLOAT,false,32,o);g.vertexAttribDivisor(i,1)});g.bindVertexArray(null);m.q=q;m.many=d.length/8;m.r=1e9;return m}
 function h3Free(m){if(!m||!H3.gl)return;const g=H3.gl;g.deleteVertexArray(m.va);[m.vb,m.ib,m.q].forEach(b=>b&&g.deleteBuffer(b))}
 // ---------- textures: one stack of 512 x 512 sheets. The first 14 are surfaces that repeat; the rest hold signs and pictures ----------
-const H3_SZ=512,H3_NL=34,H3L={white:0,shingle:1,siding:2,brick:3,stucco:4,wood:5,stone:6,rock:7,leaf:8,metal:9,cloth:10,tile:11,glass:12,road:13};
+const H3_SZ=512,H3_NL=52,H3L={white:0,shingle:1,siding:2,brick:3,stucco:4,wood:5,stone:6,rock:7,leaf:8,metal:9,cloth:10,tile:11,glass:12,road:13};
 let H3_PG=null;
 const h3Cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 function h3Surf(k){const N=H3_SZ,c=h3Cv(N,N),g=c.getContext('2d'),r=h3Rnd(k*977+13),F=(v,x,y,w,h,a)=>{v=Math.round(v);g.fillStyle=`rgba(${v},${v},${v},${a==null?1:a})`;g.fillRect(x,y,w,h)};F(255,0,0,N,N);

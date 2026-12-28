@@ -1,0 +1,70 @@
+'use strict';
+// Boats in Gridiron Bay. Rent or buy a jet ski, a speedboat or a yacht at the Marina, press F next to it to get on, and
+// go anywhere there's water. Get off next to a dock or a beach (F again). Standing on any dock, F brings your boat over.
+// Sailboats, tugboats, speedboats and a container ship are out there too. city3d.js draws all of it in 3D.
+// This file wraps functions from hood.js, cars.js and city.js and leaves the originals alone. Load it after city.js.
+{const add=[['Career','boats','Boats','Rent or buy a jet ski, a speedboat or a yacht at the Marina and take it out on the bay. Sailboats and ships sail around on their own.']];
+ add.forEach(a=>{if(FEATS.some(f=>f[1]==a[1]))return;let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)})}
+const btOn=()=>typeof feat=='function'&&feat('boats');
+// p price and r rent in $M, top speed, acc, turn, L length, W width, cam: how far back the camera sits
+const BTK={jet:{n:'Jet ski',ic:'🌊',p:.06,r:.003,top:520,acc:420,turn:2.5,L:34,W:13,cam:135,eye:22,fwd:2,d:'Small, quick, turns on a dime. You will get wet.'},
+ speed:{n:'Speedboat',ic:'🚤',p:.45,r:.015,top:680,acc:380,turn:1.7,L:86,W:27,cam:215,eye:27,fwd:-4,d:'The fastest thing on the bay.'},
+ yacht:{n:'Yacht',ic:'🛥️',p:5.5,r:.12,top:400,acc:140,turn:.75,L:190,W:46,cam:390,eye:66,fwd:-10,fame:.5,d:'Three decks and a tiny pool. Adds a little fame after each game.'}};
+const BT_SLIP=[[5381,4000],[5541,4000],[5688,3978]];
+function BTS(){const h=HDS();if(!h.bt||typeof h.bt!='object')h.bt={own:{},cur:null,pos:null};h.bt.own=h.bt.own||{};return h.bt}
+// open water for a boat? not a dock, not a bridge's feet
+function btWet(x,y){if(!gcWater(x,y)||gcDock(x,y,5)||y>HDH-20||x<-2400)return false;for(const b of GC_BR){const d=x-b.x;if(Math.abs(d)>100)continue;const u=(y-b.y0)/(b.y1-b.y0);if(u<0||u>1)continue;if(b.big){if(Math.abs(d)<88&&(Math.abs(y-(b.y0+(b.y1-b.y0)*.27))<34||Math.abs(y-(b.y0+(b.y1-b.y0)*.73))<34))return false}else{const s=(b.y1-b.y0)/46,i=Math.round((y-b.y0)/s);for(let k=i-1;k<=i+1;k++)if(k%5==2&&Math.abs(y-b.y0-k*s)<20&&Math.abs(d)<58)return false}if(u<.05||u>.95)return false}return true}
+function btFree(K,x,y,a){const c=Math.cos(a),s=Math.sin(a),l=K.L/2*.92,w=K.W/2*.8;for(const[f,q]of[[l,0],[-l,0],[l*.5,w],[l*.5,-w],[-l,w],[-l,-w],[-l*.5,w],[-l*.5,-w],[l*.8,0],[-l*.75,0],[0,w],[0,-w],[0,0]])if(!btWet(x+c*f-s*q,y+s*f+c*q))return false;return true}
+// a wet spot for this boat near (x, y)
+function btSpot(id,x,y,R){const K=BTK[id];for(let r=0;r<=(R||600);r+=14)for(let i=0;i<(r?14:1);i++){const a=i/14*6.283,X=x+Math.cos(a)*r,Y=y+Math.sin(a)*r;for(const h of[-Math.PI/2,0,Math.PI/2,Math.PI])if(btFree(K,X,Y,h))return{x:X,y:Y,a:h}}return null}
+function btPut(id,x,y,rent,R){const up=btFree(BTK[id],x,y,-Math.PI/2)?{x,y,a:-Math.PI/2}:null,s=up||btSpot(id,x,y,R);if(!s||!HD)return null;HD.bt={id,x:s.x,y:s.y,a:s.a,v:0,vx:0,vy:0,rent:rent?1:0,cam:BTK[id].cam,eye:BTK[id].eye,fwd:BTK[id].fwd};btSave();return HD.bt}
+function btSave(){const B=HD&&HD.bt;if(!B||B.rent)return;BTS().pos=[Math.round(B.x),Math.round(B.y),Math.round(B.a*100)/100]}
+function btBoard(){const B=HD.bt;if(!B)return;HD.boat=B;B.v=0;HD.me.x=B.x;HD.me.y=B.y;HD.near=null;if(typeof H3C!='undefined'){H3C.off=0;H3C.free=9}hdKeysTxt();hdToast(`${BTK[B.id].n}. W to go, A and D to steer.`)}
+function btLeave(q){const B=HD.boat;if(!B)return;if(Math.abs(B.v)>90)return hdToast('Slow down first.');const K=BTK[B.id],R=K.L*.5+76;let best=null,bd=1e9;for(let r=8;r<=R;r+=8)for(let i=0;i<28;i++){const a=i/28*6.283,x=B.x+Math.cos(a)*r,y=B.y+Math.sin(a)*r;if(hdSolid(x,y,10)||gcBridge(x,y))continue;const d=r+(gcDock(x,y,0)?-30:0);if(d<bd){bd=d;best=[x,y]}}
+ if(!best)return hdToast('Pull up next to a dock or a beach to get off.');HD.boat=null;B.v=0;B.vx=B.vy=0;HD.me.x=best[0];HD.me.y=best[1];btSave();hdKeysTxt();if(!q)save()}
+// ---------- the marina ----------
+if(typeof GC_ACT!='undefined')GC_ACT.marina=function(d,note){if(!btOn())return hdPanel('marina','⛵ Marina','<p>Closed. Boats are switched off on the Game features page.</p>');const S=BTS();let b='<p class="small dim">Boats wait at the docks behind the shop: walk up and press F. A rental is yours until you leave the map.</p>';
+ Object.keys(BTK).forEach(id=>{const K=BTK[id],own=S.own[id];b+=hdRow(`${K.ic} ${K.n}`,`${K.d} Top speed ${hdMph(K.top)} mph.`,own?'Yours':HM$(K.p),own?hdBtn(`btGet('${id}')`,'Bring it to the dock')+' '+hdBtn(`btSell('${id}')`,'Sell'):hdBtn(`btRent('${id}')`,`Rent ${HM$(K.r)}`,hdCan(K.r))+' '+hdBtn(`btBuy('${id}')`,'Buy',hdCan(K.p)),own?'own':'')});hdPanel('marina','⛵ Marina',b,note)};
+const btSlip=(id,rent)=>{const s=BT_SLIP[Object.keys(BTK).indexOf(id)];return btPut(id,s[0],s[1],rent,500)};
+function btRent(id){const K=BTK[id];if(!K)return;if(!hdCan(K.r))return GC_ACT.marina(null,'Not enough money yet.');hdPay(`Rented a ${K.n.toLowerCase()}`,-K.r);btSlip(id,1);save();GC_ACT.marina(null,`Your ${K.n.toLowerCase()} is at the dock behind the shop. Walk up and press F.`)}
+function btBuy(id){const K=BTK[id],S=BTS();if(!K||S.own[id])return;if(!hdCan(K.p))return GC_ACT.marina(null,'Not enough money yet.');hdPay(`Bought a ${K.n.toLowerCase()}`,-K.p);S.own[id]=R.season||1;S.cur=id;btSlip(id,0);if(id=='yacht'){fameAdd(2);addNews(`${(meRow()||{n:'A player'}).n} buys a yacht. A yacht!`)}save();GC_ACT.marina(null,`The ${K.n.toLowerCase()} is yours! It's at the dock.`)}
+function btGet(id){const S=BTS();if(!S.own[id])return;S.cur=id;btSlip(id,0);save();GC_ACT.marina(null,`Your ${BTK[id].n.toLowerCase()} is at the dock.`)}
+function btSell(id){const K=BTK[id],S=BTS();if(!S.own[id])return;const v=hdC(K.p*.6);if(!confirm(`Sell your ${K.n.toLowerCase()} for ${HM$(v)}?`))return GC_ACT.marina();delete S.own[id];if(S.cur==id){S.cur=Object.keys(S.own)[0]||null;S.pos=null}if(HD.bt&&HD.bt.id==id&&!HD.bt.rent)HD.bt=null;hdPay(`Sold a ${K.n.toLowerCase()}`,v);save();GC_ACT.marina(null,`Sold for ${HM$(v)}.`)}
+// ---------- sailing ----------
+function btWake(x,y,a,w,v){const W=HD.wk=HD.wk||[];if(W.length>240)W.shift();W.push({x,y,a,w,t:0,s:Math.min(1,v/400)})}
+function btSail(dt,k){const B=HD.boat,K=BTK[B.id],pan=HD.pan,thr=pan?0:(k.w?1:0)-(k.s?1:0),st=pan?0:(k.d?1:0)-(k.a?1:0);let v=B.v;if(thr>0)v+=K.acc*(v<0?2:1-.6*v/K.top)*dt;else if(thr<0)v-=(v>0?K.acc*1.6:K.acc*.5)*dt;else v*=Math.max(0,1-.55*dt);if(k[' ']&&!pan)v*=Math.max(0,1-2.2*dt);v=clamp(v,-K.top*.25,K.top);if(Math.abs(v)<3&&!thr)v=0;
+ B.st=(B.st||0)+(st-(B.st||0))*Math.min(1,dt*6);const na=B.a+B.st*K.turn*dt*clamp(v/170,-1,1)*(1-.35*Math.abs(v)/K.top);if(btFree(K,B.x,B.y,na))B.a=na;
+ // a boat slides a bit before it goes where it points
+ const gx=Math.cos(B.a)*v,gy=Math.sin(B.a)*v,q=Math.min(1,dt*2.6);B.vx+=(gx-B.vx)*q;B.vy+=(gy-B.vy)*q;const nx=B.x+B.vx*dt,ny=B.y+B.vy*dt;
+ if(btFree(K,nx,ny,B.a)){B.x=nx;B.y=ny}else{const imp=Math.hypot(B.vx,B.vy);if(imp>160){hdToast(['Bonk! The paint will buff out.','Crunch! Boats have no brakes.','Bump! Good thing it floats.'][rnd()*3|0]);if(typeof H3C!='undefined')H3C.shake=1}if(btFree(K,nx,B.y,B.a))B.x=nx;else if(btFree(K,B.x,ny,B.a))B.y=ny;v*=-.25;B.vx*=-.3;B.vy*=-.3}
+ B.v=v;const s=Math.hypot(B.vx,B.vy);B.wk=(B.wk||0)-s*dt;if(B.wk<0&&s>50){B.wk=Math.max(14,K.L*.22);btWake(B.x-Math.cos(B.a)*K.L*.45,B.y-Math.sin(B.a)*K.L*.45,B.a,K.W,s)}
+ const me=HD.me;me.x=B.x;me.y=B.y;me.a=B.a;me.mv=0;HD.near=null;HD.zone=null;HD.hudT+=dt*3}
+// ---------- the other boats ----------
+const BT_RUN=[['cargo',700,3450,1500,400,.000046,560,150],['sail',3310,3480,440,330,.0005,74,21],['sail',5000,3330,620,330,-.00042,74,21],['sail',6350,3420,640,430,.0004,74,21],['sail',1750,3420,520,420,-.00045,74,21],['speed',3900,3409,2700,206,.00135,86,27],['speed',5800,3300,900,330,-.0024,86,27],['tug',5000,3420,2000,230,-.0007,92,34],['sail',2130,9150,500,260,.0006,74,21],['sail',2950,9060,400,240,-.0006,74,21],['jet',9550,3420,330,170,.0062,34,13],['tug',80,5200,150,700,.0016,92,34]];
+function btAmb(dt){if(!HD.abt)HD.abt=BT_RUN.map((r,i)=>({k:r[0],r,u:i*1.7,x:0,y:0,a:0,v:0,wk:0,ph:i}));const P=gcP();HD.abt.forEach(b=>{const r=b.r,sp=r[5]*300;b.u+=sp*dt;const x=r[1]+Math.cos(b.u)*r[3],y=r[2]+Math.sin(b.u)*r[4]+(r[0]=='sail'?22*Math.sin(b.u*5):0);if(b.x){const d=Math.hypot(x-b.x,y-b.y);b.v=dt?d/dt:0;b.a=Math.atan2(y-b.y,x-b.x);b.wk-=d;if(b.wk<0&&Math.hypot(x-P.x,y-P.y)<1500){b.wk=Math.max(18,r[6]*.24);if(b.v>30)btWake(x-Math.cos(b.a)*r[6]*.45,y-Math.sin(b.a)*r[6]*.45,b.a,r[7],b.v)}}b.x=x;b.y=y;
+  // don't run into them
+  const B=HD.boat;if(B){const l=(r[6]+BTK[B.id].L)*.42,dx=B.x-x,dy=B.y-y,c=Math.cos(b.a),s=Math.sin(b.a),f=dx*c+dy*s,q=-dx*s+dy*c,w=(r[7]+BTK[B.id].W)*.55;if(Math.abs(f)<l&&Math.abs(q)<w){const g=q>=0?1:-1,nx=B.x-s*g*(w-Math.abs(q)+2),ny=B.y+c*g*(w-Math.abs(q)+2);if(btFree(BTK[B.id],nx,ny,B.a)){B.x=nx;B.y=ny}if(Math.abs(B.v)>150)hdToast('A sailor yells something you can\'t print.');B.v*=.4;B.vx*=.4;B.vy*=.4}}})}
+{const _st=hdStep;hdStep=function(dt,...a){const B=HD&&HD.boat;if(!B||HD.in||HD.rc||!btOn()){if(B)HD.boat=null;const r=_st.call(this,dt,...a);try{if(HD&&HD.on&&!HD.in&&!HD.rc&&btOn()){btAmb(dt);btAge(dt)}}catch(e){console.error(e)}return r}
+  // the keys steer the boat, not your legs
+  const sv={},Q=['w','a','s','d',' ','shift'];Q.forEach(k=>{sv[k]=HDK[k];HDK[k]=0});let r;try{r=_st.call(this,dt,...a)}finally{Q.forEach(k=>{HDK[k]=sv[k]})}try{if(HD&&HD.boat){btSail(dt,sv);btAmb(dt);btAge(dt);const Z=HD.Z,vw=innerWidth/Z,vh=innerHeight/Z;HD.cam=[B.x-vw/2,B.y-vh/2]}}catch(e){console.error(e)}return r}}
+const btAge=dt=>{if(HD.wk)HD.wk=HD.wk.filter(w=>(w.t+=dt)<3.4)};
+// ---------- keys ----------
+const btDockBoat=()=>{const S=BTS(),B=HD.bt;return btOn()&&!HD.boat&&!HD.fly&&!HD.drive&&gcDock(HD.me.x,HD.me.y,4)&&(S.cur&&S.own[S.cur]||B)&&(!B||Math.hypot(B.x-HD.me.x,B.y-HD.me.y)>BTK[B.id].L*.5+90)};
+const btNearB=()=>{const B=HD.bt;return B&&!HD.boat&&!HD.fly&&!HD.drive&&!HD.chute&&btOn()&&Math.hypot(B.x-HD.me.x,B.y-HD.me.y)<BTK[B.id].L*.5+80};
+{const _ck=hdCarKey;hdCarKey=function(k,...a){try{if(HD&&!HD.in&&!HD.rc){if(HD.boat){if(k=='f'){btLeave();return true}if(k=='e'||k=='enter'||k.startsWith('arrow'))return true}
+  else if(k=='f'&&!HD.drive&&!(HD.car&&Math.hypot(HD.car.x-HD.me.x,HD.car.y-HD.me.y)<70)){if(btNearB()){btBoard();return true}if(btDockBoat()){const B=HD.bt,id=B?B.id:BTS().cur;if(btPut(id,HD.me.x,HD.me.y,B&&B.rent,400)){hdToast(`Your ${BTK[id].n.toLowerCase()} pulls up. F to get on.`);return true}}}}}catch(e){console.error(e)}return _ck.call(this,k,...a)}}
+{const _kt=hdKeysTxt;hdKeysTxt=function(...a){const r=_kt.apply(this,a);const el=$('hdkeys');if(el&&HD&&HD.boat)el.textContent='W go · S slow / reverse · A D steer · Space stop · F get off at a dock or beach · H wallet · M map · Esc leave';return r}}
+{const _hx=hdHudX;hdHudX=function(...a){let s=_hx.apply(this,a);if(HD&&HD.boat)s+=`<span class="small">${BTK[HD.boat.id].n} · <b style="color:#7dd3fc">${Math.round(Math.abs(HD.boat.v)/6.9)} knots</b></span>`;return s}}
+// ---------- the flat map ----------
+function btTop(g,k,x,y,a){const D={jet:[34,13,'#f97316'],speed:[86,27,'#b91c1c'],yacht:[190,46,'#ffffff'],sail:[74,21,'#1d4ed8'],tug:[92,34,'#b91c1c'],cargo:[560,100,'#1f3a5f']}[k],L=D[0],W=D[1];g.save();g.translate(x,y);g.rotate(a);g.fillStyle='#00000030';g.beginPath();g.ellipse(4,5,L/2,W/2,0,0,7);g.fill();g.fillStyle=k=='cargo'?D[2]:'#f8fafc';g.beginPath();g.moveTo(-L/2,-W*.45);g.lineTo(L*.1,-W/2);g.quadraticCurveTo(L*.4,-W*.42,L/2,0);g.quadraticCurveTo(L*.4,W*.42,L*.1,W/2);g.lineTo(-L/2,W*.45);g.closePath();g.fill();g.fillStyle=D[2];
+ if(k=='cargo'){const C=['#b91c1c','#1d4ed8','#f59e0b','#15803d','#e5e7eb'];for(let i=0;i<6;i++)for(let j=0;j<3;j++){g.fillStyle=C[(i*2+j)%5];g.fillRect(-L/2+130+i*58,-40+j*27,54,25)}g.fillStyle='#f3f5f7';g.fillRect(-L/2+24,-40,60,80)}
+ else if(k=='sail'){g.beginPath();g.moveTo(6,0);g.lineTo(-30,10);g.lineTo(-30,-2);g.closePath();g.fill();g.fillStyle='#fff';g.fillRect(-32,-1,40,2)}
+ else{g.fillRect(-L*.1,-W*.25,L*.35,W*.5);g.fillStyle='#22384a';g.fillRect(L*.05,-W*.25,L*.06,W*.5)}g.restore()}
+{const _cd=hdCarDraw;hdCarDraw=function(g,all,...a){const r=_cd.call(this,g,all,...a);try{if(HD&&!HD.rc&&btOn()&&!g._h3){all.unshift([-2e9,()=>(HD.wk||[]).forEach(w=>{g.fillStyle=`rgba(255,255,255,${.35*w.s*(1-w.t/3.4)})`;g.beginPath();g.ellipse(w.x,w.y,8+w.t*4,w.w*.4+w.t*16,w.a,0,7);g.fill()})]);(HD.abt||[]).forEach(b=>all.push([-1e9,()=>btTop(g,b.k,b.x,b.y,b.a)]));if(HD.bt)all.push([-1e9+1,()=>btTop(g,HD.bt.id,HD.bt.x,HD.bt.y,HD.bt.a)])}}catch(e){console.error(e)}return r}}
+{const _cu=hdCarUI;hdCarUI=function(g,...a){const r=_cu.call(this,g,...a);try{if(HD&&!HD.pan&&!HD.rc&&!HD.near&&!HD.in){if(btNearB())hdBubble(g,HD.me.x,HD.me.y-30,`F  Get on the ${BTK[HD.bt.id].n.toLowerCase()}`,1);else if(btDockBoat())hdBubble(g,HD.me.x,HD.me.y-30,'F  Bring your boat here',1)}}catch(e){}return r}}
+if(typeof HD2DOTS!='undefined')HD2DOTS.push(dot=>{if(!HD||HD.rc||!btOn())return;(HD.abt||[]).forEach(b=>dot(b.x,b.y,'#ffffff',b.k=='cargo'?3.4:2));if(HD.bt&&!HD.boat)dot(HD.bt.x,HD.bt.y,'#22d3ee',4)});
+// your own boat is where you left it; a rental goes back
+{const _hu=hoodUI;hoodUI=function(...a){const r=_hu.apply(this,a);try{if(HD){HD.boat=null;HD.bt=null;HD.abt=null;HD.wk=[];if(btOn()){const S=BTS(),id=S.cur;if(id&&S.own[id]&&BTK[id]){const p=S.pos;p?btPut(id,p[0],p[1],0,500):btSlip(id,0)}}}}catch(e){console.error(e)}return r}}
+{const _hc=hoodClose;hoodClose=function(...a){try{if(HD&&HD.boat){const B=HD.boat;HD.boat=null;btSave();B.v=0;for(let r=8;r<2600;r+=16){let hit=0;for(let i=0;i<30;i++){const t=i/30*6.283,x=B.x+Math.cos(t)*r,y=B.y+Math.sin(t)*r;if(x>20&&y>20&&x<HDW-20&&y<HDH-20&&!hdSolid(x,y,10)&&!gcBridge(x,y)){HD.me.x=x;HD.me.y=y;hit=1;break}}if(hit)break}}}catch(e){console.error(e)}return _hc.apply(this,a)}}
+// a yacht gets you noticed
+{const _cx=careerXP;careerXP=function(...a){const r=_cx.apply(this,a);try{if(CAR()&&R.me&&feat('hood')&&btOn()&&R.hood&&R.hood.bt&&R.hood.bt.own&&R.hood.bt.own.yacht)fameAdd(BTK.yacht.fame)}catch(e){console.error(e)}return r}}

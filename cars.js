@@ -52,7 +52,8 @@ const hdSmall$=v=>v<.001?`${typeof HD_CUR=='string'?HD_CUR:'$'}${Math.round(v*1e
 function hdFillCost(id){const c=HD_CAR[id],g=hdGas(id);if(!c||g>=99.5)return 0;return Math.max(.001,Math.ceil((100-g)/100*c.tank*1000-1e-9)/1000)}
 function hdCarFree(x,y,a){const c=Math.cos(a),s=Math.sin(a);return!hdSolid(x,y,14)&&!hdSolid(x+c*24,y+s*24,11)&&!hdSolid(x-c*24,y-s*24,11)}
 const hdOnRoad=(x,y)=>typeof rdOn=='function'&&rdOn(x,y)>0||HD_ROADS.some(r=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]);
-const hdAtPump=(x,y)=>x>=HD_PUMP.x&&x<=HD_PUMP.x+HD_PUMP.w&&y>=HD_PUMP.y&&y<=HD_PUMP.y+HD_PUMP.h;
+const HD_PUMPS=[HD_PUMP];                            // every place with pumps (city.js adds more)
+const hdAtPump=(x,y)=>HD_PUMPS.some(p=>x>=p.x&&x<=p.x+p.w&&y>=p.y&&y<=p.y+p.h);
 // ---------- the gas station on the map ----------
 {const _hb=hdBake;hdBake=function(...a){const c=_hb.apply(this,a);try{if(!c._gas){c._gas=1;const g=c.getContext('2d');if(g&&g.fillRect){const P=HD_PUMP,F=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
  F('#9ca3af',P.x,P.y,P.w,P.h);F('#4b5563',P.x,P.y+P.h-8,P.w,8);g.strokeStyle='#e5e7eb';g.lineWidth=2;g.strokeRect(P.x+4,P.y+4,P.w-8,P.h-8);
@@ -94,7 +95,7 @@ function hdCarUI(g){const C=HD.car;if(!C||!feat('cars')||HD.pan)return;
 function hdCarKey(k){if(!HD)return false;const C=HD.car;
  if(k=='f'){if(!C)return hdToast('You don\'t have a car yet. Miller Motors is across the street from your place.'),true;if(HD.drive)hdGetOut();else if(Math.hypot(HD.me.x-C.x,HD.me.y-C.y)<70)hdGetIn();else hdToast('Walk over to your car first (it has a ring around it).');return true}
  if(!HD.drive)return false;
- if(k=='e'||k=='enter'){if(hdAtPump(C.x,C.y)){C.v=0;hdFuel()}else hdToast('Get out first (F) to go inside. At the Fuel Stop pumps, E fills up.');return true}
+ if(k=='e'||k=='enter'){if(hdAtPump(C.x,C.y)){C.v=0;hdFuel()}else hdToast('Get out first (F) to go inside. At gas pumps, E fills up.');return true}
  if(k=='arrowup'){HD.horn=.5;HD.npc.forEach(n=>{if(Math.hypot(n.x-C.x,n.y-C.y)<160){n.stop=Math.max(n.stop,1);if(n.sayT<=0){n.say=['!','Huh?','Beep beep!'][rnd()*3|0];n.sayT=1.2}}})}
  return k.startsWith('arrow')}
 function hdHudX(){const K=hdRide();if(!K||!HD||!HD.car)return'';const g=Math.round(hdGas(HD.car.id));return`<span class="small">${K.n} · gas <b style="color:${g<20?'#ff8f7a':'#9be89b'}">${g}%</b>${HD.drive?` · ${hdMph(Math.abs(HD.car.v))} mph`:''}</span>`}
