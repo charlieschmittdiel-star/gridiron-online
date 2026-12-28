@@ -9,7 +9,7 @@
  add.forEach(a=>{if(FEATS.some(f=>f[1]==a[1]))return;let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)})}
 const srOn=()=>typeof feat=='function'&&feat('srace')&&feat('cars');
 const SR_CAP=5,SR_TIER=[{n:'Rookie run',b:.005,k:.9,r:2},{n:'Money race',b:.025,k:.97,r:3},{n:'King of the street',b:.1,k:1.03,r:4}];
-const SR_RT=[{k:'dash',n:'Downtown Dash',d:'Two laps between the towers.',p:[[3078,6690],[3078,4440],[5450,4440],[5450,6690]],lap:2},
+const SR_RT=typeof CT!='undefined'&&CT.on?CT.RT:[{k:'dash',n:'Downtown Dash',d:'Two laps between the towers.',p:[[3078,6690],[3078,4440],[5450,4440],[5450,6690]],lap:2},
  {k:'bridge',n:'Bridge Run',d:'Over the big red bridge, past Old Town, back over the other one.',p:[[4025,6240],[4025,2595],[2605,2595],[2605,6240]],lap:1},
  {k:'burbs',n:'Maple Heights 500',d:'A big loop round the suburbs. Long straights, four hard corners.',p:[[8640,7590],[8640,4440],[10470,4440],[10470,7590]],lap:2},
  {k:'drag',n:'Route 66 Drag',d:'One dead straight mile out into the desert. Foot down.',p:[[7500,6240],[12340,6240]],open:1},

@@ -29,11 +29,12 @@ const drCap=(L,s)=>L.v[clamp(Math.round(s/20),0,L.v.length-1)];
  // the streets, from crossing to crossing, one lane each way
  const arm=(q,g)=>Object.values(q.I.arm).find(A=>A.R.x.includes(q)&&A.g==g);
  RDS.forEach(R=>{const st=[null].concat(R.x,null),L=st.length;for(let i=1;i<L;i++){const a=st[i-1],b=st[i],A=a&&arm(a,1),B=b&&arm(b,-1);if(a&&!A||b&&!B)continue;const s0=a?a.s+A.b:0,s1=b?b.s-B.b:R.len;if(s1-s0<4)continue;
-   if(!a&&R.k!='coast'&&R.p[0][0]>0&&R.p[0][1]>0)continue;                                       // this end is a crossing already
+   if(!a&&R.k!='coast'&&R.p[0][0]>0&&R.p[0][1]>(R.ct&&typeof GC_Y0!='undefined'?GC_Y0:0))continue;                                       // this end is a crossing already
    const e=!a&&!b,f=drLane(rdOff(R,s0,s1,R.hw/2).p,R.mph,{R}),r=drLane(rdOff(R,s1,s0,R.hw/2).p,R.mph,{R});if(e)continue;
    if(b){f.I=b.I;f.A=B;B.in=f;B.out=r}if(a){r.I=a.I;r.A=A;A.in=r;A.out=f}
    if(!a){if(R.k=='coast'&&w.h9e){w.h9e.forEach(q=>{q.nx=[f];q.mg=q.par});r.nx=w.h9w.slice()}else{f.in=1;r.out=1}}
-   if(!b){const j=R.k=='main'?[w.h1e,w.h1w]:R.k=='south'?[w.h1w,w.h1e]:R.k=='lake'?[w.h9e,w.h9w]:null;if(j&&j[0]){f.nx=j[0].slice();j[1].forEach(q=>{q.nx=[r];q.mg=q.par})}else{f.out=1;r.in=1}}}})}
+   if(!b){const j=R.k=='main'?[w.h1e,w.h1w]:R.k=='south'?[w.h1w,w.h1e]:R.k=='lake'?[w.h9e,w.h9w]:null;if(j&&j[0]){f.nx=j[0].slice();j[1].forEach(q=>{q.nx=[r];q.mg=q.par})}else{f.out=1;r.in=1}}}});
+ if(w.h9e&&!RDK.coast)w.h9e.forEach(q=>q.out=1)}
 // ---------- the paths through a crossing ----------
 const drU=(A,inn)=>{const[x,y]=RD_DIR[A.d];return inn?[-x,-y]:[x,y]};
 function drTurn(P,u,X,v,D1,D2,Q){const p=[P],a=[X[0]-u[0]*D1,X[1]-u[1]*D1],b=[X[0]+v[0]*D2,X[1]+v[1]*D2],c=[a[0]+v[0]*D2,a[1]+v[1]*D2];if(Math.hypot(a[0]-P[0],a[1]-P[1])>2)p.push(a);

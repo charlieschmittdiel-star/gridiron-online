@@ -14,6 +14,8 @@
 // citygrid.js.
 const RD_SW=22,RD_CR=32;                              // sidewalk width, corner radius of the curb
 const RD_RB={x:1145,y:1945,r:112,isl:50};             // the roundabout: outside edge and island
+// where East Avenue and Far East Road end over in the city, and where their bridges are (in an away city they stop at Lake Drive)
+const RD_CT=typeof CT!='undefined'&&CT.on?CT:null,RD_END=!RD_CT?[7590,7590,[2790,4330]]:RD_CT.away?[2588,2595,null]:[RD_CT.old.east,RD_CT.old.fe,[2790,RD_CT.hb+30]];
 // br: from where to where a bridge takes over the painting. The last two run on over the bay into the city.
 // w: along x (y changes) or along y (x changes) · hw half width · mph the posted limit · p: [along, across] points
 const RD_DEF=[
@@ -23,8 +25,8 @@ const RD_DEF=[
  {k:'south',n:'South Blvd',w:'x',hw:45,mph:45,p:[[-90,1925],[260,1925],[640,1957],[950,1945],[1340,1945],[1870,1926],[2440,1950],[2720,1950],[3240,1918],[3640,1976],[3905,1945],[4200,1945]]},
  {k:'lake',n:'Lake Dr',w:'x',hw:35,mph:35,p:[[-90,2562],[330,2553],[900,2582],[1340,2582],[1900,2598],[2450,2588],[2740,2588],[3240,2624],[3640,2568],[3920,2595],[4200,2595]]},
  {k:'elm',n:'Elm St',w:'y',hw:45,mph:45,p:[[-90,1098],[0,1098],[245,1145],[1392,1145],[1592,1115],[1792,1145],[2100,1145],[2470,1195],[2582,1195]]},
- {k:'east',n:'East Ave',w:'y',hw:45,mph:45,p:[[-90,2605],[860,2605],[1290,2505],[1800,2580],[2080,2580],[2480,2605],[7590,2605]],br:[2790,4330]},
- {k:'fe',n:'Far East Rd',w:'y',hw:45,mph:45,p:[[745,4025],[860,4025],[1345,4108],[1830,4025],[2065,4025],[2275,3994],[2485,4025],[7590,4025]],br:[2790,4330]},
+ {k:'east',n:'East Ave',w:'y',hw:45,mph:45,p:[[-90,2605],[860,2605],[1290,2505],[1800,2580],[2080,2580],[2480,2605],[RD_END[0],2605]],br:RD_END[2]},
+ {k:'fe',n:'Far East Rd',w:'y',hw:45,mph:45,p:[[745,4025],[860,4025],[1345,4108],[1830,4025],[2065,4025],[2275,3994],[2485,4025],[RD_END[1],4025]],br:RD_END[2]},
  {k:'birch',n:'Birch Ln',hw:35,mph:35,q:()=>{const P=[[4025,745],[4025,522]];for(let i=1;i<=40;i++){const a=-i/40*Math.PI/2;P.push([3805+Math.cos(a)*220,522+Math.sin(a)*220])}P.push([2605,302]);return P}}].concat(typeof GC_DEF!='undefined'?GC_DEF:[]);
 // the crossings. k: 'light', 'all' (everyone stops), 'side' (only the street named in `st` stops), 'round'.
 // o: seconds the lights' cycle is shifted. xw: extra crosswalks across a street that doesn't stop
@@ -60,7 +62,10 @@ function rdProj(L,x,y){let best=null;const p=L.p;for(let i=1;i<p.length;i++){con
   if(!best||d<best.d)best={d,s:L.d[i-1]+l*u,off:((x-px)*-dy+(y-py)*dx)/l}}return best}
 // the line `off` to the right of a street, from s0 to s1 (or back, if s1 < s0; off is still to the right of the way it goes)
 function rdOff(L,s0,s1,off,o){const P=[],back=s1<s0,q=back?-off:off,lo=Math.min(s0,s1),hi=Math.max(s0,s1),S=[lo];L.d.forEach(d=>{if(d>lo+1&&d<hi-1)S.push(d)});S.push(hi);S.forEach(s=>{const a=rdAt(L,s,q);P.push([a[0],a[1]])});if(back)P.reverse();return rdLine(P,o)}
-RDS.forEach(R=>{if(R.br)R.br=R.br.map(y=>rdProj(R,R.p[R.p.length-1][0],y).s)});
+RDS.forEach(R=>{if(R.br)R.br=R.br.map(y=>rdProj(R,R.p[R.p.length-1][0],y).s);R.brs=R.br?[R.br]:[]});
+// the city's own bridges: every street knows from where to where it's one
+if(RD_CT)RD_CT.BR.forEach(b=>{const A=b.ew?[b.x0+60,b.y]:[b.x,b.y0+60],B=b.ew?[b.x1-60,b.y]:[b.x,b.y1-60];RDS.forEach(R=>{if(!R.ct)return;const p=rdProj(R,...A),q=rdProj(R,...B);if(p.d<1.5&&q.d<1.5)R.brs.push([Math.min(p.s,q.s),Math.max(p.s,q.s)])})});
+RDS.forEach(R=>R.brs.sort((a,b)=>a[0]-b[0]));const rdOnBr=(R,s,m)=>R.brs.some(q=>s>q[0]-m&&s<q[1]+m);
 const RD_OLD=2800,rdTown=q=>q.x<4300&&q.y<RD_OLD,rdNm=(R,x,y)=>R.nm?R.nm(x,y):R.n;     // Old Town ends there; what a street is called at a place
 // how sharp a street bends at s: the radius of the curve
 function rdRad(L,s){const a=rdAt(L,s-30),b=rdAt(L,s+30);let t=b[2]-a[2];t=Math.abs(Math.atan2(Math.sin(t),Math.cos(t)));const ds=Math.min(L.len,s+30)-Math.max(0,s-30);return t<.004?1e5:ds/t}
@@ -85,7 +90,7 @@ const RD_LOT=[[374,560,418,704,'c'],[628,786,672,905,'c'],[812,786,868,842,'a'],
  HDHOUSE.forEach(h=>{const x=h.x+h.w+28,y=h.y+h.h-36;let best=null;RDS.forEach(R=>{if(R.k=='elm'||R.k=='east'||R.k=='fe')return;const P=R.p;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if((a[0]-x)*(b[0]-x)>0||a[0]==b[0])continue;const yy=a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]),d=yy-y,e=yy-Math.sign(d)*(R.hw-3),q=d>0?[x-19,y-40,x+19,e]:[x-19,e,x+19,y+40];
    if(Math.abs(d)<420&&!hit(...q)&&rdFree(R,rdProj(R,x,yy).s,110)&&(!best||Math.abs(d)<best.d))best={d:Math.abs(d),q}}});if(best){RD_LOT.push([...best.q,'c']);h.dw=best.q}})}
 // ---------- what is under a point ----------
-const RD_C=6,RD_MW=typeof GC_DEF!='undefined'?14000:4200,RD_MH=typeof GC_DEF!='undefined'?11000:2800;let RD_G=null;
+const RD_C=6,RD_MW=typeof GC_DEF!='undefined'?14000:4200,RD_MH=typeof GC_DEF!='undefined'?11000+(RD_CT?RD_CT.OY:0):2800;let RD_G=null;
 // a grid of the whole map: 1 street, 2 sidewalk, 3 driveway or lot; and which street it is
 function rdGrid(){if(RD_G)return RD_G;const W=Math.ceil(RD_MW/RD_C),H=Math.ceil(RD_MH/RD_C),g=new Uint8Array(W*H),n=new Uint8Array(W*H),set=(x,y,v,r)=>{const i=Math.floor(x/RD_C),j=Math.floor(y/RD_C);if(i<0||j<0||i>=W||j>=H)return;const k=j*W+i;if(!g[k]||v<g[k]){g[k]=v;if(r!=null)n[k]=r+1}};
  RD_LOT.forEach(q=>{for(let x=q[0]+3;x<q[2];x+=RD_C)for(let y=q[1]+3;y<q[3];y+=RD_C)set(x,y,3)});
@@ -153,10 +158,12 @@ const RD_SIGNS=[],RD_LAMPS=[];
  // a warning before the sharper bends
  RDS.forEach(R=>{let on=0,s0=0,sg=0;for(let s=40;s<R.len-40;s+=10){const sharp=rdRad(R,s)<(R.mph>50?430:330);if(sharp&&!on){on=1;s0=s;const p=rdAt(R,s-20),q=rdAt(R,s+40);sg=Math.sin(q[2]-p[2])>0?1:-1}else if(!sharp&&on){on=0;const s1=s;if(s1-s0<60)continue;
    const q=rdAt(R,s1-40),p=rdAt(R,s1+20),sg2=Math.sin(p[2]-q[2])>0?1:-1;if(rdFree(R,s0-90,80)&&s0-90>60)add('curve',R,s0-90,R.hw+wide,1,{r:sg>0});if(rdFree(R,s1+90,80)&&s1+90<R.len-60)add('curve',R,s1+90,-R.hw-wide,-1,{r:sg2<0})}}});
+ // none on the city's own bridges, and none off the edge of the map
+ if(RD_CT)for(let i=RD_SIGNS.length-1;i>=0;i--){const a=RD_SIGNS[i];if(RD_CT.onBr(a.x,a.y,30)||a.y>2800&&(a.x<20||a.x>RD_MW-20||a.y<RD_CT.OY+20||a.y>RD_MH-20))RD_SIGNS.splice(i,1)}
  // two signs too close together: keep the first
  for(let i=RD_SIGNS.length-1;i>=0;i--){const a=RD_SIGNS[i],o=/speed|curve|signal|circle/.test(a.k);if(o&&(RD_SIGNS.some((b,j)=>j!=i&&Math.hypot(a.x-b.x,a.y-b.y)<46)||RD_LOT.some(q=>a.x>q[0]-8&&a.x<q[2]+8&&a.y>q[1]-30&&a.y<q[3]+30)))RD_SIGNS.splice(i,1)}
  // lamps: along the wider streets, on both sides in turn; fewer out in the country (the city's own: city.js)
- RDS.forEach(R=>{if(R.ct&&!R.c)return;const gap=R.c?400:R.hw>40?170:240;let sd=1;for(let s=130;s<(R.br?R.br[0]-60:R.len-30);s+=gap){sd=-sd;let q=null;for(const e of[0,24,-24,48,-48]){const p=rdAt(R,s+e,sd*(R.hw+(R.c?13:RD_SW-5)));if(p[0]<30||p[1]<30||p[0]>(R.c?13950:4185)||!rdFree(R,s+e,112)||RD_MID.some(m=>m.R==R&&Math.abs(m.s-s-e)<30)||RD_LOT.some(q=>p[0]>q[0]-9&&p[0]<q[2]+9&&p[1]>q[1]-30&&p[1]<q[3]+30)||HDBLD.some(b=>Math.hypot(p[0]-hdDoor(b)[0],p[1]-hdDoor(b)[1])<34)||RD_SIGNS.some(b=>Math.hypot(p[0]-b.x,p[1]-b.y)<20))continue;q=p;break}
+ RDS.forEach(R=>{if(R.ct&&!R.c)return;const gap=R.c?400:R.hw>40?170:240;let sd=1;for(let s=130;s<(R.br?R.br[0]-60:R.len-30);s+=gap){sd=-sd;let q=null;for(const e of[0,24,-24,48,-48]){const p=rdAt(R,s+e,sd*(R.hw+(R.c?13:RD_SW-5)));if(p[0]<30||p[1]<30||p[0]>(R.c?13950:4185)||!rdFree(R,s+e,112)||R.ct&&rdOnBr(R,s+e,70)||RD_MID.some(m=>m.R==R&&Math.abs(m.s-s-e)<30)||RD_LOT.some(q=>p[0]>q[0]-9&&p[0]<q[2]+9&&p[1]>q[1]-30&&p[1]<q[3]+30)||HDBLD.some(b=>Math.hypot(p[0]-hdDoor(b)[0],p[1]-hdDoor(b)[1])<34)||RD_SIGNS.some(b=>Math.hypot(p[0]-b.x,p[1]-b.y)<20))continue;q=p;break}
    if(q)RD_LAMPS.push({x:q[0],y:q[1],a:q[2]-sd*Math.PI/2})}})}
 // ---------- painting ----------
 const RD_COL={sw:'#c3bcab',jt:'#a59e8c',cb:'#dcd8cd',rd:'#3a3e44',rd2:'#41464c',rd3:'#33373c',ye:'#f2b91d',wh:'#eef2f6'};
@@ -181,7 +188,7 @@ function rdWear(R){if(R.wr)return R.wr;const ri=RDS.indexOf(R),W=R.wr=[],r=c=>rd
  for(let s=150+r(1)*200;s<R.len-150;s+=260+r(4)*420){if(rdFree(R,s,110))W.push({k:'crack',s,o:(r(5)*2-1)*(R.hw-14),n:W.length});else s+=40}return W}
 // which streets and crossings are in the picture, and from where to where (V: x0, y0, x1, y1)
 function rdSee(V){const D=90,at=(p,m)=>p[0]>V[0]-m&&p[0]<V[2]+m&&p[1]>V[1]-m&&p[1]<V[3]+m;RDS.forEach(R=>{if(!R.sm){R.sm=[];for(let s=0;s<R.len+D/2;s+=D)R.sm.push(rdAt(R,s))}const O=R.vs=[];let c=null;R.sm.forEach((p,i)=>{if(!at(p,R.hw+D+30)){c=null;return}const a=Math.max(0,(i-.5)*D),b=Math.min(R.len,(i+.5)*D);if(c)c[1]=b;else O.push(c=[a,b])});
-  if(R.br)R.vs=O.flatMap(([a,b])=>[[a,Math.min(b,R.br[0])],[Math.max(a,R.br[1]),b]]).filter(q=>q[1]-q[0]>1)});
+  R.brs.forEach(B=>{R.vs=R.vs.flatMap(([a,b])=>[[a,Math.min(b,B[0])],[Math.max(a,B[1]),b]]).filter(q=>q[1]-q[0]>1)})});
  return{R:RDS.filter(R=>R.vs.length),X:RD_X.filter(I=>at([I.x,I.y],190)),M:RD_MID.filter(m=>at(rdAt(m.R,m.s),60))}}
 // V: which piece of the map (Old Town, if you don't say). k: pixels for each unit; small ones get less detail. city: 1 past
 // the edge of Old Town (no strip of grass along the sidewalk)

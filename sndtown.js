@@ -26,9 +26,9 @@ if(typeof hdFrame=='function'){
  const SAND=2662;                                                       // Old Town: south of here is beach, all the way along
  const BUILT=/^(city|harbor|downtown|midtown|suburb)$/;                 // the areas (arAt) with streets and traffic
  // how loud the sea is here, 0 to 1: Old Town's beach, the bay and its bridges, the harbor wall and the ocean in the west
- function sea(x,y){if(typeof gcNew!='function'||!gcNew(x,y))return cl((y-2250)/420,0,1);if(typeof gcE!='function')return 0;
+ function sea(x,y){if(typeof GC_CT!='undefined'&&GC_CT&&gcNew(x,y))return cl(1-ctW(x,y)/420,0,1);if(typeof gcNew!='function'||!gcNew(x,y))return cl((y-2250)/420,0,1);if(typeof gcE!='function')return 0;
   const d=y<GC_SEAWALL?(y<2776?1e3:x-gcE(y)):Math.min(x<gcE(GC_SEAWALL)?y-GC_SEAWALL:1e3,x-gcW(y));return cl(1-d/420,0,1)}
- const beach=(x,y)=>typeof gcNew!='function'||!gcNew(x,y)?y>SAND:typeof gcE=='function'&&(y<GC_SEAWALL?y>2776&&x<gcE(y)+110:x<gcW(y)+110);
+ const beach=(x,y)=>typeof GC_CT!='undefined'&&GC_CT&&gcNew(x,y)?!!GC_CT.P.beach&&ctW(x,y)<110:typeof gcNew!='function'||!gcNew(x,y)?y>SAND:typeof gcE=='function'&&(y<GC_SEAWALL?y>2776&&x<gcE(y)+110:x<gcW(y)+110);
  function under(x,y){if(curb(x,y)||typeof hwOn=='function'&&hwOn(x,y))return'tstep';if(beach(x,y))return'sstep';const a=area(x,y);
   if(a=='snow'||a=='desert')return'sstep';if(a=='peak')return'tstep';if(BUILT.test(a||'')&&a!='suburb')return'tstep';return'gstep'}
  let foot=0;

@@ -32,13 +32,14 @@ const arR=v=>{const s={v};return()=>(s.v=(s.v*16807)%2147483647)/2147483647};
 const AR_LOOP=(()=>{const H=HWY[0],p=[];for(let s=0;s<H.L;s+=20){const q=hwAt(H,s,0);p.push([q[0],q[1]])}const e=hwAt(H,H.L,0);p.push([e[0],e[1]]);return p})();
 const arSx0=y=>4232+14*Math.sin(y/41)+8*Math.sin(y/13);      // old town's grass | snow
 const arSx=y=>5470+38*Math.sin(y/70)+18*Math.sin(y/23);       // snow | meadow
-const arDes=(x,y)=>x>11250+70*Math.sin(y/230)+30*Math.sin(y/71)&&y>2480+60*Math.sin(x/210)&&(y<8080+40*Math.sin(x/160)||x>13150+40*Math.sin(y/190));   // the desert
-const arSno=(x,y)=>x>8350+60*Math.sin(y/140)+24*Math.sin(y/47)&&y<2480+60*Math.sin(x/210);                 // the snow country
+const arCT=typeof CT!='undefined'&&CT.on?CT:null;         // a city from cityplan.js: its own desert and snow, wherever they are (cityfill.js)
+const arDes=(x,y)=>arCT?ctDes(x,y):x>11250+70*Math.sin(y/230)+30*Math.sin(y/71)&&y>2480+60*Math.sin(x/210)&&(y<8080+40*Math.sin(x/160)||x>13150+40*Math.sin(y/190));   // the desert
+const arSno=(x,y)=>arCT?ctSno(x,y):x>8350+60*Math.sin(y/140)+24*Math.sin(y/47)&&y<2480+60*Math.sin(x/210);                 // the snow country
 const AR_PK=1.3,arPkK=a=>AR_PK*(1+.04*Math.sin(5*a)+.03*Math.sin(11*a));   // the gravel round the mountain
 const arInPk=(x,y)=>{const dx=(x-HW_MT.x)/HW_MT.rx,dy=(y-HW_MT.y)/HW_MT.ry;return Math.hypot(dx,dy)<arPkK(Math.atan2(dy,dx))};
-function arAt(x,y){if(x>HW_E||y>2770)return x<0||y<0||x>HDW||y>HDH?null:arSno(x,y)?'snow':arDes(x,y)?'desert':typeof gcAt=='function'?gcAt(x,y):'meadow';
+function arAt(x,y){if(x>HW_E||y>2770)return x<0||y<0||x>HDW||y>HDH?null:arCT?gcAt(x,y):arSno(x,y)?'snow':arDes(x,y)?'desert':typeof gcAt=='function'?gcAt(x,y):'meadow';
  if(x<HW_W0||y<0||y>2500)return null;if(arInPk(x,y))return'peak';if(plPin(AR_LOOP,x,y))return'city';if(y<1345)return x<arSx0(y)?null:x<arSx(y)?'woods':'meadow';return'farm'}
-function arPath(g,k){g.beginPath();const X=HW_W0;
+function arPath(g,k){g.beginPath();const X=HW_W0;if(arCT&&(k=='snow'||k=='desert')){if(arCT.pk==k)ctIso(g,arCT.FP,0,0,arCT.OY,HDW,HDH);if(arCT.P.cl==k){g.rect(HW_E,arCT.OY,HDW-HW_E,HDH);g.rect(0,arCT.OY||2776,HW_E,HDH)}return}
  if(k=='meadow')g.rect(X,0,HDW-X,1345);else if(k=='farm')g.rect(X,1345,HDW-X,1255);
  else if(k=='city')AR_LOOP.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));
  else if(k=='woods'){for(let y=0;y<=760;y+=10)y?g.lineTo(arSx0(y),y):g.moveTo(arSx0(y),y);for(let y=760;y>=0;y-=10)g.lineTo(arSx(y),y)}
@@ -47,13 +48,13 @@ function arPath(g,k){g.beginPath();const X=HW_W0;
  else if(k=='peak'){const M=HW_MT;for(let i=0;i<=120;i++){const a=i/120*Math.PI*2,q=arPkK(a),x=M.x+Math.cos(a)*M.rx*q,y=M.y+Math.sin(a)*M.ry*q;i?g.lineTo(x,y):g.moveTo(x,y)}}
  g.closePath()}
 // the frozen pond, the crop fields, and the solid things (circles, or boxes)
-const AR_ICE={x:9850,y:560,rx:190,ry:110},AR_DUCK={x:4470,y:215,rx:120,ry:72};
+const AR_ICE={x:arCT?-9e4:9850,y:560,rx:190,ry:110},AR_DUCK={x:4470,y:215,rx:120,ry:72};
 const arDuck=(x,y,pad)=>{pad=pad||0;const dx=(x-AR_DUCK.x)/(AR_DUCK.rx+pad),dy=(y-AR_DUCK.y)/(AR_DUCK.ry+pad);return dx*dx+dy*dy<1};
 const arIce=(x,y,pad)=>{pad=pad||0;const dx=(x-AR_ICE.x)/(AR_ICE.rx+pad),dy=(y-AR_ICE.y)/(AR_ICE.ry+pad);return dx*dx+dy*dy<1};
 const AR_FIELD=[{k:'wheat',x:4290,y:2105,w:500,h:330},{k:'corn',x:5200,y:2105,w:580,h:180},{k:'pump',x:5200,y:2312,w:330,h:124},{k:'plow',x:6230,y:2105,w:440,h:330}];
 const arField=(x,y,pad)=>{pad=pad||0;return AR_FIELD.find(f=>x>f.x-pad&&x<f.x+f.w+pad&&y>f.y-pad&&y<f.y+f.h+pad)};
-const AR_SOL=[{k:'snowman',x:9560,y:770,r:15},{k:'scare',x:4540,y:2270,r:9},{k:'barn',box:[5560,2322,140,108]},{k:'silo',x:5748,y:2372,r:30},
- ...[[11780,3250,170],[12120,3560,95],[13350,3080,240],[13720,3560,130],[11650,5350,120],[13380,5250,210],[13780,5520,110],[11900,7250,190],[13250,7050,150],[13650,7420,230],[13680,8900,180],[13500,10150,140]].map(([x,y,R])=>({k:'mesa',x,y,r:R*.88,R}))];
+const AR_SOL=[...(arCT?[]:[{k:'snowman',x:9560,y:770,r:15}]),{k:'scare',x:4540,y:2270,r:9},{k:'barn',box:[5560,2322,140,108]},{k:'silo',x:5748,y:2372,r:30},
+ ...(arCT?[]:[[11780,3250,170],[12120,3560,95],[13350,3080,240],[13720,3560,130],[11650,5350,120],[13380,5250,210],[13780,5520,110],[11900,7250,190],[13250,7050,150],[13650,7420,230],[13680,8900,180],[13500,10150,140]]).map(([x,y,R])=>({k:'mesa',x,y,r:R*.88,R}))];
 const arNear=(q,x,y,pad)=>q.box?x>q.box[0]-pad&&x<q.box[0]+q.box[2]+pad&&y>q.box[1]-pad&&y<q.box[1]+q.box[3]+pad:Math.hypot(x-q.x,y-q.y)<q.r+pad;
 // somewhere free to put a tree or a rock (not on a road, a place, a field, the pond, or another solid thing)
 function arFree(x,y,gap){if(hwOn(x,y)||HWY.some(H=>hwProj(H,x,y).d<HW_FULL+HW_SH+40)||hwInMt(x,y,1.06)||plAt(x,y,45))return false;
@@ -148,7 +149,7 @@ HWX.push({z:46,f:g=>{const S=(x,y,t)=>hdSign(g,x,y,t,14,'#5b3a1ecc');
  S(4420,585,'🌲 Pine Woods');S(5640,585,'🌼 Wildflower Meadow');S(4330,1020,'🏙️ Eastgate');S(5150,2090,'🌾 Harvest Fields');S(6168,1345,'⛰️ Eagle Peak · 6,288 ft');
  S(AR_DUCK.x,AR_DUCK.y-AR_DUCK.ry-22,'🦆 Duck pond')}});
 // solid: the mesas, rocks, barn, silo, snowman and scarecrow
-{const _so=hdSolid;hdSolid=function(x,y,rad,...a){if(_so.call(this,x,y,rad,...a))return true;try{if(x<HW_W0-60||(HD&&HD.rc))return false;if(arDuck(x,y,rad*.6))return true;for(const q of AR_SOL)if(arNear(q,x,y,rad))return true}catch(e){}return false}}
+{const _so=hdSolid;hdSolid=function(x,y,rad,...a){if(_so.call(this,x,y,rad,...a))return true;try{if(x<HW_W0-60&&!(arCT&&y>2800)||(HD&&HD.rc))return false;if(arDuck(x,y,rad*.6))return true;for(const q of AR_SOL)if(arNear(q,x,y,rad))return true}catch(e){}return false}}
 // ---------- what moves: weather, animals, tracks ----------
 let ARST=null;
 function arS(){if(ARST&&ARST.HD===HD)return ARST;const R=Math.random,M=HW_MT,S={HD,k:undefined,k2:null,kT:0,tr:[],pf:[],trD:0,side:1,brT:0,duT:0,iv:[0,0],last:{},t:0};
@@ -170,7 +171,7 @@ function arStep(dt,x0,y0,dr){const S=arS(),me=HD.me,Z=HD.Z,vw=innerWidth/Z,vh=in
    const nx=x0+S.iv[0]*dt,ny=y0+S.iv[1]*dt;if(!hdSolid(nx,y0,10))me.x=nx;else S.iv[0]*=-.4;if(!hdSolid(me.x,ny,10))me.y=ny;else S.iv[1]*=-.4;
    if(Math.hypot(S.iv[0],S.iv[1])>30){me.mv=1;me.ph+=dt*6}}
   else{S.iv=[(me.x-x0)/dt,(me.y-y0)/dt];if(k=='snow'&&arAt(x0,y0)=='snow'&&!hwOn(me.x,me.y)){me.x=x0+(me.x-x0)*.82;me.y=y0+(me.y-y0)*.82}}
-  if(me.x!==xa||me.y!==ya){HD.cam[0]=clamp(HD.cam[0]+me.x-xa,0,Math.max(0,HDW-vw));HD.cam[1]=clamp(HD.cam[1]+me.y-ya,0,Math.max(0,HDH-vh))}
+  if(me.x!==xa||me.y!==ya){HD.cam[0]=clamp(HD.cam[0]+me.x-xa,0,Math.max(0,HDW-vw));HD.cam[1]=clamp(HD.cam[1]+me.y-ya,arCT?arCT.OY:0,Math.max(0,HDH-vh))}
   // footprints in snow and sand; your breath in the cold
   const d=Math.hypot(me.x-x0,me.y-y0);if((k=='snow'||k=='desert')&&!hwOn(me.x,me.y)&&!arIce(me.x,me.y)){S.trD+=d;if(S.trD>17){S.trD=0;S.side*=-1;const s=Math.sin(me.a),c=Math.cos(me.a);S.tr.push({x:me.x-s*4*S.side,y:me.y+c*4*S.side,a:me.a,t:S.t,c:k})}}
   if(k=='snow'||k=='peak'){if((S.brT-=dt)<=0){S.brT=1.1+Math.random()*.5;arPuff(S,{x:me.x+Math.cos(me.a)*13,y:me.y+Math.sin(me.a)*13-8,vx:Math.cos(me.a)*14,vy:Math.sin(me.a)*14-6,life:.9,r0:2,r1:7,a:.55,top:1})}}}
@@ -187,9 +188,9 @@ function arStep(dt,x0,y0,dr){const S=arS(),me=HD.me,Z=HD.Z,vw=innerWidth/Z,vh=in
  S.fx.forEach(f=>{f.y+=(.05+.09*f.z)*dt;f.x+=(.012*Math.sin(S.t*.7+f.p)+.01)*dt;if(f.y>1)f.y-=1;if(f.x>1)f.x-=1});
  S.sd.forEach(f=>{f.x+=(.018+.01*Math.sin(S.t*.5+f.p))*dt;f.y+=(-.006+.012*Math.sin(S.t*.9+f.p*2))*dt;f.x=(f.x+1)%1;f.y=(f.y+1)%1});
  // the animals: only while the new land is on screen
- if(HD.cam[0]+vw<HW_W0-300)return;arTractor(S,dt);S.fl.forEach(F=>arFlock(S,F,dt));S.tw.forEach(t=>arTw(S,t,dt));S.eg.A+=dt*.42}
+ if(HD.cam[0]+vw<HW_W0-300&&!arCT)return;arTractor(S,dt);S.fl.forEach(F=>arFlock(S,F,dt));S.tw.forEach(t=>arTw(S,t,dt));S.eg.A+=dt*.42}
 function arEnter(S,k){const A=AR[k],h=HDS();if(!h.av||typeof h.av!='object')h.av={};if(HD.pan)return;
- if(!h.av[k]){h.av[k]=1;hdToast(`${A.ic} ${A.n} · ${A.temp}. ${A.txt}`);if(typeof save=='function')save()}else if(!S.last[k]||S.t-S.last[k]>25)hdToast(`${A.ic} ${A.n} · ${A.temp}`);S.last[k]=S.t}
+ const ak=arCT&&gcNew(HD.me.x,HD.me.y)?arCT.n+':'+k:k;if(!h.av[ak]){h.av[ak]=1;hdToast(`${A.ic} ${A.n} · ${A.temp}. ${A.txt}`);if(typeof save=='function')save()}else if(!S.last[k]||S.t-S.last[k]>25)hdToast(`${A.ic} ${A.n} · ${A.temp}`);S.last[k]=S.t}
 // the tractor plows the field row by row (and waits if you're in its way)
 function arTractor(S,dt){const T=S.trac,F=AR_FIELD[3],x0=F.x+25,x1=F.x+F.w-25,y0=F.y+20,rows=Math.floor((F.h-40)/30),me=HD.drive&&HD.car?HD.car:HD.me;
  T.say-=dt;T.cool-=dt;const ax=T.x+Math.cos(T.a)*30,ay=T.y+Math.sin(T.a)*30;
@@ -222,7 +223,7 @@ function arBird(g,b,c,air){const cols=c=='crow'?['#111827','#1f2937','#374151']:
  g.fillStyle=cols[0];g.beginPath();g.ellipse(0,0,6,3.5,0,0,7);g.fill();g.fillStyle=cols[2];const peck=air?0:Math.max(0,Math.sin(b.ph))*2.5;g.beginPath();g.arc(5+peck,0,2.6,0,7);g.fill();
  if(c!='crow'){g.fillStyle='#34d39988';g.beginPath();g.arc(3.5,0,1.8,0,7);g.fill()}g.fillStyle=c=='crow'?'#374151':'#f59e0b';g.fillRect(7+peck,-.6,2.2,1.2);g.restore()}
 function arDraw(g,all){const S=arS(),Z=HD.Z*(HD.dpr||1),cx=HD.cam[0],cy=HD.cam[1],vw=HD.cv.width/Z,vh=HD.cv.height/Z,vis=(x,y,m)=>x>cx-m&&x<cx+vw+m&&y>cy-m&&y<cy+vh+m;
- if(cx+vw<HW_W0-60)return;
+ if(cx+vw<HW_W0-60&&!arCT)return;
  // tracks and dust on the ground
  all.push([-1e9+1,()=>{S.tr.forEach(p=>{if(!vis(p.x,p.y,20))return;const age=S.t-p.t,a=Math.max(0,1-age/(p.c=='desert'?20:40));if(a<=0)return;g.save();g.translate(p.x,p.y);g.rotate(p.a);
    if(p.c=='tire'){g.fillStyle=`rgba(150,165,185,${.55*a})`;g.fillRect(-7,-2.5,14,5)}else{g.fillStyle=p.c=='snow'?`rgba(160,178,200,${.7*a})`:`rgba(170,135,85,${.55*a})`;g.beginPath();g.ellipse(0,0,4.2,2.4,0,0,7);g.fill()}g.restore()});
@@ -254,9 +255,9 @@ function arDraw(g,all){const S=arS(),Z=HD.Z*(HD.dpr||1),cx=HD.cam[0],cy=HD.cam[1
  // the weather, each over its own area: snow on Pine Ridge (a little on the mountain), heat haze over the desert, seeds over the meadow
  all.push([1e9-1,()=>{const on=b=>b[2]>cx&&b[0]<cx+vw&&b[3]>cy&&b[1]<cy+vh,zone=(k,f)=>{g.save();arPath(g,k);g.clip();f();g.restore()},
    snow=(a,every)=>S.fx.forEach((f,i)=>{if(i%every)return;g.fillStyle=`rgba(255,255,255,${(.45+.55*f.z)*a})`;g.beginPath();g.arc(cx+f.x*vw,cy+f.y*vh,1+1.9*f.z,0,7);g.fill()});
-  if(on([8200,0,HDW,2600]))zone('snow',()=>{g.fillStyle='rgba(200,220,255,.08)';g.fillRect(cx,cy,vw,vh);snow(1,1)});
+  if(on(arCT?[0,arCT.OY,HDW,HDH]:[8200,0,HDW,2600])&&(!arCT||arCT.pk=='snow'||arCT.P.cl=='snow'))zone('snow',()=>{g.fillStyle='rgba(200,220,255,.08)';g.fillRect(cx,cy,vw,vh);snow(1,1)});
   const me=HD.drive&&HD.car?HD.car:HD.me;if(on([6150,850,7080,1840])&&!hwInMt(me.x,me.y,1.02))zone('peak',()=>snow(.45,3));
-  if(on([11100,2300,HDW,HDH]))zone('desert',()=>{g.fillStyle='rgba(255,170,60,.08)';g.fillRect(cx,cy,vw,vh);for(let i=0;i<6;i++){const y=cy+vh-((S.t*26+i*vh/6)%vh);g.fillStyle=`rgba(255,244,214,${.06*(.6+.4*Math.sin(S.t*3+i))})`;g.fillRect(cx,y,vw,12+4*Math.sin(S.t*2+i))}});
+  if(on(arCT?[0,arCT.OY,HDW,HDH]:[11100,2300,HDW,HDH])&&(!arCT||arCT.pk=='desert'||arCT.P.cl=='desert'))zone('desert',()=>{g.fillStyle='rgba(255,170,60,.08)';g.fillRect(cx,cy,vw,vh);for(let i=0;i<6;i++){const y=cy+vh-((S.t*26+i*vh/6)%vh);g.fillStyle=`rgba(255,244,214,${.06*(.6+.4*Math.sin(S.t*3+i))})`;g.fillRect(cx,y,vw,12+4*Math.sin(S.t*2+i))}});
   if(on([5400,0,HW_E,1345]))S.sd.forEach(f=>{const x=cx+f.x*vw,y=cy+f.y*vh;if(arAt(x,y)!=='meadow')return;g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1;g.beginPath();for(let i=0;i<5;i++){const a=i/5*Math.PI*2+f.p;g.moveTo(x,y);g.lineTo(x+Math.cos(a)*3.5,y+Math.sin(a)*3.5)}g.stroke();g.fillStyle='rgba(245,245,220,.7)';g.fillRect(x-.8,y-.8,1.6,4)})}])}
 // ---------- hooking it in ----------
 {const _st=hdStep;hdStep=function(dt,...a){const me=HD&&HD.me,x0=me?me.x:0,y0=me?me.y:0,dr=!!(HD&&HD.drive);const r=_st.call(this,dt,...a);

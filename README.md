@@ -30,12 +30,24 @@ The Neighborhood is drawn in 3D (WebGL2, no library) by five files that load las
 and it comes back by itself if a computer has no WebGL2 or "3D Neighborhood" is switched off on the Game features page.
 New furniture in `house.js` shows up as a plain block until it gets a model in `H3_IT` (`hood3di.js`).
 
-The map (14000 x 11000) is made in `city.js`: Old Town (the first small map, unchanged inside), the bay and its two bridges,
+The classic map (14000 x 11000) is made in `city.js`: Old Town (the first small map, unchanged inside), the bay and its two bridges,
 downtown, midtown, the suburbs, the harbor, the airport, the forest, the desert and the snow. Blocks and buildings come
 from the lists at the top (`GC_BL`, `GC_B`); `city3d.js` gives them walls, windows and roofs and builds the small stuff
 only near you. On top of that: `boats.js` and `planes.js` (yours to rent or buy, and the ones that go by), `srace.js` (street
 races: `SR_RT` is the list of routes) and `npcev.js` (random things that just happen to you, no markers; `evMake('dog')` in the
 console starts one).
+
+**Every city is its own map.** `cityprof.js` has a short description of each city (water, hills, how tall downtown is, climate,
+landmarks, street names); `cityplan.js` turns the one you're in into a full plan (`CT`: water, streets, blocks, airport, marina,
+races) before anything else of the map loads. `citygrid.js`, `city.js`, `boats.js`, `planes.js` and `srace.js` read from it,
+`cityfill.js` puts buildings on the blocks and picks the colors, `citymark.js` has the 3D landmarks. To change a city, or add one,
+edit its line in `cityprof.js` (the same line always makes the same map); a team from a city that isn't there gets one of the
+templates in `CTY_X`. With "Every city its own map" off you get the old Gridiron City, still in `city.js`.
+
+`citytrip.js` is the traveling: when your next game is away, the Neighborhood is the other team's city (Old Town is hidden past
+the top edge of a taller map, `GC_AW`), and you stay at the team hotel. Football loads the page again to change cities;
+basketball and soccer get the city in the address of the town frame (`tlCity` in `townlink.js`). `heli.js` has the helicopters:
+yours, the helipads (`hePads()`), the skyline tour, the police one, and the ones that fly by.
 
 Roads and traffic in the Neighborhood: `roads.js` holds every street of Old Town (`RD_DEF`), `citygrid.js` the ones of the city and
 the country roads (`GC_DEF`), as points that get rounded into curves. Crossings (`RD_X`, `GC_XD`) say who has lights, stop signs
