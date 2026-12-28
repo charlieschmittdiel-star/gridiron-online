@@ -105,12 +105,8 @@ function hdBake(){if(HD_BAKE)return HD_BAKE;const c=document.createElement('canv
  // parking lot and parked cars (decoration for now)
  F('#4b5058',680,840,400,330);g.strokeStyle='#e5e7ebaa';g.lineWidth=2;for(let y=840;y<=1170;y+=100){g.beginPath();g.moveTo(690,y);g.lineTo(820,y);g.moveTo(860,y);g.lineTo(1000,y);g.stroke()}
  HDCARS.forEach(o=>hdCarTop(g,o.x+o.w/2,o.y+o.h/2,0,o.c,o.st));
- // sidewalks, then roads
- const SW='#bdb6a4';F(SW,0,678,HDW,22);F(SW,0,790,HDW,22);F(SW,1078,0,22,HDH);F(SW,1190,0,22,HDH);F(SW,0,1238,1078,22);F(SW,0,1330,1078,22);
- g.fillStyle='#a8a190';for(let x=0;x<HDW;x+=34){g.fillRect(x,678,1,22);g.fillRect(x,790,1,22)}for(let y=0;y<HDH;y+=34){g.fillRect(1078,y,22,1);g.fillRect(1190,y,22,1)}
- const RD='#3b3f45';F(RD,0,700,HDW,90);F(RD,1100,0,90,HDH);F(RD,0,1260,1100,70);
- g.fillStyle='#facc15';for(let x=10;x<HDW;x+=60)if(x<1070||x>1200)g.fillRect(x,743,32,4);for(let y=10;y<HDH;y+=60)if(y<690||y>800)g.fillRect(1143,y,4,32);for(let x=10;x<1070;x+=60)g.fillRect(x,1293,32,4);
- g.fillStyle='#e5e7eb';for(let i=0;i<7;i++){g.fillRect(1104+i*12,680,7,18);g.fillRect(1104+i*12,792,7,18);g.fillRect(1080,704+i*12,18,7);g.fillRect(1192,704+i*12,18,7)}
+ // the rest of the town's ground (hood2.js), then the streets (roads.js)
+ if(typeof hd2Draw=='function')hd2Draw(g);if(typeof rdPaint=='function')rdPaint(g);
  // houses
  HDHOUSE.forEach(o=>{F('#00000033',o.x+6,o.y+8,o.w,o.h);F('#e7dcc7',o.x,o.y+o.h-34,o.w,34);F('#94a3b8',o.x+20,o.y+o.h-26,26,16);F('#94a3b8',o.x+o.w-46,o.y+o.h-26,26,16);F('#5b3a1e',o.x+o.w/2-12,o.y+o.h-30,24,30);
   F(o.roof,o.x-6,o.y,o.w+12,o.h-34);g.fillStyle='#00000026';g.fillRect(o.x-6,o.y+(o.h-34)/2,o.w+12,(o.h-34)/2);g.fillStyle='#ffffff22';g.fillRect(o.x-6,o.y+(o.h-34)/2-2,o.w+12,3)});
@@ -121,10 +117,9 @@ function hdBake(){if(HD_BAKE)return HD_BAKE;const c=document.createElement('canv
   F('#3f2a1a',b.x+b.w/2-20,wy+(n?0:6),40,32);F('#fbbf24',b.x+b.w/2+12,wy+(n?14:20),4,4);
   for(let i=0;i<6;i++)F(i%2?'#ffffff':b.roof,b.x+b.w/2-36+i*12,n?wy+32:wy-6,12,8);
   hdSign(g,b.x+b.w/2,ry+(b.h-38)/2,`${b.ic} ${b.n}`,b.w<250?16:19)});
- // trees and lamps
+ // trees
  HDTREE.forEach(t=>{g.fillStyle='#00000030';g.beginPath();g.ellipse(t.x+6,t.y+8,t.r,t.r*.8,0,0,7);g.fill();g.fillStyle='#2f6b2a';g.beginPath();g.arc(t.x,t.y,t.r,0,7);g.fill();
   g.fillStyle='#3c8a35';g.beginPath();g.arc(t.x-t.r*.25,t.y-t.r*.25,t.r*.65,0,7);g.fill();g.fillStyle='#4ea544';g.beginPath();g.arc(t.x-t.r*.35,t.y-t.r*.4,t.r*.3,0,7);g.fill()});
- for(let x=120;x<HDW;x+=260)[690,800].forEach(y=>{if(Math.abs(x-1145)<80)return;g.fillStyle='#1f2937';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.fillStyle='#fde68a55';g.beginPath();g.arc(x,y,9,0,7);g.fill()});
  HD_BAKE=c;return c}
 // a car seen from above (used for the dealer lot now, and for driving later). st picks the body style:
 // L length, W width, f/r how round the nose and tail are, ws/rw the front and rear glass [x, width]

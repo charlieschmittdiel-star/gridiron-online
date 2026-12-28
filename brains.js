@@ -17,7 +17,7 @@
 // someone crossing. People also live in Eastgate (inside the Highway 1 loop): they go to the mall, the Dome,
 // Hex Hall, Triangle Plaza and the benches. Walk up to someone to see their name and what they're doing; doors
 // tell you who's inside. Game features: "Neighborhood people" switches it off (back to pacing a sidewalk).
-// Wraps hdNpcs, hdStep, hdEnter, hdCarDraw and tfAhead. Load after areas.js.
+// Wraps hdNpcs, hdStep, hdEnter and hdCarDraw. Load after areas.js.
 {const add=[['Career','hoodBrain','Neighborhood people','People in the Neighborhood have their own needs and goals: they eat at the diner, work out, shop, go home, play pickup, hang out in the park, meet up with friends, and (when you\'re famous) come say hi. They look both ways before crossing.']];
  if(typeof FEATS!='undefined')add.forEach(a=>{if(FEATS.some(f=>f[1]==a[1]))return;let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)})}
 const brOn=()=>typeof feat!='function'||feat('hoodBrain');
@@ -135,18 +135,13 @@ function brStep(n,dt,near){const br=n.br,nd=br.nd,tr=br.tr;
  if(n.stop>0){if(near&&brRoad(br.x,br.y)&&!n.ev)n.stop=0;else return}           // never stand about in the street
  const to=P[br.pi],dx=to[0]-br.x,dy=to[1]-br.y,d=Math.hypot(dx,dy),sp=n.sp*(G.k=='fan'?1.5:G.k=='home'&&br.mem.shaken?1.9:1);
  // look both ways: about to step into a street with a car coming? wait (but not forever)
- if(near&&d>0){const ax=br.x+dx/d*26,ay=br.y+dy/d*26;if(!brRoad(br.x,br.y)&&brRoad(ax,ay)){const car=brCarNear(ax,ay);if(car&&br.wait<7){br.wait+=dt;n.stop=Math.max(n.stop,.12);br.a=Math.atan2(car.y-br.y,car.x-br.x);return}}else br.wait=0}
+ if(near&&d>0){const ax=br.x+dx/d*26,ay=br.y+dy/d*26;if(!brRoad(br.x,br.y)&&brRoad(ax,ay)){const car=brCarNear(ax,ay),red=typeof tlwWalk=='function'&&!tlwWalk(br.x,br.y);if((car&&br.wait<7||red)&&!(br.mem.shaken&&!car)){if(car)br.wait+=dt;n.stop=Math.max(n.stop,.12);if(car)br.a=Math.atan2(car.y-br.y,car.x-br.x);return}}else br.wait=0}
  if(d<=sp*dt+.5){br.x=to[0];br.y=to[1];br.pi++}else{br.x+=dx/d*sp*dt;br.y+=dy/d*sp*dt;br.a=Math.atan2(dy,dx)}}
 function brFan2(){const p=meRow&&meRow(),f=fame();if(!p||f<30)return null;const first=p.n.split(' ')[0];return[`Is that ${first} over there?`,`No way! Go say hi!`]}
-// "in the street" = close to where cars drive (a grid made once from the traffic lanes; the road shapes include sidewalks)
-let BR_ST=null;const BR_C=12;
-function brRoad(x,y){if(!BR_ST){const W=Math.ceil(HDW/BR_C),H=Math.ceil(HDH/BR_C),g=new Uint8Array(W*H),R=24;
-  const mark=(x,y)=>{for(let i=Math.floor((x-R)/BR_C);i<=Math.floor((x+R)/BR_C);i++)for(let j=Math.floor((y-R)/BR_C);j<=Math.floor((y+R)/BR_C);j++){if(i<0||j<0||i>=W||j>=H)continue;const cx=(i+.5)*BR_C,cy=(j+.5)*BR_C;if(Math.hypot(cx-x,cy-y)<=R)g[j*W+i]=1}};
-  (typeof TF_LANES!='undefined'?TF_LANES:[]).forEach(L=>{const P=L.p||[];for(let k=1;k<P.length;k++){const a=P[k-1],b=P[k],d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/8));for(let s=0;s<=n;s++)mark(a[0]+(b[0]-a[0])*s/n,a[1]+(b[1]-a[1])*s/n)}});
-  BR_ST={g,W,H}}
- const i=Math.floor(x/BR_C),j=Math.floor(y/BR_C);return i>=0&&j>=0&&i<BR_ST.W&&j<BR_ST.H&&BR_ST.g[j*BR_ST.W+i]===1}
+// "in the street": on the asphalt, not the sidewalk
+function brRoad(x,y){return x<4200?rdOn(x,y)==1:typeof hwOn=='function'&&!!hwOn(x,y)}
 function brCarNear(x,y){let best=null;const ck=(o,v)=>{if(Math.abs(v)<25)return;const d=Math.hypot(o.x-x,o.y-y),dir=Math.sign(v),come=((x-o.x)*Math.cos(o.a)+(y-o.y)*Math.sin(o.a))*dir>0;if(d<170&&(come||d<60)&&(!best||d<best.d))best={d,x:o.x,y:o.y}};
- (HD.tf||[]).forEach(t=>{if(!t.gone)ck(t,t.v)});if(HD.drive&&HD.car)ck(HD.car,HD.car.v);return best}
+ (HD.tf||[]).forEach(t=>{if(!t.gone)ck(t,t.v)});(HD.cops||[]).forEach(u=>ck(u,u.v));if(HD.drive&&HD.car)ck(HD.car,HD.car.v);return best}
 // ---------- hooking it in ----------
 // everyone gets a brain; and a few people who live in Eastgate
 {const _np=hdNpcs;hdNpcs=function(...a){const out=_np.apply(this,a);try{if(!brOn())return out;const W=brWorld();
@@ -164,9 +159,6 @@ let BR_ROAD=[];
   try{if(on&&dt>0){const cx=HD.cam[0]+innerWidth/HD.Z/2,cy=HD.cam[1]+innerHeight/HD.Z/2;BR_ROAD=[];
    HD.npc.forEach(n=>{if(!n.br)return;const near=Math.abs(n.br.x-cx)<1500&&Math.abs(n.br.y-cy)<1100;brStep(n,dt,near);
     const b=n.br;n.x=b.hid?-9999:b.x;n.y=b.hid?-9999:b.y;n.a=b.a;if(b.hid)n.sayT=0;if(near&&!b.hid&&!n.ev&&n.stop<=0&&brRoad(b.x,b.y))BR_ROAD.push(n)})}}catch(e){console.error(e)}return r}}
-// traffic stops for someone crossing the street
-if(typeof tfAhead=='function'){const _ah=tfAhead;tfAhead=function(t,...a){let r=_ah.call(this,t,...a);try{if(BR_ROAD.length&&t&&brOn()){const c=Math.cos(t.a),s=Math.sin(t.a),look=40+t.v*.55+t.len;
-  for(const n of BR_ROAD){const dx=n.x-t.x,dy=n.y-t.y,f=dx*c+dy*s,l=Math.abs(-dx*s+dy*c);if(f>t.len*.5&&f<look&&l<12+t.wid&&(!r||f<r.f))r={f,obj:'ped',still:0}}}}catch(e){}return r}}
 // who's inside a building
 {const _he=hdEnter;hdEnter=function(k,...a){const r=_he.call(this,k,...a);try{if(HD&&HD.pan&&brOn()){const b=HDBLD.find(x=>x.k==k),door=b&&hdDoor(b);if(!door)return r;
   const inn=HD.npc.filter(n=>n.br&&n.br.hid&&n.br.goal&&Math.hypot(n.br.goal.spot.p[0]-door[0],n.br.goal.spot.p[1]-door[1])<4);const body=document.querySelector('#hdpan .hdpb');

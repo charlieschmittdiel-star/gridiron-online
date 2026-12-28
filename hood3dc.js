@@ -17,7 +17,7 @@ if(typeof hwSemi=='function'){const _s=hwSemi;hwSemi=function(g,t,...r){if(!h3Re
 if(typeof twTruck=='function'){const _t=twTruck;twTruck=function(g,T,...r){if(!h3Rec(g))return _t.call(this,g,T,...r);H3E.L.push({t:'t',x:T.x,z:T.y,a:T.a})}}
 if(typeof evDog=='function'){const _d=evDog;evDog=function(g,D,...r){if(!h3Rec(g))return _d.call(this,g,D,...r);H3E.L.push({t:'d',D,x:D.x,z:D.y})}}
 {const _b=hdBubble;hdBubble=function(g,x,y,t,key,...r){if(!h3Rec(g))return _b.call(this,g,x,y,t,key,...r);const p=g.pt(x,y);H3E.B.push({x:p[0],y:p[1],t:String(t),key})}}
-['hdDents','hdFxDraw','hdFlash','tlwGround','tlwPosts','arBird'].forEach(k=>{if(typeof window[k]!='function')return;const f=window[k];window[k]=function(g,...a){return h3Rec(g)?undefined:f.call(this,g,...a)}});
+['hdDents','hdFxDraw','hdFlash','tlwPosts','arBird'].forEach(k=>{if(typeof window[k]!='function')return;const f=window[k];window[k]=function(g,...a){return h3Rec(g)?undefined:f.call(this,g,...a)}});
 // everything that moves, this frame
 function h3Listen(){const g=H3_LIVE();H3E.L=[];H3E.B=[];g.txt=[];g.m=[1,0,0,1,0,0];g.ms=[];g.ss=[];const cam=HD.cam,Z=HD.Z,me=HD.me,all=HD.npc.map(n=>[n.y,()=>hdPerson(g,n.x,n.y,n.a,n.stop>0?0:n.ph,n.o)]);if(!HD.drive)all.push([me.y,()=>hdPerson(g,me.x,me.y,me.a,me.ph,HD.look)]);
  // things that only draw what's on the screen see a wide window around you; the parked cars and the big pictures are drawn elsewhere
@@ -53,7 +53,7 @@ function h3Ents(dt){const out=[],me=HD.me,C=HD.car,T=H3.t,Q=H3.eye,near=(x,z,d)=
  return out}
 const H3_DR={};const h3Drv=c=>H3_DR[c]||(H3_DR[c]={shirt:h3Dk(c,.8),skin:['#f2d0b1','#c68863','#8a5536'][c.length*7%3],hair:'#1f1a17',hat:'cap',hatC:c,pants:'#1f2937'});
 function h3LightEnt(l,s){const m=h3Mdl('tlight',()=>{const b=new H3B(400);b.c('#17191d').rb(-1,-22,0,4.6,23,8.6,1.4).tube([-.6,0,0],[-.6,4,0],.6,.6,5);b.c('#0d0f12').box(-1.6,-23.4,-6,-1.2,2.6,6,'');[[1,-5],[2,-11.6],[3,-18.2]].forEach(([p,y])=>{b.c('#ffffff',{p,g:120}).tube([1.1,y,0],[1.8,y,0],2.6,2.6,12);b.c('#17191d').tube([1.3,y+2.9,-2],[4.2,y+2.5,-1.6],.4,.4,4).tube([1.3,y+2.9,2],[4.2,y+2.5,1.6],.4,.4,4).box(1.2,y+2.7,-2.4,4.6,y+3.1,2.4,'')});return b.done()});
- if(!H3.lq){const f=k=>h3Pal([null,k=='r'?['#ff3b30',1]:'#4a1512',k=='y'?['#ffd02e',1]:'#4a3c10',k=='g'?['#2bf07a',1]:'#0f3f22']);H3.lq={r:f('r'),y:f('y'),g:f('g')}}return{m,M:h3Ry(l.a+Math.PI,l.x,66,l.z),Q:H3.lq[s],x:l.x,z:l.z,r:14,top:70}}
+ if(!H3.lq){const f=k=>h3Pal([null,k=='r'?['#ff3b30',1]:'#4a1512',k=='y'?['#ffd02e',1]:'#4a3c10',k=='g'?['#2bf07a',1]:'#0f3f22']);H3.lq={r:f('r'),y:f('y'),g:f('g')}}return{m,M:h3Ry(l.a+Math.PI,l.x,l.y||66,l.z),Q:H3.lq[s],x:l.x,z:l.z,r:14,top:70}}
 // the little signs at the houses and businesses you can buy
 function h3Sale(out,near){if(typeof PR_IDS=='undefined'||!prOn())return;PR_IDS.forEach(id=>{const P=PROP[id],p=prDoor(id);if(!p||!near(p[0],p[1],900))return;const own=!!(R&&R.hood)&&prMine(id);if(P.shop&&!own)return;const n=(P.shop?HDBLD.find(b=>b.k==P.shop):P.bl).door=='n',m=h3Mdl(own?'mine':'sale',()=>{const b=new H3B(200);b.c('#6b4423').cb(-13,0,0,2,22,2).cb(13,0,0,2,22,2);h3Board(b,own?'YOURS':'FOR SALE',own?'#15803d':'#b91c1c',0,12,0,9.5,40,{two:1,ed:'#ffffff',e:60});return b.done()}),x=p[0]+(id=='manor'?86:46),z=p[1]+(n?-6:6);out.push({m,M:h3Ry(n?Math.PI:0,x,0,z,.9),x,z,r:22,top:24})})}
 // birds, butterflies, tumbleweeds, the tractor, the eagle
