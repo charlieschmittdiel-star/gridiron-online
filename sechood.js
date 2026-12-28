@@ -139,3 +139,5 @@ if(typeof h3Ents=='function'){
 // the keys line at the bottom says what Space does now
 {const _k=hdKeysTxt;hdKeysTxt=function(...a){const r=_k.apply(this,a);try{const el=$('hdkeys');if(el&&shOn()){const t=HD.drive?secOn('flycar')?'hold Space to FLY, Shift to dive':'':secOn('jetpack')?'hold Space to FLY':secOn('superjump')||secOn('moon')?'Space jumps':'';el.textContent=el.textContent.replace(/^🤫 [^·]* · /,'').replace(t&&HD.drive?'Space handbrake · ':/^$/,'');if(t)el.textContent=`🤫 ${t} · `+el.textContent}}catch(e){}return r}}
 ['flycar','jetpack','superjump','moon'].forEach(id=>{const o=SEC.hook[id];SEC.hook[id]=v=>{if(o)o(v);if(typeof HD!='undefined'&&HD)hdKeysTxt()}});
+// unlimited money in the basketball and soccer copy of the Neighborhood (secfb.js does it in the football page)
+if(typeof TOWN!='undefined')SEC.tick.push(()=>{if(TOWN.on&&R&&secOn('money')&&!((R.money||0)>=999)){hdSync();R.money=999;HDS().bal=999}});
