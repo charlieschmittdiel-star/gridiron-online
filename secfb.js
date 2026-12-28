@@ -127,7 +127,9 @@ let secTk=0;SEC.tick.push(dt=>{
  if(secFbOn()&&G.live){const b=P.b;if(secOn('rainbow')&&(G.phase=='play'||G.phase=='kick')&&b.st!='pre'){let z=1;if(b.st=='air'){const t=clamp(b.t/b.T,0,1);z=1.2+4*Math.min(9,Math.hypot(b.tx-b.sx,b.ty-b.sy)*.18)*(b.arc||1)*t*(1-t)}else if(b.st=='kick')z=b.z||0;secTrailAdd(b.x,b.y,z)}else if(SEC.trail.length)SEC.trail.shift();
   if(secOn('timeouts')&&G.to&&G.to[0]<3)G.to[0]=3;if(!secOn('fire'))SEC.fire=SEC.str=0;if(secOn('weather')&&SEC.wx&&!G.secWx0)secWxSet();if(secOn('chicken')&&G.phase=='play'&&Math.random()<dt*.35)secSquawk()}
  if((secTk-=dt)>0)return;secTk=.5;if(typeof R=='undefined'||!R||secNet())return;
- if(secOn('noinj')&&R.pl)teamPl(0).forEach(p=>{if(p.inj)p.inj=0});if(CAR()){if(secOn('xp')&&!((R.xp||0)>=999))R.xp=999;if(secOn('practice')){const s=trS();if(s.e<trMax())s.e=trMax()}}});
+ if(secOn('noinj')&&R.pl)teamPl(0).forEach(p=>{if(p.inj)p.inj=0});if(CAR()){if(secOn('money')&&typeof hdSync=='function')secMoney();if(secOn('xp')&&!((R.xp||0)>=999))R.xp=999;if(secOn('practice')){const s=trS();if(s.e<trMax())s.e=trMax()}}});
+// the wallet's history only lists what you buy, not the top-ups
+function secMoney(){if((R.money||0)>=999)return;hdSync();R.money=999;HDS().bal=999}
 {const _tf=trFinish;trFinish=function(k,g,...a){return _tf.call(this,k,SEC.n&&secOn('practice')?3:g,...a)}}
 // ---------- the secret screen on the Settings page ----------
 {const _su=settingsUI;settingsUI=function(...a){const r=_su.apply(this,a);try{secMount($('mainpg')||$('modal').firstElementChild&&$('modal'))}catch(e){console.error(e)}return r}}

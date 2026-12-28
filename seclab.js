@@ -167,7 +167,7 @@ let zlTk=0;SEC.tick.push(dt=>{if(zlPlay()&&secOn('timeouts')){if(SLH){if(G.to&&G
  if(zlLive()){const b=G.b;if(secOn('rainbow')&&(G.phase=='live'||G.phase=='ft')&&b.x!=null)secTrailAdd(b.x,b.y,(b.z||0)+(SLH?.5:.2));else if(SEC.trail.length)SEC.trail.shift();if(!secOn('fire'))SEC.fire=SEC.str=0;
   if(secOn('chicken')&&Math.random()<dt*.3)secSquawk();if(secOn('noinj'))G.ent.forEach(e=>{if(e.t===0&&e.hurt)e.hurt=0})}
  if((zlTk-=dt)>0)return;zlTk=.5;if(typeof R=='undefined'||!R||secNet())return;if(secOn('noinj')&&R.pl)teamPl(0).forEach(p=>{if(p.inj)p.inj=0});
- if(CAREER()&&R.car){if(secOn('xp')&&!(R.car.pts>=99))R.car.pts=99;if(secOn('practice')&&typeof lcS=='function'){const s=lcS();if(s.e<lcMax())s.e=lcMax()}}});
+ if(CAREER()&&R.car){if(secOn('money')&&typeof LF=='function'){const L=LF();if(!(L.cash>=999))L.cash=999}if(secOn('xp')&&!(R.car.pts>=99))R.car.pts=99;if(secOn('practice')&&typeof lcS=='function'){const s=lcS();if(s.e<lcMax())s.e=lcMax()}}});
 if(typeof lcFinish=='function'){const _lf=lcFinish;lcFinish=function(k,g,...a){return _lf.call(this,k,SEC.n&&secOn('practice')?3:g,...a)}}
 // ---------- the secret screen on the Settings page ----------
 if(typeof setUI=='function'){const _su=setUI;setUI=function(...a){const r=_su.apply(this,a);try{secMount(document.getElementById('mainpg')||document.querySelector('.main'))}catch(e){console.error(e)}return r}}

@@ -44,6 +44,7 @@ const SEC_LIST=[
  ['clutch','Always clutch','fhs','46bf080d0d7ef70c','Every kick meter and shot meter you use is perfect.'],
  ['frenzy','Fan frenzy','n','a8b70ef2fe5531b0','A crowd chases you around town for autographs.'],
  ['xp','Infinite XP','fhs','0b002dedc4c9e98d','Career mode: never run out of XP or upgrade points.'],
+ ['money','Unlimited money','fhsn','00d2ae307732022d','Career mode: your money never runs out (kept at $999M, also in the Neighborhood).'],
  ['noinj','Never injured','fhs','2f615db9a2100fab','Nobody on your team gets hurt, and anyone who is hurt heals right away.'],
  ['weather','Weather control','fhs','5b597022076c9dc5','A Weather button (or the = key) that switches between clear, snow, fog and monsoon during a game.'],
  ['squeak','Squeaky voices','fhs','a4f2acae8c5daffc','The announcers are on helium (commentary turns itself on) and players squeak when they get hit.'],
@@ -77,7 +78,7 @@ const secHere=id=>{const w=SEC_BY[id][2],g=SECA.g;return!g||w.includes(g)||w.inc
 // flip one switch
 function secSet(id,v){if(!SEC_BY[id]||secNet()||!SEC.u.includes(id))return;v=!!v;const my=SEC.my;if(!!SEC.on[id]!==v){
   if(v)SEC.on[id]=1;else delete SEC.on[id];
-  if(id=='mystery'){if(v){const p=SEC_LIST.map(c=>c[0]).filter(i=>i!='mystery'&&!SEC.on[i]&&secHere(i)&&i!==SEC.lastMy);SEC.my=SEC.lastMy=p[Math.random()*p.length|0]||null}else SEC.my=null}
+  if(id=='mystery'){if(v){const p=SEC_LIST.map(c=>c[0]).filter(i=>i!='mystery'&&i!='money'&&!SEC.on[i]&&secHere(i)&&i!==SEC.lastMy);SEC.my=SEC.lastMy=p[Math.random()*p.length|0]||null}else SEC.my=null}
   secSave();if(id=='mystery'){if(v&&SEC.my)secRun(SEC.my,true);else if(my&&!SEC.on[my])secRun(my,false)}else if(SEC.my!==id)secRun(id,v)}
  secLooks();secDraw()}
 // another tab, or the page this one is a frame of, changed something
