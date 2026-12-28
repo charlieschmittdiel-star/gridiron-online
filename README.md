@@ -88,7 +88,7 @@ saved). If the scripts in either `index.src.html` change, change them in its `st
 the old top-down game (`smini.js`) opens instead.
 
 Football online is **Online franchise**: one league, everybody runs a team (`online/franchise.html`, see `online/README.md`).
-It is separate from the offline game: its leagues are their own kind of save, and `onlinelink.js` (the sidebar link and
+It is separate from the offline game: its leagues are their own kind of save, and `onlinelink.js` (the Online button and
 the "Online franchise" part of the saves list) is all the offline game knows about it. Basketball and soccer still have
 watching and Player 2 (`online/hoops.html`, `online/soccer.html`, way in: `courtlink.js`). Those two pages are made by
 `python3 build/online-pages.py` from the

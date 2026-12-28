@@ -338,7 +338,7 @@ function golUI(){
   el.innerHTML=`<div class="golrow"><button id="golm" title="Make this small">–</button><b>Watching ${golEsc(GOL.host||'...')}</b><span>ping ${r==null?'...':Math.round(r)+' ms'}${golVia('h',' · ')}</span><button id="golx">Leave</button></div>${s}`;
   $('golx').onclick=()=>golLeave('left');$('golm').onclick=()=>{GOL.mini=1;golUI()};
   if(GOL.cast||GOL.idle)golP2UI(el);return}   // (idle: no game yet, but there is the lobby, clobby.js)
- if(!GOL.open){el.innerHTML=`<button id="golo">Online</button>${s}`;$('golo').onclick=()=>{GOL.open=1;golUI()};return}
+ if(!GOL.open){el.innerHTML=`<button id="golo">Friends</button>${s}`;$('golo').onclick=()=>{GOL.open=1;golUI()};return}
  el.innerHTML=`<div class="golrow"><b>Online</b><input id="goln" placeholder="Your name" maxlength="16" value="${golEsc(GOL.name)}">
   <button id="golh" class="golbig">Host a room</button><span>or</span><input id="golc" class="golci" placeholder="CODE" maxlength="4" value="${golEsc(GOL.code||'')}"><button id="golj">Watch</button><button id="golc2">✕</button></div>
   <div class="golsub">Host: you play, friends watch live or take the other team. Watch: type a friend's room code.</div>${s}`;

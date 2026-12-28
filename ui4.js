@@ -54,7 +54,7 @@ const U4=(()=>{
  const GI={Team:'people',League:'podium',Moves:'swap',Playbook:'play2',Honors:'cup',Options:'gear',Stats:'bars',Club:'money'};
  const svg=(k,x)=>`<svg viewBox="0 0 24 24" width="19" height="19" fill="${k=='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${x||''}><path d="${IC[k]}"/></svg>`;
  const fns=el=>((el.getAttribute('onclick')||'').match(/[A-Za-z_$][\w$]*(?=\s*\()/g)||[]);
- function iconOf(el){for(const f of fns(el))if(FN[f])return FN[f];const h=(el.getAttribute('href')||'')+el.textContent;return/online/i.test(h)?'globe':/basketball|hoops/i.test(h)?'hoops':/soccer/i.test(h)?'soccer':/football/i.test(h)?'ball':/neighborhood/i.test(h)?'town':'star'}
+ function iconOf(el){for(const f of fns(el))if(FN[f])return FN[f];const h=(el.getAttribute('href')||'')+el.textContent;return/online|offline/i.test(h)?'globe':/basketball|hoops/i.test(h)?'hoops':/soccer/i.test(h)?'soccer':/football/i.test(h)?'ball':/neighborhood/i.test(h)?'town':'star'}
  // ---------- the side menu ----------
  const GR=[['Team','rosterUI depthUI devUI campUI staff finUI teamUI'],['League','schedUI standings bracketUI rankUI statsUI leadersUI boxesUI newsUI hlUI'],['Moves','tradeUI offersUI faUI picksUI combineUI'],['Playbook','editor deditor stDes pracUI tutUI'],['Honors','historyUI recordsUI achUI chalUI'],['Options','featUI settingsUI']];
  let open={Team:1},sy=0,sx=0;try{open=JSON.parse(lsGet('gdu4nav'))||open}catch(e){}

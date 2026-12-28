@@ -15,7 +15,7 @@ const crSt=()=>`<p id="crst" class="${CRT.st[1]}" role="status">${crE(CRT.st[0])
 // ---------- the start screen ----------
 function crName(){const e=$('crn');if(e){CRT.name=crTxt(e.value,16).trim();try{localStorage.setItem('goName',CRT.name)}catch(x){}}if(!CRT.name){crToast('Type your name first.',1);if(e)e.focus();return false}return true}
 async function crStart(msg,bad,code){CRT.st=['',''];let L=[];try{L=await crList()}catch(e){}if(CRT.on)return;closeModal();
- crOv(`<p><a href="../${GOL_SPORT}/index.html">&larr; Back to ${crS?'Pitch Lab':'Hardwood Lab'}</a></p><h1>Online franchise</h1><p>One league, and everybody runs a team. Play your games when you like; the next day starts when everyone is done.</p>${msg?`<p class="crnote ${bad?'bad':''}">${crE(msg)}</p>`:''}
+ crOv(`<p>${crBtn('olSwitch()','Offline')}</p><h1>Online franchise</h1><p>One league, and everybody runs a team. Play your games when you like; the next day starts when everyone is done.</p>${msg?`<p class="crnote ${bad?'bad':''}">${crE(msg)}</p>`:''}
  <label>Your name <input id="crn" maxlength="16" value="${crE(CRT.name)}"></label><div class="crtwo"><div><h2>Join a friend</h2><label>Code <input id="crc" class="crcode" maxlength="4" autocomplete="off" value="${crE(code||'')}"></label>${crBtn('crJoinGo()','Join','go')}</div><div><h2>Make a league</h2><p>You are the host: the league is saved in this browser and is open while you have it open.</p>${crBtn('crNewUI()','New league','go')}</div></div>${crSt()}
  <h2>Your leagues</h2>${L.map(v=>`<div class="crsv"><b class="crcode">${crE(v.code)}</b><span>${crE(v.info.team)}, season ${v.info.season|0}<small>${v.info.who.length?'with '+crE(v.info.who.join(', ')):'nobody else yet'}</small></span>${crBtn(`crOpenGo('${crE(v.code)}')`,'Open','go')}${crBtn(`crDel('${crE(v.code)}')`,'Delete')}</div>`).join('')||'<p class="dim">None in this browser yet.</p>'}
  <p><label class="crfile">Open a backup file <input type="file" id="crf" accept=".json" onchange="crRestore(this)"></label></p>`);
@@ -60,7 +60,7 @@ function crFix(){if(!CRT.on||CRT.ctx||!R.onl)return;const m=document.querySelect
  q('faFinish').concat(q('winFinish')).forEach(b=>{b.textContent=t?'Finishing...':'Finish: I\'m done signing'});q('simDaysUI(999)').forEach(b=>{if(t)b.disabled=true});
  if(PAGE=='home'){const h=m.querySelector('.head');if(h)h.insertAdjacentHTML('afterend',crOffHTML()+crLiveHTML())}}
 const crStop=()=>{crAsk({t:'stop'});if(!CRT.host){delete CRT.C.onl.to[CRT.me];CRT.dirty=1;crTake()}crPaint()};
-{const f=shell;shell=function(...a){const r=f.apply(this,a);try{document.querySelectorAll('#ui .side .onl').forEach(e=>e.remove());crFix()}catch(e){console.error(e)}return r}}
+{const f=shell;shell=function(...a){const r=f.apply(this,a);try{crFix()}catch(e){console.error(e)}return r}}
 // homeUI adds its cards after shell(): the waiting text once more on those
 {const f=homeUI;homeUI=function(...a){const r=f.apply(this,a);if(CRT.on)document.querySelectorAll('#ui .main .card').forEach(c=>{if(c.querySelector('[onclick^="tutStart"]'))c.remove()});if(CRT.on&&!CRT.ctx&&crS&&R.onl.cp)try{const m=document.querySelector('#ui .main'),b=m&&[...m.querySelectorAll('button')].find(b=>/^cupPlay/.test(b.getAttribute('onclick')||''));if(b&&!m.querySelector('.crw'))crFixCup(b.closest('.row'))}catch(e){}return r}}
 function crFixCup(r){const g=crGame(0);if(!g)return;const o=crV(g[0]===0?g[1]:g[0]);if(crDone(CRT.me))r.innerHTML=`<p class="crw"><b>You're done.</b> ${crWaitTxt()}</p>`;else if(crHum(o))r.insertAdjacentHTML('afterend',`<p class="crw">${crE(R.onl.seats[o].n)} runs that team. Press Play when you are both here.</p>`)}
@@ -96,8 +96,13 @@ async function crRestore(e){const f=e.files[0];e.value='';if(!f||!crName())retur
   if(await crDo(0,s=>s.get(crKey(o.code)))&&!confirm(`League ${o.code} is already in this browser. Replace it with the backup?`))return;
   R=o.R;CRT.bk=o.code;const S=R.onl.seats;crOv(`<h1>Which team is yours?</h1><div class="crset">${Object.keys(S).map(k=>crBtn(`crRestoreGo(${k|0})`,`${crE(S[k].n)}: ${crE(R.t[k|0].n)}`,'go')).join('')}</div>`)}catch(x){R=null;crStart('The backup could not be opened: '+(x&&x.message||x),1)}}
 function crRestoreGo(k){const c=CRT.bk;crRoot(k);R.onlh.res={};R.onl.off=[];crOv(`<h1>Opening your league...</h1>${crSt()}`);crUp();CRT.code=c;netHost(crHostCb,CRT.name,0,c)}
-async function crClose(){await crSaveNow();netSend({t:'bye'});setTimeout(()=>location.href=crHref({}),200)}
-function crBye(){netSend({t:'bye'});setTimeout(()=>location.href=crHref({}),200)}
+// to: where next (the start screen if left out)
+async function crClose(to){await crSaveNow();netSend({t:'bye'});setTimeout(()=>location.href=to||crHref({}),200)}
+function crBye(to){netSend({t:'bye'});setTimeout(()=>location.href=to||crHref({}),200)}
+// the Offline button (olSwitch in ../courtlink.js) while a league is open
+function crOffline(){const u=new URL(`../${GOL_SPORT}/index.html`,document.baseURI).href;
+ if(!confirm(CRT.host?'Go offline? The league is saved and closes for everybody until you open it again.':'Go offline? You leave the league for now. Come back any time with the same code.'))return;
+ CRT.host?crClose(u):crBye(u)}
 addEventListener('beforeunload',e=>{if(CRT.on&&(CRT.live||CRT.fr))e.preventDefault()});addEventListener('pagehide',()=>{if(CRT.host)crSaveNow()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)crPill()});
 

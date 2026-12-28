@@ -1,18 +1,24 @@
 'use strict';
 // The way into Online franchise (online/franchise.html, see online/README.md): a league where friends each run a team.
-//  - "Online franchise" in the sidebar, under Play
+//  - the Online button at the top of the sidebar. On the online pages the same button says Offline and goes back
 //  - "Online franchise" in the list of saves (Settings > Saves), next to Leagues and Careers. Those leagues live in the
 //    same browser storage as the other save slots, under online:CODE, and only the online page opens them.
 // Online and offline are separate: nothing online touches an offline save. Its switch is on the Game features page.
 // Wraps shellHTML() and slotFill(); the originals stay as they were.
-{const a=['Presentation','online','Online franchise','Shows "Online franchise" under Play in the sidebar and in your saves: make a league, give friends the join code, and everybody runs a team.'];
+{const a=['Presentation','online','Online button','Shows the Online button at the top of the sidebar and your online leagues in your saves: make a league, give friends the join code, and everybody runs a team.'];
  if(!FEATS.some(f=>f[1]==a[1])){let i=-1;FEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});FEATS.splice(i<0?FEATS.length:i+1,0,a)}}
-const OLPAGE=/\/online\/[^/]*$/.test(location.pathname);   // the online pages run this same bundle: no link there
-const ONLL='<a class="ni onl" href="online/franchise.html" style="text-decoration:none;color:#93c5fd">&#127760; Online franchise</a>';
-const olAdd=h=>h.replace(/(<button class="ni [^"]*hot[^"]*" onclick="playNext\(\)">[\s\S]*?<\/button>)/,'$1'+ONLL);
-if(!OLPAGE){const _sh=shellHTML;shellHTML=function(...a){const r=_sh.apply(this,a);try{if(feat('online')&&typeof r=='string'&&!r.includes('class="ni onl"'))return olAdd(r)}catch(e){}return r}}
-// the first screen can be drawn before this file loads, so add the link to it once the page is ready
-if(!OLPAGE)addEventListener('load',()=>{try{const s=document.querySelector('.side');if(feat('online')&&s&&!s.querySelector('.onl')){const p=s.querySelector('.ni.hot');if(p)p.insertAdjacentHTML('afterend',ONLL)}}catch(e){}});
+const OLPAGE=/\/online\/[^/]*$/.test(location.pathname),   // the online pages run this same bundle: there the button goes back
+ OLMATCH=OLPAGE&&/[?&]match=/.test(location.search);        // a league game in its frame: no button
+const ONLL=`<button class="ni onl" onclick="olSwitch()" style="color:#93c5fd;border:1px solid #93c5fd66;text-align:center;margin:0 0 4px">${OLPAGE?'Offline':'Online'}</button>`;
+const olShow=()=>!OLMATCH&&(OLPAGE||feat('online'));
+// the switch. Out of an open league it asks first and leaves it properly (onfLeave in online/onf.js)
+function olSwitch(){if(!OLPAGE)return olOpen();
+ if(typeof ONF!='undefined'&&ONF.on)return onfLeave(1);
+ if(typeof GOL!='undefined'&&GOL.role&&!confirm('Go offline? You leave the online room.'))return;
+ try{if(typeof saveFlush=='function')saveFlush()}catch(e){}location.href=new URL('index.html',document.baseURI).href}
+{const _sh=shellHTML;shellHTML=function(...a){const r=_sh.apply(this,a);try{if(olShow()&&typeof r=='string'&&!r.includes('class="ni onl"'))return r.replace(/<div class="brand">[\s\S]*?<\/span><\/div><\/div>/,m=>m+ONLL)}catch(e){}return r}}
+// the first screen can be drawn before this file loads, so add the button to it once the page is ready
+addEventListener('load',()=>{try{const s=document.querySelector('.side');if(olShow()&&s&&!s.querySelector('.onl')){const p=s.querySelector('.brand');if(p)p.insertAdjacentHTML('afterend',ONLL)}}catch(e){}});
 
 // the online leagues saved in this browser, newest first: [{code, when, info:{team, season, rec, who:[names]}}]
 async function olList(){const db=await slotDB(),r=IDBKeyRange.bound('online:','online:\uffff');
