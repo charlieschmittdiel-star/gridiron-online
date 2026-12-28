@@ -9,8 +9,7 @@
 // semi trucks, in both lanes), and there are two gaps in the barrier on Highway 1 (one on the coast) for U-turns.
 // The new land past the old edge is drawn on a second picture (so neither picture gets too big for phones), and
 // later files paint their own things on it through HWX. The minimap shows the whole, wider map.
-// This file wraps hdBake, hdSolid, hdCarDraw, hdCarMul, hdStep, hoodUI, tfMake, tfStep, tfInit and tfTurnAhead, and
-// replaces hd2Mini and hd2MiniDraw (the minimap). Load it after realstreet.js (football) or the other town files.
+// This file wraps hdBake, hdSolid, hdCarDraw, hdCarMul, hdStep, hoodUI and tfMake, and replaces hd2Mini and hd2MiniDraw (the minimap). Load it after realstreet.js (football) or the other town files.
 const HW_W0=4200;                                    // the old east edge: the first picture stops here
 HDW=7400;
 const HW_E=7400,HW_S=2800;                          // this picture's east and south edge (city.js makes the map bigger still)
@@ -19,7 +18,7 @@ const HW_LN=[34.5,79.5];                             // lane centers from the mi
 // ---------- shapes: a highway is a chain of straight ('L') and curved ('A', clockwise when a1>a0) pieces ----------
 const HWY=[
  {k:'h1',n:'Highway 1',w0:45,w1:45,town:22,p:[['L',4200,745,6120,745],['A',6120,1175,430,-Math.PI/2,0],['L',6550,1175,6550,1515],['A',6120,1515,430,0,Math.PI/2],['L',6120,1945,4200,1945]],gaps:[[1200,1290]]},
- {k:'h9',n:'Coast Highway 9',w0:35,w1:45,town:17,town1:22,p:[['L',4200,2595,7600,2595],['A',7600,3025,430,-Math.PI/2,0],['L',8030,3025,8030,4440]],gaps:[[1500,1590]]}];
+ {k:'h9',n:'Coast Highway 9',w0:35,w1:45,town:17,town1:22,p:[['L',4200,2595,7600,2595],['A',7600,3025,430,-Math.PI/2,0],['L',8030,3025,8030,4200]],gaps:[[1500,1590]]}];
 HWY.forEach(H=>{let s=0;H.pc=H.p.map(q=>{const len=q[0]=='L'?Math.hypot(q[3]-q[1],q[4]-q[2]):Math.abs(q[5]-q[4])*q[3],o={q,s0:s,len};s+=len;return o});H.L=s;
  if(H.k=='h1')H.gaps.push([H.L-1290,H.L-1200]);H.m0=H.w0?HW_T-40:0;H.m1=H.w1?H.L-HW_T+40:H.L});
 const hwSm=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
@@ -48,7 +47,7 @@ const HW_MT={x:6610,y:1345,rx:300,ry:330};
 const hwInMt=(x,y,k)=>{const dx=(x-HW_MT.x)/(HW_MT.rx*(k||1)),dy=(y-HW_MT.y)/(HW_MT.ry*(k||1));return dx*dx+dy*dy<1};
 {const H=HWY[0];let a=null,b=null;for(let s=0;s<=H.L;s+=5){const p=hwAt(H,s,0);if(hwInMt(p[0],p[1])){if(a==null)a=s;b=s}}H.tun=[a,b];H.tunMid=(a+b)/2}
 // ---------- driving: the highways are roads (faster ones), the barrier and the mountain are solid ----------
-if(typeof HD_ROADS!='undefined'){HD_ROADS.push([4070,2538,130,114]);                   // Lake Drive reaches the highway
+if(typeof HD_ROADS!='undefined'){
  HWY.forEach(H=>{H.pc.forEach(o=>{const q=o.q,W=HW_FULL+HW_SH;
   if(q[0]=='L'&&(q[1]==q[3]||q[2]==q[4])){const x0=Math.min(q[1],q[3]),x1=Math.max(q[1],q[3]),y0=Math.min(q[2],q[4]),y1=Math.max(q[2],q[4]);HD_ROADS.push(q[1]==q[3]?[x0-W,y0,2*W,y1-y0]:[x0,y0-W,x1-x0,2*W])}
   else if(q[0]=='A'){const T=24,r0=q[3]-W,r1=q[3]+W,lo=Math.min(q[4],q[5]),hi=Math.max(q[4],q[5]);
@@ -69,8 +68,7 @@ function hwBake(){if(HW_BAKE)return HW_BAKE;const c=document.createElement('canv
 function hwOld(f){const w=HDW,h=HDH;HDW=HW_E;HDH=HW_S;try{return f()}finally{HDW=w;HDH=h}}
 // the town's own picture is still made 4200 wide; only Lake Drive's end and a sign are added to it
 {const _hb=hdBake;hdBake=function(...a){const w=HDW,h=HDH;HDW=HW_W0;HDH=HW_S;let c;try{c=_hb.apply(this,a)}finally{HDW=w;HDH=h}
-  try{if(c&&!c._hw){c._hw=1;const g=c.getContext('2d');if(g&&g.fillRect){const F=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
-   F('#bdb6a4',4070,2538,130,22);F('#bdb6a4',4070,2630,130,22);F('#3b3f45',4070,2560,130,70);g.fillStyle='#facc15';for(let x=4090;x<4200;x+=60)g.fillRect(x,2593,32,4);
+  try{if(c&&!c._hw){c._hw=1;const g=c.getContext('2d');if(g&&g.fillRect){
    hdSign(g,4140,655,'Highway 1 ➜',13,'#166534e6');hdSign(g,4140,1872,'Highway 1 ➜',13,'#166534e6');hdSign(g,4140,2522,'Coast Hwy 9 ➜',13,'#166534e6')}}}catch(e){console.error(e)}return c}}
 // ground: grass, the beach and the sea carry on from the town
 HWX.push({z:0,f:g=>{const sd={v:313},r=()=>(sd.v=(sd.v*16807)%2147483647)/2147483647,F=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},X=HW_W0,W=HDW-HW_W0;
@@ -152,46 +150,10 @@ function hwSemi(g,t){g.save();g.translate(t.x,t.y);g.rotate(t.a);const L=t.len,W
  g.fillStyle='#1f2937';g.fillRect(L/2-31,-3,4,6);g.fillStyle=t.c;hdRR(g,L/2-27,-W/2+1,27,W-2,5);g.fill();g.fillStyle='#1e293bdd';hdRR(g,L/2-11,-W/2+4,7,W-8,2);g.fill();
  g.fillStyle='#fef9c3';g.fillRect(L/2-2,-W/2+3,2,5);g.fillRect(L/2-2,W/2-8,2,5);g.fillStyle='#b91c1c';g.fillRect(-L/2,-W/2+2,2,5);g.fillRect(-L/2,W/2-7,2,5);g.restore()}
 // ---------- traffic on the highways ----------
-// lanes are sampled along the highway; town roads at the ends join them
+// lanes are sampled along the highway (drivers.js joins them to the town's streets and drives on them)
 function hwLanePts(H,s0,s1,lane,side){const out=[],st=s1>s0?24:-24;for(let s=s0;;s+=st){const t=st>0?Math.min(s,s1):Math.max(s,s1),p=hwAt(H,t,hwLaneOff(H,t,lane,side));out.push([Math.round(p[0]*10)/10,Math.round(p[1]*10)/10]);if(t===s1)break}return out}
-function hwLaneMk(p,o){const L=Object.assign({p,hw:1},o||{});L.q=p;L.d=[0];for(let i=1;i<p.length;i++)L.d.push(L.d[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));L.len=L.d[L.d.length-1];
- // the stretch that is highway (for the speed)
- let a=null,b=null;for(let i=0;i<p.length;i++)if(p[i][0]>HW_W0+HW_T*.6&&hwOn(p[i][0],p[i][1])){if(a==null)a=L.d[i];b=L.d[i]}L.hs=[a==null?1e9:a,b==null?-1:b];return L}
-if(typeof TF_LANES!='undefined'){const H1=HWY[0],H9=HWY[1],mid=H1.tunMid,E=[[-90,767],[HW_W0,767]],SB=[[-90,1967],[HW_W0,1967]],LD=[[-90,2612],[HW_W0,2612]],
-  toW=y=>[[HW_W0,y],[-90,y]],H9OUT=[[8008,6262],[14090,6262]],H9IN=[[14090,6218],[8052,6218]];
- const lanes=[
-  hwLaneMk(E.concat(hwLanePts(H1,0,H1.L,1,1).slice(1),toW(1923).slice(1))),          // Main Ave east -> round the U -> South Blvd west
-  hwLaneMk(SB.concat(hwLanePts(H1,H1.L,0,1,-1).slice(1),toW(723).slice(1))),         // South Blvd east -> round the U -> Main Ave west
-  hwLaneMk(E.concat(hwLanePts(H1,0,mid,2,1).slice(1)),{fast:0}),                       // into the tunnel and on to the city
-  hwLaneMk(hwLanePts(H1,mid,H1.L,2,1).concat(toW(1923).slice(1))),                    // out of the tunnel
-  hwLaneMk(hwLanePts(H1,mid,0,2,-1).concat(toW(723).slice(1))),
-  hwLaneMk(SB.concat(hwLanePts(H1,H1.L,mid,2,-1).slice(1))),
-  hwLaneMk(LD.concat(hwLanePts(H9,0,H9.L,1,1).slice(1),H9OUT),{fast:1,cor:1}),           // the coast, both ways, on through the city and out across the desert
-  hwLaneMk(LD.concat(hwLanePts(H9,0,H9.L,2,1).slice(1),H9OUT),{cor:1}),
-  hwLaneMk(H9IN.concat(hwLanePts(H9,H9.L,0,1,-1),[[-90,2578]]),{fast:1,cor:1}),
-  hwLaneMk(H9IN.concat(hwLanePts(H9,H9.L,0,2,-1),[[-90,2578]]),{cor:1})];
- lanes[0].fast=1;lanes[1].fast=1;
- // the old ends of Main Ave and South Blvd at the town's edge are gone (those cars come round the U now)
- for(let i=TF_LANES.length-1;i>=0;i--){const L=TF_LANES[i];if(L.loop)continue;const a=L.p[0],b=L.p[L.p.length-1];
-  if((a[0]>=4200&&(a[1]==723||a[1]==1923))||(b[0]>=4200&&(b[1]==767||b[1]==1967)&&L.p.length==2))TF_LANES.splice(i,1)}
- lanes.forEach(L=>TF_LANES.push(L))}
 const HW_SEMI=['#b91c1c','#1d4ed8','#f8fafc','#15803d','#ea580c','#111827'],HW_TRAIL=['#e5e7eb','#cbd5e1','#f8fafc','#fde68a','#d1d5db'];
-if(typeof tfMake=='function'){const _mk=tfMake;tfMake=function(i,L,s,...a){const t=_mk.call(this,i,L,s,...a);try{if(L&&L.hw&&t.kind!='bus'&&rnd()<.22){t.kind='semi';t.len=118;t.wid=15;t.top=210;t.c=HW_SEMI[(rnd()*HW_SEMI.length)|0];t.tc=HW_TRAIL[(rnd()*HW_TRAIL.length)|0]}}catch(e){}return t}}
-// following on a highway: what's ahead is measured along the highway (so a car in the next lane on a curve doesn't count)
-let HW_FR=0;const hwCP=(o,H)=>{if(!o._hp||o._hp.f!==HW_FR||o._hp.H!==H)o._hp={f:HW_FR,H,p:hwProj(H,o.x,o.y)};return o._hp.p};
-function hwAhead(t,H){const me=hwCP(t,H),dir=me.off>=0?1:-1,look=40+t.v*.55+t.len;let best=0;
- const chk=(o,w,obj,still)=>{const p=o._hp!==undefined||obj!=='x'?hwCP(o,H):hwProj(H,o.x,o.y);if(!p||p.d>HW_FULL+HW_SH+40)return;const f=(p.s-me.s)*dir,l=Math.abs(p.off-me.off);if(f>t.len*.5&&f<look&&l<w+t.wid&&(!best||f<best.f))best={f,obj,still}};
- if(HD.car&&feat('cars'))chk(HD.car,16,'car',Math.abs(HD.car.v)<5&&!HD.drive);if(!HD.drive&&!HD.boat&&!HD.fly&&!HD.chute)chk(HD.me,12,'me',0);
- if(t.ghost<=0)HD.tf.forEach(o=>{if(o!==t&&!o.gone)chk(o,o.wid,o,o.v<5)});
- if(HD.husk)chk(HD.husk,18,'husk',1);[HD.tow,HD.towLeave].forEach(T=>{if(T&&T.x!=null&&T.ph!='wait')chk(T,18,'tow',T.ph=='hook')});(HD.tfX||[]).forEach(o=>chk(o,o.w||16,'x',1));return best}
-if(typeof tfAhead=='function'){const _ah=tfAhead;tfAhead=function(t,...a){try{const L=t&&t.L;if(L&&L.hw&&HD&&!HD.rc&&t.s>=L.hs[0]-40&&t.s<=L.hs[1]+40){const H=hwOn(t.x,t.y);if(H)return hwAhead(t,H)}}catch(e){console.error(e)}return _ah.call(this,t,...a)}}
-if(typeof tfTurnAhead=='function'){const _ta=tfTurnAhead;tfTurnAhead=function(L,...a){if(L&&L.hw){if(L.cor){const s=a[0],k=L.cr||(L.cr=L.q.map((p,i)=>i&&i<L.q.length-1&&Math.abs(Math.sin(Math.atan2(L.q[i+1][1]-p[1],L.q[i+1][0]-p[0])-Math.atan2(p[1]-L.q[i-1][1],p[0]-L.q[i-1][0])))>.7?L.d[i]:-1).filter(d=>d>0));for(const d of k)if(d-s>-10&&d-s<a[1])return d-s}return -1}return _ta.call(this,L,...a)}}
-// faster on the highway: each car's top speed is set for where it is
-if(typeof tfStep=='function'){const _ts=tfStep;tfStep=function(dt,...a){HW_FR++;try{if(HD&&HD.tf)HD.tf.forEach(t=>{if(t.gone||!t.L)return;if(t.top!==t.hwSet)t.top0=t.top;
-   const L=t.L,on=L.hw&&t.s>=L.hs[0]&&t.s<=L.hs[1];t.top=on?t.top0*(t.kind=='semi'?1.6:L.fast?1.9:1.7):t.top0;t.hwSet=t.top})}catch(e){}return _ts.call(this,dt,...a)}}
-// more cars when the map opens: some start out on the highways
-if(typeof tfInit=='function'){const _ti=tfInit;tfInit=function(...a){const r=_ti.apply(this,a);try{if(HD&&HD.tf&&HD.tf.length&&typeof tfOn=='function'&&tfOn()){const hw=TF_LANES.filter(L=>L.hw);let i=HD.tf.length;
-  for(let k=0;k<12;k++){const L=hw[k%hw.length];if(!(L.hs[1]>L.hs[0]))continue;const s=L.hs[0]+rnd()*(L.hs[1]-L.hs[0]);if(HD.tf.some(o=>o.L===L&&Math.abs(o.s-s)<160))continue;const t=tfMake(i++,L,s);tfPlace(t);t.v=t.top;HD.tf.push(t)}}}catch(e){console.error(e)}return r}}
+if(typeof tfMake=='function'){const _mk=tfMake;tfMake=function(i,L,s,...a){const t=_mk.call(this,i,L,s,...a);try{if(L&&L.hw==2&&t.kind!='bus'&&rnd()<.34){t.kind='semi';t.len=118;t.wid=15;t.top=210;t.c=HW_SEMI[(rnd()*HW_SEMI.length)|0];t.tc=HW_TRAIL[(rnd()*HW_TRAIL.length)|0]}}catch(e){}return t}}
 // ---------- the minimap covers the wider map ----------
 const HW_MMW=280;
 hd2Mini=function(){if(HD2MM)return HD2MM;const W=HW_MMW,Hh=Math.round(W*HDH/HDW),c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d');

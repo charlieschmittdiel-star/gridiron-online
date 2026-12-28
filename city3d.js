@@ -119,7 +119,7 @@ function gc3Ship(b,L){const W=46,X=L/2,p=[[-X,-W*.9],[X*.62,-W],[X*.86,-W*.6],[X
  b.c('#f3f5f7',{g:40}).cb(-X+58,46,0,56,86,78);b.c('#33495a',{g:240,l:H3L.glass}).box(-X+29,112,-39,-X+87,122,39,'tb');b.c('#c2410c').cb(-X+38,132,0,20,30,24);b.c('#f3f5f7').cb(-X+66,132,0,22,8,92);b.c('#d1d5db').cyl(X*.8,46,0,2,1,50,6)}
 // ---------- the bridges ----------
 function gc3Bridge(W,B){const N=46,Y=y=>gcHgt(B.x,y),z=i=>B.y0+(B.y1-B.y0)*i/N,x=B.x,big=B.big,steel=big?'#b4442f':'#5d7c93';
- for(let i=0;i<N;i++){const a=z(i),q=z(i+1),ya=Math.max(.3,Y(a+.01)),yb=Math.max(.3,Y(q-.01)),b=W.at(x,a),F=(x0,x1,h,c,o)=>b.c(c,o).quad([x0,yb+h,q],[x1,yb+h,q],[x1,ya+h,a],[x0,ya+h,a]);b.at(0,0,0);F(x-45,x+45,0,'#43474d',{l:H3L.road,ts:120});F(x-2,x+2,.35,'#facc15');F(x-42.5,x-40.5,.3,'#e5e7eb');F(x+40.5,x+42.5,.3,'#e5e7eb');
+ for(let i=0;i<N;i++){const a=z(i),q=z(i+1),ya=Math.max(.3,Y(a+.01)),yb=Math.max(.3,Y(q-.01)),b=W.at(x,a),F=(x0,x1,h,c,o)=>b.c(c,o).quad([x0,yb+h,q],[x1,yb+h,q],[x1,ya+h,a],[x0,ya+h,a]);b.at(0,0,0);F(x-45,x+45,0,'#43474d',{l:H3L.road,ts:120});F(x-3.6,x-1.6,.35,'#f2b91d');F(x+1.6,x+3.6,.35,'#f2b91d');F(x-42.5,x-40.5,.3,'#e5e7eb');F(x+40.5,x+42.5,.3,'#e5e7eb');
   [-1,1].forEach(s=>{const u=s<0?x-58:x+45,v=u+13;F(u,v,3,'#b9b4a8',{l:H3L.stucco,ts:60});const e=s<0?x-45:x+45;s<0?b.quad([e,ya,a],[e,yb,q],[e,yb+3,q],[e,ya+3,a]):b.quad([e,yb,q],[e,ya,a],[e,ya+3,a],[e,yb+3,q]);const o=x+s*58;b.c(steel,{g:60});s>0?b.quad([o,yb-10,q],[o,ya-10,a],[o,ya+4,a],[o,yb+4,q]):b.quad([o,ya-10,a],[o,yb-10,q],[o,yb+4,q],[o,ya+4,a]);for(const h of[10,17])b.tube([o,ya+h,a],[o,yb+h,q],1,1,5);for(let k=0;k<3;k++){const t=k/3,yy=ya+(yb-ya)*t;b.cb(o,yy+3,a+(q-a)*t,1.4,14,1.4)}});
   b.c(h3Dk(steel,.7)).quad([x-58,ya-10,a],[x+58,ya-10,a],[x+58,yb-10,q],[x-58,yb-10,q]);b.pop();if(i%5==2&&ya>20&&!big){const p=W.at(x,a);p.at(x,0,a);p.c('#b5b0a6',{l:H3L.stucco,ts:80}).cb(-34,-4,0,18,ya-4,16).cb(34,-4,0,18,ya-4,16).cb(0,ya-18,0,104,8,20);p.c('#9a958b').cb(0,-4,0,112,10,34);p.pop()}
   if(i%4==0&&ya>6){const p=W.at(x+52,a);p.at(0,ya,0);h3Lamp(p,x+52,a,Math.PI);p.pop()}}
@@ -197,7 +197,7 @@ class GC3Gr{
 const GC3_CELL=700;
 function gc3Build(T){H3.gcRed=[];H3.gcF=[];const W=new H3W(1500),run=f=>{try{f()}catch(e){console.error('3D city',e)}},cells=GC3.cells=new Map(),cell=(x,y,o)=>{const k=Math.floor(x/GC3_CELL)+','+Math.floor(y/GC3_CELL);let c=cells.get(k);if(!c)cells.set(k,c={x:(Math.floor(x/GC3_CELL)+.5)*GC3_CELL,y:(Math.floor(y/GC3_CELL)+.5)*GC3_CELL,L:[],m:null});c.L.push(o)};
  GC_B.forEach(B=>{const cx=B.x+B.w/2,cz=B.y+B.h/2;if(GC3_TALL[B.k])run(()=>gc3Tower(W.at(cx,cz),B));else if(B.k=='term'||B.k=='hangar'||B.k=='ware')run(()=>gc3Small(W.at(cx,cz),B));else{run(()=>gc3Low(W.at(cx,cz),B));cell(cx,cz,b=>gc3Small(b,B))}});
- GC_PROP.forEach(p=>{if(GC3_BIG[p.k])run(()=>gc3Prop(W.at(p.x,p.y),p));else cell(p.x,p.y,b=>gc3Prop(b,p))});GC_LAMP.forEach(l=>cell(l[0],l[1],b=>h3Lamp(b,l[0],l[1],l[2],1.15)));
+ GC_PROP.forEach(p=>{if(GC3_BIG[p.k])run(()=>gc3Prop(W.at(p.x,p.y),p));else cell(p.x,p.y,b=>gc3Prop(b,p))});GC_LAMP.forEach(l=>cell(l[0],l[1],b=>h3Lamp(b,l[0],l[1],l[2],1.15)));run(()=>r3City(cell));
  run(()=>GC_BR.forEach(b=>gc3Bridge(W,b)));run(()=>GC_MT.forEach((m,i)=>gc3Mount(W,m,i)));
  // the seawall, the docks and the metro stations
  run(()=>{for(let x=560;x<7440;x+=60){if(GC_BR.some(b=>Math.abs(b.x-x-30)<96)||(x>4540&&x<4910)||(x>5090&&x<5160))continue;const b=W.at(x,4300);b.at(0,0,0);b.c('#a8a196',{l:H3L.stone,ts:50}).box(x,-3,4294,x+60,6,4305,'');b.c('#39424c',{g:80}).cb(x+30,6,4300,1.6,12,1.6).box(x,16.6,4299,x+60,18,4301,'').box(x,11,4299.4,x+60,12,4300.6,'');b.pop()}
@@ -206,7 +206,7 @@ function gc3Build(T){H3.gcRed=[];H3.gcF=[];const W=new H3W(1500),run=f=>{try{f()
  W.done().forEach(m=>T.L.push(m));run(()=>gc3Trees(T.L));T.gr=new GC3Gr(T.gr);
  // where the camera has to stay out of
  const G=GC3.bg=new Map();GC_B.forEach(B=>{for(let i=Math.floor((B.x-4)/256);i<=(B.x+B.w+4)/256;i++)for(let j=Math.floor((B.y-4)/256);j<=(B.y+B.h+4)/256;j++){const k=i*1000+j;(G.get(k)||G.set(k,[]).get(k)).push(B)}})}
-{const _b=h3BuildTown;h3BuildTown=function(...a){const X=TLW_X.slice();let T;TLW_X.length=0;TLW_X.push(...GC_X0);try{T=hwOld(()=>_b.apply(this,a));const L=H3.lights,W=new H3W(1400);TLW_X.length=0;TLW_X.push(...GC_XL);h3Traffic(W);H3.lights=L.concat(H3.lights);W.done().forEach(m=>{m.dmax=2400;T.L.push(m)})}finally{TLW_X.length=0;TLW_X.push(...X)}T.far=gc3Far();gc3Build(T);return T}}
+{const _b=h3BuildTown;h3BuildTown=function(...a){const T=hwOld(()=>_b.apply(this,a));T.far=gc3Far();gc3Build(T);return T}}
 // the detail near you, a square at a time
 function gc3Stream(T){if(!GC3.cells)return;const P=gcP();let best=null,bd=1700,n=0;GC3.cells.forEach(c=>{const d=Math.hypot(c.x-P.x,c.y-P.y);if(c.m){n++;c.d=d;return}if(d<bd){bd=d;best=c}});
  if(n>46){let o=null,m=3400;GC3.cells.forEach(c=>{if(c.m&&c.d>m){m=c.d;o=c}});if(o){T.L=T.L.filter(q=>q!==o.m);h3Free(o.m);o.m=null}}

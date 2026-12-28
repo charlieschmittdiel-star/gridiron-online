@@ -6,18 +6,16 @@
 // Load after hood3dm.js.
 // ---------- listening to the old drawing code ----------
 // signs become real signs; parked cars on the map picture become real cars
-H3.signs=[];H3.parked=[];
+H3.signs=[];H3.parked=[];H3.lights=[];
 {const _s=hdSign;hdSign=function(g,...a){if(g&&g._h3){if(g._h3==1&&H3.signs)H3.signs.push({x:a[0],y:a[1],t:a[2],sz:a[3],bg:a[4]||''});return}return _s.call(this,g,...a)}}
 // the ground of the whole map as a list of strokes
 function h3Record(){const G=new H3G(1),lists=[HDBLD,HDHOUSE,HDCARS,HDTREE],keep=lists.map(l=>l.slice()),old=HD_BAKE,ce=document.createElement,own=Object.prototype.hasOwnProperty.call(document,'createElement'),stub={};H3.signs=[];H3.parked=[];
- let pads=[];try{pads=typeof mcSpots=='function'&&mcOn()?mcSpots().filter(o=>o.drive):[]}catch(e){}
  try{lists.forEach(l=>l.length=0);HD_BAKE=null;['prDraw','prSigns'].forEach(k=>{if(typeof window[k]=='function'){stub[k]=window[k];window[k]=()=>{}}});
   document.createElement=function(t,...a){return String(t).toLowerCase()=='canvas'?{width:0,height:0,getContext:()=>G,style:{}}:ce.call(document,t,...a)};hdBake()}catch(e){console.error(e)}
  finally{if(own)document.createElement=ce;else delete document.createElement;Object.assign(window,stub);HD_BAKE=old;lists.forEach((l,i)=>{l.length=0;l.push(...keep[i])})}
  G.ms=[];G.m=[1,0,0,1,0,0];
  if(typeof HWX!='undefined'){const N=new H3G(1);HWX.slice().sort((a,b)=>a.z-b.z).forEach(p=>{const g=p.z<25?G:p.z>=40?N:null;if(!g)return;try{g.save();p.f(g);g.restore()}catch(e){console.error(e)}})}
- pads.forEach(o=>{G.fillStyle='#a6abb3';G.fillRect(o.x-19,o.y-38,38,76)});
- try{if(typeof tlwOn=='function'&&tlwOn())tlwGround(G)}catch(e){}return G}
+ return G}
 // ground pictures: the whole map at half size, plus sharp tiles close to the camera, made when they're needed
 class H3Gr{
  constructor(G,x,y,w,h){this.G=G;this.x=x;this.y=y;this.w=w;this.h=h;const k=this.k=.5,c=h3Cv(Math.ceil(w*k),Math.ceil(h*k)),g=c.getContext('2d',{willReadFrequently:true});g.scale(k,k);g.translate(-x,-y);G.play(g,x,y,x+w,y+h);this.t=h3Pic(c);try{this.px=g.getImageData(0,0,c.width,c.height)}catch(e){this.px=null}this.cw=c.width;this.ch=c.height;this.T=512;this.tiles=new Map();this.nx=Math.ceil(w/512);this.ny=Math.ceil(h/512);this.n=0}
@@ -105,7 +103,7 @@ function h3Dealer(b,B){const w=B.w-10,d=B.h-34,H=58;b.at(B.x+B.w/2,0,B.y+B.h/2+6
   b.c('#2b2f36',{g:80}).box(-20,0,-.2,20,38,1,'nb');b.c('#9cc7d6',{g:250,l:H3L.glass}).quad([-17,2,1.2],[-1,2,1.2],[-1,34,1.2],[-17,34,1.2],[0,1,1,0]).quad([1,2,1.2],[17,2,1.2],[17,34,1.2],[1,34,1.2],[0,1,1,0]);b.c('#a39c8e',{l:H3L.tile,ts:30}).box(-26,0,0,26,1.2,14,'nb')});
  [Math.PI/2,-Math.PI/2,Math.PI].forEach((a,i)=>h3Wall(b,a,i<2?w/2:d/2,()=>{const W=i<2?d:w;for(let x=-W/2+30;x<W/2-20;x+=58)if(i==2&&Math.abs(x)<70){b.c('#8f959e',{l:H3L.metal,ts:20}).box(x-20,0,-.1,x+20,36,1,'nb')}else h3Win(b,x,16,34,16,{plain:1,t:'#cfd5dc'})}));b.pop();
  // bunting over the lot
- const P=[[676,836],[1084,836],[1084,1174],[676,1174]];P.forEach(([x,z])=>{b.at(0,0,0);b.c('#d1d5db',{g:120}).cyl(x,0,z,1.6,1.2,62,7);b.pop()});b.at(0,0,0);P.forEach((p,i)=>{const q=P[(i+1)%4],n=Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/9),at=t=>[p[0]+(q[0]-p[0])*t,60-Math.sin(t*Math.PI)*16,p[1]+(q[1]-p[1])*t];for(let j=0;j<n;j++){const A=at(j/n),C=at((j+1)/n),m=at((j+.5)/n);b.c('#e5e7eb').tube(A,C,.25,.25,3);b.c(['#ef4444','#facc15','#3b82f6','#ffffff','#22c55e'][j%5],{f:30}).tri(A,[m[0],m[1]-6.5,m[2]],C).tri(C,[m[0],m[1]-6.5,m[2]],A)}});b.pop()}
+ const P=[[676,836],[1066,836],[1066,1174],[676,1174]];P.forEach(([x,z])=>{b.at(0,0,0);b.c('#d1d5db',{g:120}).cyl(x,0,z,1.6,1.2,62,7);b.pop()});b.at(0,0,0);P.forEach((p,i)=>{const q=P[(i+1)%4],n=Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/9),at=t=>[p[0]+(q[0]-p[0])*t,60-Math.sin(t*Math.PI)*16,p[1]+(q[1]-p[1])*t];for(let j=0;j<n;j++){const A=at(j/n),C=at((j+1)/n),m=at((j+.5)/n);b.c('#e5e7eb').tube(A,C,.25,.25,3);b.c(['#ef4444','#facc15','#3b82f6','#ffffff','#22c55e'][j%5],{f:30}).tri(A,[m[0],m[1]-6.5,m[2]],C).tri(C,[m[0],m[1]-6.5,m[2]],A)}});b.pop()}
 // the gas station's shop and the pumps under their roof
 function h3Gas(b,B){h3Shop(b,B,{H:46,wall:'#f3f0e8',l:H3L.stucco,sbg:'#7f1d1d',ac:1,noawn:1,dw:28,sh:11,sy:5});const P=HD_PUMP,H=58,x0=P.x+12,x1=P.x+P.w-12,z0=P.y+16,z1=P.y+P.h-20;b.at(0,0,0);b.c('#f8fafc',{g:60}).box(x0,H,z0,x1,H+12,z1,'');b.c('#dc2626',{g:60}).box(x0-.5,H+4,z0-.5,x1+.5,H+9,z1+.5,'tb');b.c('#fff7df',{e:200});[P.x+50,P.x+P.w-50].forEach(x=>[P.y+48,P.y+96].forEach(z=>b.box(x-14,H-.5,z-7,x+14,H,z+7,'')));
  h3Board(b,'⛽ FUEL STOP','#b91c1c',P.x+P.w/2,H+.6,z1+1,11,120,{});[P.y+48,P.y+96].forEach(y=>{b.c('#cfd4da').box(P.x+36,0,y-7,P.x+P.w-36,2.4,y+7,'b');[P.x+64,P.x+P.w-64].forEach((x,i)=>{b.c('#dc2626',{g:120}).rb(x,2.4,y,13,24,17,2);b.c('#f8fafc').cb(x,17,y,13.6,6.4,14,'');b.c('#0b1f17',{e:60,g:120});[-1,1].forEach(s=>b.box(x+s*6.9-.2,18,y-5,x+s*6.9+.2,22.4,y+5,''));b.c('#111827').tube([x+5,16,y+8],[x+10,6,y+10],.8,.8,5).tube([x+10,6,y+10],[x+6,13,y+9.4],.8,.8,5);b.c('#e5e7eb').cyl(x+(i?14:-14),2.4,y,2.2,2.2,H-2,8)})});b.pop()}
@@ -167,8 +165,8 @@ function h3Town(W){HDHOUSE.forEach((o,i)=>{if(typeof PROP!='undefined'&&PR_IDS.s
  HDBLD.forEach(B=>{const b=W.at(B.x+B.w/2,B.y+B.h/2),k=B.k;try{if(k=='home')h3Home(b,B);else if(k=='cars')h3Dealer(b,B);else if(k=='gas')h3Gas(b,B);else if(k=='body')h3Body(b,B);else if(k=='speedway')h3Stadium(W,B);else if(k=='pr_manor')h3Manor(b,B);else if(k=='pr_truck')h3Taco(b,B);else if(k=='pr_hotel')h3Hotel(b,B);
    else if(k.startsWith('pl_'))return;else if(k.startsWith('pr_')&&PROP[k.slice(3)]&&PROP[k.slice(3)].at)h3PrHouse(b,k.slice(3));else if(B.w>30)h3Shop(b,B,H3_SHOP[k])}catch(e){console.error('3D '+k,e)}});
  HDTREE.forEach((t,i)=>{if(Math.hypot((t.x-7105)/78,(t.y-1900)/104)<1)return;const b=W.at(t.x,t.y);if(t.kd=='pine')h3Pine(b,t,arAt(t.x,t.y)=='snow');else if(t.kd=='cactus')h3Cact(b,t);else if(t.kd=='bale')h3Bale(b,t);else if(t.y>2662&&t.x<4300)h3Palm(b,t.x,t.y,1,i);else h3Tree(b,t,i)});
- const w=typeof HW_W0!='undefined'?HW_W0:HDW;for(let x=120;x<w;x+=260)[[690,1],[800,-1]].forEach(([y,s])=>{if(Math.abs(x-1145)<80||(x>2540&&x<2670)||(x>3960&&x<4090))return;h3Lamp(W.at(x,y),x,y,s*Math.PI/2)});for(let y=200;y<HDH-200;y+=260)[[2549,1],[2661,-1]].forEach(([x,s])=>{if((y>670&&y<820)||(y>1870&&y<2020))return;h3Lamp(W.at(x,y),x,y,s>0?0:Math.PI)});
- h3Zones(W);if(typeof HD2LAKE!='undefined')h3Square(W);if(typeof TLW_X!='undefined')h3Traffic(W);
+ if(typeof r3Build=='function')r3Build(W);                                              // lights, signs, lamps, curbs: roads3d.js
+ h3Zones(W);if(typeof HD2LAKE!='undefined')h3Square(W);
  // signs
  const seen=new Set();H3.signs.forEach(S=>{if(/Speedway|MOTORS/.test(S.t)||/0b1626/.test(S.bg)||!S.bg||seen.has(S.t+S.x))return;seen.add(S.t+S.x);h3SignPost(W.at(S.x,S.y),S)})}
 // Town Square, the fountain, Mirror Lake, the salvage yard, the beach
@@ -185,12 +183,6 @@ function h3Square(W){const F=HD2FOUNT;let b=W.at(F.x,F.y);b.at(F.x,0,F.y);b.c('#
  [[J.x+230,J.y+290],[J.x+290,J.y+295],[J.x+30,J.y+190]].forEach(([x,z],i)=>{b.at(x,0,z,i);for(let k=0;k<4;k++)b.c(['#8b3a24','#3f5f8a','#6b7280','#a16207','#4d7c4f'][(i*2+k)%5],{l:H3L.metal,ts:18,g:50}).cb((k%2)*2,k*9,0,46,8.4,24,'');b.pop()});[[J.x+200,J.y+30],[J.x+322,J.y+250],[J.x+20,J.y+300]].forEach(([x,z],i)=>{for(let k=0;k<5+i;k++){b.at(x+(k%2)*1.4,k*4.6,z);b.c('#17181b').lathe(0,0,[[3.6,0],[8,0],[9,2.2],[8,4.4],[3.6,4.4]],14);b.pop()}});
  // the beach
  const C=['#ef4444','#3b82f6','#facc15','#22c55e','#f472b6','#f97316'];for(let i=0;i<18;i++){const x=120+i*228+r()*60,z=2692+r()*34;if((x>1360&&x<1640)||(x>1950&&x<2350)||(x>1060&&x<1230)||(x>2530&&x<2680))continue;const q=W.at(x,z);q.at(x,0,z,r()*6);q.c('#f8fafc').tube([0,0,0],[3,33,0],.8,.8,6);for(let k=0;k<8;k++){const a=k/8*6.283,c=(k+1)/8*6.283,P=(t,R,y)=>[3+Math.cos(t)*R,y,Math.sin(t)*R];q.c(k%2?'#ffffff':C[i%6],{l:H3L.cloth,ts:30}).tri(P(c,20,27),P(a,20,27),[3,35,0]).tri(P(a,20,27),P(c,20,27),[3,34.6,0])}q.c(C[(i+2)%6],{l:H3L.cloth,ts:20}).box(-26,.2,-9,-2,.7,9,'b').box(10,.2,-9,34,.7,9,'b');q.c('#38bdf8').ball(0,3.4,24,3.4,3.4,3.4,9,6);q.pop()}}
-// stop signs, and the poles the traffic lights hang from (the lamps themselves change, so they're drawn live)
-H3.lights=[];
-function h3Traffic(W){H3.lights=[];if(typeof tlwOn=='function'&&!tlwOn())return;const B=TLW_BOX;TLW_X.forEach(I=>{const{x,y}=I;if(I.k=='light')[[-1,-1,'NS',Math.PI/2],[1,1,'NS',-Math.PI/2],[1,-1,'EW',Math.PI],[-1,1,'EW',0]].forEach(([p,q,ax,a])=>{
-   // the light hangs on the far side of the crossing, over the lanes it's for
-   const px=x+p*(B+12),pz=y+q*(B+12),b=W.at(px,pz),in2=ax=='NS'?[-p,0]:[0,-q],L=52;b.at(0,0,0);b.c('#3b424b',{g:80}).cyl(px,0,pz,3,2.2,5,8).cyl(px,5,pz,1.7,1.4,64,8).tube([px,66,pz],[px+in2[0]*L,69,pz+in2[1]*L],1.3,1,7);b.pop();H3.lights.push({I,ax,x:px+in2[0]*(L-6),z:pz+in2[1]*(L-6),a:ax=='NS'?(q<0?Math.PI/2:-Math.PI/2):(p>0?Math.PI:0),px,pz})});
-  else(I.only?[[-B-14,B-4,Math.PI]]:[[-B-14,B-4,Math.PI],[B+14,-B+4,0],[-B+4,-B-14,-Math.PI/2],[B-4,B+14,Math.PI/2]]).forEach(([dx,dz,a])=>{const b=W.at(x+dx,y+dz);b.at(x+dx,0,y+dz,a);b.c('#9ca3af',{g:120}).cyl(0,0,0,1,1,36,7);const c=h3Cell('stop',96,96,(g,w)=>{g.translate(w/2,w/2);const o=r=>{g.beginPath();for(let i=0;i<8;i++){const t=Math.PI/8+i*Math.PI/4;g.lineTo(Math.cos(t)*r,Math.sin(t)*r)}g.closePath();g.fill()};g.fillStyle='#ffffff';o(47);g.fillStyle='#c81e1e';o(43);g.fillStyle='#ffffff';g.font='bold 30px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',0,2)});b.c('#ffffff',{l:c.l});b.quad([1.2,28,8.5],[1.2,28,-8.5],[1.2,45,-8.5],[1.2,45,8.5],c.uv);b.c('#9aa0a8').quad([1,29,-8],[1,29,8],[1,44,8],[1,44,-8]);b.pop()})})}
 // ---------- the speedway on Main Avenue, from outside ----------
 const h3Crowd=v=>h3Cell('crowd'+v,508,44,(g,w,h)=>{const r=h3Rnd(33+v*7),C=['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#f8fafc','#1f2937','#ec4899','#14b8a6','#facc15'],S=['#f1c27d','#e0ac69','#c68642','#8d5524','#5c3a1e','#ffdbac'];for(let i=0;i<27;i++){if(r()<.08)continue;const x=10+i*18.6+r()*4,y=12+r()*6;g.fillStyle=C[(r()*10)|0];g.beginPath();g.ellipse(x,y+24,9,16,0,0,7);g.fill();if(r()<.25){g.lineWidth=5;g.strokeStyle=g.fillStyle;g.beginPath();g.moveTo(x-7,y+16);g.lineTo(x-9,y-6);g.moveTo(x+7,y+16);g.lineTo(x+9,y-6);g.stroke()}g.fillStyle=S[(r()*6)|0];g.beginPath();g.arc(x,y+4,6.4,0,7);g.fill();g.fillStyle=['#1f1a17','#3b2414','#d9b25c','#7a7a7a','#dc2626'][(r()*5)|0];g.beginPath();g.arc(x,y+2,6.6,Math.PI,0);g.fill()}});
 // rows of seats along a line of points [x, z, nx, nz] (n points away from the track): h0 the front row's height

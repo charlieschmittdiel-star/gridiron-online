@@ -38,7 +38,7 @@ function shHits(dt){const C=HD.car,dr=HD.drive&&C,P=dr?C:HD.me,v=dr?Math.max(Mat
  if(dr&&(secOn('truck')||secOn('monster'))&&v>50)(HD.tf||[]).forEach(t=>{if(t.gone||t.shf||t.cop&&t.gone)return;const c=Math.cos(t.a),s=Math.sin(t.a),dx=C.x-t.x,dy=C.y-t.y,f=dx*c+dy*s,l=-dx*s+dy*c;if(Math.abs(f)>t.len*.5+30+bk||Math.abs(l)>t.wid+24+bk*.6)return;
   if(secOn('truck')){const m=Math.hypot(dx,dy)||1;shLaunch(t,150+Math.min(260,v*.4),1.9,-dx/m*260,-dy/m*260);if(SHD.vs)C.v=SHD.vs*.92;t.v=0;t.say=['WHEEEE!','My caaaar!','I just washed it!'][rnd()*3|0];t.sayT=2;secBoomS()}
   else{t.shf={t:0,T:7,sq:1};if(SHD.vs)C.v=SHD.vs*.9;t.v=0;t.stop=9;t.say='CRUNCH';t.sayT=1.6;SHD.bump=.35;secNoise(.3,600,.35);secTone(110,50,.25,.2,'square')}})}
-if(typeof hdCrash=='function'){const _cr=hdCrash;hdCrash=function(C,imp,...a){if(shOn()&&secOn('truck'))return;return _cr.call(this,C,imp,...a)}}
+if(typeof hdCrash=='function'){const _cr=hdCrash;hdCrash=function(C,imp,...a){if(shOn()&&(secOn('truck')||secOn('monster')))return;return _cr.call(this,C,imp,...a)}}
 if(typeof hdSetHp=='function'){const _sh=hdSetHp;hdSetHp=function(id,v,...a){if(shOn()&&secOn('truck'))v=Math.max(+v||0,hdHp(id));return _sh.call(this,id,v,...a)}}
 // ---------- police chaos: a pack of patrol cars that never gives up ----------
 function shCopAt(){const P=HD.drive&&HD.car?HD.car:HD.me,L=(HD.tf||[]).filter(t=>!t.gone&&t.x>0).map(t=>[Math.hypot(t.x-P.x,t.y-P.y),t]).filter(q=>q[0]>380&&q[0]<1500).sort((a,b)=>a[0]-b[0]);if(L.length){const t=L[Math.random()*Math.min(6,L.length)|0][1];return[t.x,t.y,t.a]}

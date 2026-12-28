@@ -20,6 +20,8 @@ function evRew(){const h=HDS();if(!h.evw||h.evw.wk!==h.wk)h.evw={wk:h.wk,n:0};if
 const evFree=(x,y,r)=>x>40&&y>40&&x<HDW-40&&y<HDH-60&&!hdSolid(x,y,r||14);
 function evSpot(near,dmin,dmax,test){for(let i=0;i<60;i++){const a=rnd()*7,d=dmin+rnd()*(dmax-dmin),x=near.x+Math.cos(a)*d,y=near.y+Math.sin(a)*d;if(evFree(x,y,18)&&(!test||test(x,y)))return{x,y}}return null}
 const evRoad=(x,y)=>typeof hdOnRoad=='function'&&hdOnRoad(x,y);
+// a place at the curb near somebody, away from the crossings (for a car that broke down)
+function evCurb(n){for(const R of RDS.slice().sort((a,b)=>rdProj(a,n.x,n.y).d-rdProj(b,n.x,n.y).d).slice(0,2)){const p=rdProj(R,n.x,n.y),sd=p.off<0?-1:1;if(p.d>240)break;for(let i=0;i<12;i++){const s=p.s+(rnd()*2-1)*170,q=rdAt(R,s,sd*(R.hw-13));if(s>120&&s<R.len-120&&rdFree(R,s,200)&&evFree(q[0],q[1],18))return{x:q[0],y:q[1],a:sd>0?q[2]:q[2]+Math.PI}}}return null}
 const evP=()=>HD.drive&&HD.car?HD.car:HD.me,evPick=a=>a[(rnd()*a.length)|0],evIn=(q,x,y,p)=>x>q.x-p&&x<q.x+q.w+p&&y>q.y-p&&y<q.y+q.h+p;
 // the open places where a footrace works
 function evOpen(){const m=HD.me,L=[EV_PARK];if(typeof GC_BL!='undefined')GC_BL.forEach(b=>{if(b.k=='P')L.push(b)});return L.find(q=>evIn(q,m.x,m.y,60))||null}
@@ -38,7 +40,7 @@ function evNew(){const f=fame(),P=evP(),fast=HD.drive&&HD.car&&Math.abs(HD.car.v
  evMake(k)}
 function evMake(k,two){HD.evp=HD.evp||[];const P=evP(),E={k,n:null,t:0,life:k=='snap'?30:k=='jump'||k=='wallet'?50:k=='busk'?40:70,st:0,go:EV_COME[k]?1:0};if(!two)HD.evL=k;const no=()=>{two?HD.evT2=5:HD.evT=5};
  if(k=='wallet'){const a=HD.me.a,p=evSpot({x:P.x+Math.cos(a)*170,y:P.y+Math.sin(a)*170},0,130);if(!p)return no();E.item=p}
- else if(k=='jump'){const p=evSpot(P,190,430,(x,y)=>evRoad(x,y)&&!evRoad(x,y-60)||evRoad(x,y)&&!evRoad(x,y+60));if(!p)return no();E.car={x:p.x,y:p.y,a:rnd()<.5?0:Math.PI,c:evPick(['#64748b','#7c2d12','#0f766e','#a16207']),st:evPick(['sedan','hatch','wagon','mini']),w:16};(HD.tfX=HD.tfX||[]).push(E.car);const n=evWho(10,40);if(n){const s=evSpot(p,34,70);if(s){n.x=s.x;n.y=s.y}}E.n=n}
+ else if(k=='jump'){const p=evCurb(P);if(!p)return no();E.car={x:p.x,y:p.y,a:p.a,c:evPick(['#64748b','#7c2d12','#0f766e','#a16207']),st:evPick(['sedan','hatch','wagon','mini']),w:16};(HD.tfX=HD.tfX||[]).push(E.car);const n=evWho(10,40);if(n){const s=evSpot(p,34,70);if(s){n.x=s.x;n.y=s.y}}E.n=n}
  else if(k=='busk'){E.n=evWho(150,260,{hat:'cap',hatC:'#7c2d12'});if(E.n)E.n.say='♪ ♫ ♪'}
  else if(k=='toss'){E.n=evWho(210,330,{shirt:'#f59e0b'});if(E.n){E.n.say=EV_T.toss;E.n.sayT=2;E.wait=1.1}}
  else if(k=='thief'){E.n=evWho(170,280);if(E.n){const t=evWho(140,240,{shirt:'#111827',hat:'cap',hatC:'#111827',pants:'#111827',shades:1});if(!t){evDrop(E.n);return no()}t.x=E.n.x+14;t.y=E.n.y;if(hdSolid(t.x,t.y,8)){t.x=E.n.x;t.y=E.n.y}E.thf=t;E.n.say='STOP HIM! He took my bag!!';E.n.sayT=4;E.life=26;hdToast('A thief! Run him down (Shift to sprint).')}}
