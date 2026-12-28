@@ -5,6 +5,9 @@ button.on{background:#ffd84d}button:focus-visible{outline:3px solid #fff}
 /* the game fills the whole screen; everything else floats on top of it */
 #wrap{position:fixed;inset:0}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#14532d}
+/* until the scripts have run there is no game to show, only an empty field and buttons that don't work yet: keep it out of sight */
+body.boot #wrap{visibility:hidden}
+body.boot::before{content:"Loading\2026";position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#9fb0c6;font:600 16px "Trebuchet MS",sans-serif;letter-spacing:.5px}
 #hud{position:absolute;top:6px;left:10px;z-index:3;font:700 14px "Trebuchet MS",sans-serif;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}
 #msg{position:absolute;top:27px;left:10px;z-index:3;font-size:13px;color:#ffd84d;text-shadow:0 1px 3px #000,0 0 6px #000;max-width:62vw;pointer-events:none}
 #top{position:absolute;top:6px;right:8px;z-index:5;display:flex;gap:6px}#top button{padding:7px 11px;font-size:13px;background:#e9e3cfee}
