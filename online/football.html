@@ -48,7 +48,7 @@ body.golw #c{pointer-events:none}
 #mtov{position:fixed;inset:0;z-index:60;background:#0b120e;color:#e8f0ea;display:flex;align-items:center;justify-content:center;text-align:center;font:16px/1.5 system-ui,sans-serif}#mtov[hidden]{display:none}#mtov b{font-size:24px;color:#f5c542}
 body.golm #golx,body.golm #golcp,body.golm #gp2x,body.golm #golrjx,body.golm .golcode{display:none!important}
 </style></head>
-<body>
+<body class="boot">
 <!-- Gridiron Lab online: one game between two people (watching, playing as Player 2, and the games of an Online franchise). The <base> above makes every address on this page
      start from the game's folder, so this is the normal game page (index.html, copied: keep its markup the same
      when index.src.html changes) plus the online scripts at the end. See online/README.md. -->
@@ -69,4 +69,5 @@ body.golm #golx,body.golm #golcp,body.golm #gp2x,body.golm #golrjx,body.golm .go
 ['keydown','keyup','keypress'].forEach(t=>addEventListener(t,e=>{if(typeof golKeyFirst=='function')golKeyFirst(e)},true));const NET_LIMIT=8;/* a league game: two play, up to six watch */</script>
 <script src="online/box.js"></script><script src="index.bundle.js"></script>
 <script src="online/vendor/peerjs.min.js"></script><script src="online/net.js"></script><script src="online/watch.js"></script><script src="online/p2.js"></script><script src="online/rejoin.js"></script><script src="online/lobby.js"></script><script src="online/social.js"></script><script src="online/match.js"></script>
+<script>document.body.classList.remove("boot")</script>
 </body></html>
