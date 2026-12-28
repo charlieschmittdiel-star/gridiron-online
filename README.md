@@ -17,6 +17,11 @@ and minified. Do not edit the bundles or those six pages by hand: they are gener
 - Every script must start with `'use strict';` (the build stops with a message if one does not).
 - `build/` is not part of the game download.
 
+**Damaged football saves.** `data.js` looks over the save before the game uses it (`saveFix`): a healthy backup is used if the main
+save is damaged, small damage is mended, damaged custom plays are left out (`playOK`, `defOK`), and if nothing works, or the menu
+doesn't come up, the player gets a screen to restore, download, import or start over (`saveRescue`). While that screen is up nothing is
+saved (`SAVE_HOLD`). If you change the shape of the save or of a play, change these checks too.
+
 Access codes are checked against the owner's Google Sheet (`sheetlock.js`, settings at the top).
 `owner-tools/` holds the script that goes in that Sheet. It is not part of the game download.
 
