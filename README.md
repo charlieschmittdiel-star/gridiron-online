@@ -56,3 +56,10 @@ the "Online franchise" part of the saves list) is all the offline game knows abo
 watching and Player 2 (`online/hoops.html`, `online/soccer.html`, way in: `courtlink.js`). Those two pages are made by
 `python3 build/online-pages.py` from the
 built game pages: run it after `build.py` when the markup of `hoops/index.src.html` or `soccer/index.src.html` changes.
+
+Secret cheats: at the very bottom of Settings in all three games is a faint button that opens the secret screen, where a
+6-digit code unlocks a cheat and gives it an on/off switch. `secret.js` has the list, the screen and the shared looks,
+`secfb.js` is the football side, `seclab.js` basketball and soccer, `sechood.js` the Neighborhood. They load last and only wrap
+other functions. The codes themselves are not in the source, only scrambled versions of them (`SEC_LIST` in `secret.js`), so
+keep the list of codes out of this repo. Cheats never work in online games (`secNet()`), and with every switch off the games
+play exactly as before.
