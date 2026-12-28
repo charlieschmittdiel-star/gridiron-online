@@ -185,7 +185,7 @@ function newLeagueUI(){const T=R.lg.t[0],c=teamCol(0),sel=(id,o,v)=>`<select id=
  <p><label><input type="checkbox" id="nlf"> Fantasy draft: every team's roster is redrafted from scratch</label></p>
  <div class="grid">${B('newLeagueGo()','Create','big')}${B('settingsUI()','Cancel')}</div><p class="small">The league is always 32 teams.</p>`)}
 function newLeagueGo(){const v=id=>$(id).value,o={city:v('nlc').replace(/[<>"&]/g,'').trim()||'Home',nick:v('nln').replace(/[<>"&]/g,'').trim()||'Hawks',col:[v('nl1'),v('nl2'),v('nl3')],slen:+v('nls'),cap:+v('nlcap'),era:v('nle'),fd:$('nlf').checked};
- if(!confirm('Start over with these settings?'))return;lsSet('gdnew',JSON.stringify(o));const c=lsGet(SAVE_KEY);if(c)lsSet(SAVE_KEY+'_prerestore',c);lsDel(SAVE_KEY);location.reload()}
+ if(!confirm('Start over with these settings?'))return;lsSet('gdnew',JSON.stringify(o));const c=lsGet(SAVE_KEY);if(c)lsSet(SAVE_KEY+'_prerestore',c);['','_bak1','_bak2'].forEach(k=>lsDel(SAVE_KEY+k));location.reload()}
 (function applyNew(){const s=lsGet('gdnew');if(!s||!R||R.season!=1||R.lg.wk!=0||R.cust)return;lsDel('gdnew');let o;try{o=JSON.parse(s)}catch(e){return}R.cust=1;
  R.lg.t[0].n=(o.city+' '+o.nick).trim();R.lg.t[0].col=o.col;R.cap=o.cap||220;R.era=o.era||'modern';if(o.slen&&o.slen<17){R.slen=o.slen;R.lg.sched=mkSched(o.slen)}if(o.fd)fantasyDraft();save()})();
 function fantasyDraft(){const pool=R.pl.filter(p=>p.tid>=0&&p.id!==R.me);pool.forEach(p=>p.tid=-9);const cnt=[...Array(32)].map(()=>({})),ord=[...Array(32).keys()].sort(()=>rnd()-.5);let left=pool.slice(),rd=0;

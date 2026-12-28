@@ -4,7 +4,7 @@ const C=document.getElementById('c'),X=C.getContext('2d'),S=10,H=540,$=i=>docume
 const keys={};
 const PO=['QB','WR','WR','WR','TE','RB','LT','LG','C','RG','RT'],PD=['DE','DT','DT','DE','LB','LB','LB','CB','CB','S','S'];
 const NM='Smith Jones Reyes Park Okafor Miller Cruz Hayes Dunn Ito Vega Brooks Webb Lane Shaw Cole Reid Frost Nash Boyd Diaz Hart'.split(' ');
-let CP={};try{CP=JSON.parse(lsGet('gd2p'))||{}}catch(e){}
+let CP=loadPlays('gd2p',playOK);
 const PLAYS={
  Slants:{r:[[[4,0],[10,5]],[[4,0],[10,-5]],[[5,0],[11,-6]],[[6,0],[7,-4]],[]]},
  Go:{r:[[[32,0]],[[32,0]],[[14,0],[26,-8]],[[8,0]],[]]},
@@ -30,7 +30,7 @@ const DPRE={
  'Blitz':mkD([,,,,1.8,1.8,,2,2],[],[R_,R_,R_,R_,R_,R_,['m',4],['m',1],['m',2],['m',3],['z',[14,26.5]]]),
  'Cover 3':mkD([,,,,,,,,,13,8],[,,,,,,,,,26.5,38],[R_,R_,R_,R_,['z',[6,19]],['z',[6,26.5]],['z',[6,34]],['z',[14,9]],['z',[14,44]],['z',[14,26.5]],['z',[8,38]]]),
  'All Out':mkD([,,,,1.5,1.5,1.5,2,2],[],[R_,R_,R_,R_,R_,R_,R_,['m',1],['m',2],['m',3],['m',4]])};
-let DCP={};try{DCP=JSON.parse(localStorage.getItem('gd2d'))||{}}catch(e){}
+let DCP=loadPlays('gd2d',defOK);
 const DALL=()=>({...DPRE,...DCP});
 function applyDef(n){const pl=DALL()[n];if(!pl)return;P.dp=clone(pl);P.dpn=n;if(G.poss!='U')G.ldp=n;const d=G.dir,L=P.L;pl.p.forEach((e,i)=>{const p=P.def[i];p.x=p.sx=L+d*Math.max(e[0],.5);p.y=p.sy=clamp(e[1],1,52)});matchFormation()}
 function newGame(opp){G={opp:opp||{n:'Scrimmage',r:62,i:1},live:0,stm:{},box:{},to:[3,3],run:false,recv:'U',hurry:0,sc:[0,0],q:1,clk:QLEN(),down:1,ytg:10,los:35,dir:1,poss:'U',phase:'pre',msg:'Kickoff. Pick a play, then snap.',next:'same',nl:35,aud:audN()};setup();{const a=lineup(0),b=lineup(G.opp.i);G.gp=[...new Set([...a.O,...a.D,a.K,b.O,b.D,b.K].flat().filter(Boolean).map(p=>p.id))]}startKick('ko','C')}

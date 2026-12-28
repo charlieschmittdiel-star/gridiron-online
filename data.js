@@ -26,29 +26,90 @@ const MAXROS=46,MINSAL=.8,ROOKIE=[5,2.2,1.1];
 
 // ---------- save system ----------
 // Saves are versioned. Before an update changes the save format, the old save is copied aside, and the last
-// couple of saves are kept as rotating backups. A damaged save falls back to the newest working backup.
+// couple of saves are kept as rotating backups. A damaged save falls back to the newest working backup; if there is none it
+// is mended when possible, and otherwise the player gets a screen to restore, download or start over (saveRescue).
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 // Franchise mode and career mode keep separate saves, so switching modes never overwrites the other one.
 const MODE=lsGet('gdmode')=='career'?'career':'franchise',SAVE_KEY=MODE=='career'?'gd3c':'gd3',SAVE_VER=4;
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
 const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 let R=null,saveWarn='',saveN=0;
-function loadSave(){for(const k of [SAVE_KEY,SAVE_KEY+'_bak1',SAVE_KEY+'_bak2']){const s=lsGet(k);if(!s)continue;
-  try{const r=JSON.parse(s);if(r&&r.pl&&r.lg){if(k!=SAVE_KEY)saveWarn='Your main save was damaged, so your most recent backup was loaded instead.';
-   if((r.ver||3)<SAVE_VER&&!lsGet(SAVE_KEY+'_v'+(r.ver||3)))lsSet(SAVE_KEY+'_v'+(r.ver||3),s);return r}}catch(e){}}
- return null}
-function save(){if(!R)return;R.ver=SAVE_VER;R.saved=Date.now();let s;try{s=JSON.stringify(R)}catch(e){return}
+// saveRaw: what is really stored, even when a packed save can't be unpacked any more (lsGet gives null for that)
+const saveRaw=k=>{const v=lsGet(k);if(v!=null)return v;try{return typeof STORE_RAW!='undefined'&&STORE_RAW?STORE_RAW.get(k):null}catch(e){return null}};
+// SAVE_DMG: a copy of the last damaged save (the ending makes the Storage space panel count it as a backup).
+// SAVE_HOLD: 1 = nothing is written, because a save has a problem and the player has not chosen what to do yet.
+// SAVE_UP: 1 = the menu came up, so this save works. Until then the backups stay as they are.
+const SAVE_DMG=SAVE_KEY+'_damaged_b1',SAVE_STG=[null,'draft','resign','fa'];let SAVE_HOLD=0,SAVE_UP=0;
+function saveKeep(s){if(!s)return true;lsSet(SAVE_DMG,s);try{storeFlush()}catch(e){}try{return !!saveRaw(SAVE_DMG)}catch(e){return false}}
+// Look over a save and mend small damage in place. Returns how many things were mended (0 = a healthy save), or -1 when
+// something that can't be made up is gone (the teams, or most of the players).
+function saveFix(r){const ob=o=>!!o&&typeof o=='object'&&!Array.isArray(o),nm=v=>typeof v=='number'&&isFinite(v);let n=0;const set=(o,k,v)=>{o[k]=v;n++};
+ try{if(!ob(r)||!Array.isArray(r.pl)||!ob(r.lg)||!Array.isArray(r.lg.t)||r.lg.t.length<32||!r.lg.t.every(ob))return -1;
+  const old=(r.ver||3)<SAVE_VER,T=r.lg.t;if(!nm(r.season))set(r,'season',1);if(!ob(r.st)&&(!old||r.st))set(r,'st',{oc:0,dc:0,sc:0});
+  T.forEach((t,i)=>{if(typeof t.n!='string'||!t.n)set(t,'n',i?CITIES[i-1]+' '+MASC[i*7%16]:'Home Hawks');['w','l','t'].forEach(k=>{if(!nm(t[k]))set(t,k,0)})});
+  const all=r.pl.length,ok=r.pl.filter(p=>ob(p)&&GR.includes(p.g)&&(ob(p.sk)||ob(p.mx)));if(!ok.length||ok.length<all*.7)return -1;if(ok.length<all)set(r,'pl',ok);
+  let top=0;ok.forEach(p=>{if(nm(p.id)&&p.id>top)top=p.id});if(!nm(r.uid)||r.uid<top)set(r,'uid',Math.max(top,nm(r.uid)?r.uid:0));
+  ok.forEach(p=>{if(!nm(p.id))set(p,'id',++r.uid);if(typeof p.n!='string')set(p,'n','Player '+p.id);if(!nm(p.age))set(p,'age',25);
+   ['sk','mx'].forEach(a=>{if(!ob(p[a]))set(p,a,{});const b=p[a=='sk'?'mx':'sk'];ST.forEach(k=>{if(!nm(p[a][k]))set(p[a],k,ob(b)&&nm(b[k])?b[k]:60)})});if(old)return;
+   if(!nm(p.tid))set(p,'tid',-1);if(!nm(p.exp))set(p,'exp',r.season+1);if(!nm(p.sal))set(p,'sal',MINSAL);if(!Array.isArray(p.ss))set(p,'ss',newSS());['car','mood','aw'].forEach(k=>{if(!Array.isArray(p[k]))set(p,k,[])})});
+  if(old)return n;
+  if(!nm(r.cap))set(r,'cap',220);if(!SAVE_STG.includes(r.stage==null?null:r.stage))set(r,'stage',null);if(r.lg.po!=null&&!ob(r.lg.po))set(r.lg,'po',null);
+  const has=new Set(ok.map(p=>p.tid));for(let i=0;i<32;i++)if(!has.has(i))return -1;
+  if(!Array.isArray(r.lg.sched)||!r.lg.sched.length||!r.lg.sched.every(w=>Array.isArray(w)&&w.every(m=>Array.isArray(m)&&T[m[0]]&&T[m[1]])))set(r.lg,'sched',mkSched());
+  if(!nm(r.lg.wk)||r.lg.wk<0)set(r.lg,'wk',0);else if(r.lg.wk>r.lg.sched.length)set(r.lg,'wk',r.lg.sched.length-1);
+  return n}catch(e){return -1}}
+// The main save if it is healthy, else the newest healthy backup, else the first one that can be mended. If there are saves
+// but none can be used, nothing is written (SAVE_HOLD) and the player gets the "problem with your save" screen.
+function loadSave(){const S=[SAVE_KEY,SAVE_KEY+'_bak1',SAVE_KEY+'_bak2'].map(k=>{const s=saveRaw(k);if(!s)return null;let r=null,f=-1;try{r=JSON.parse(s);f=saveFix(r)}catch(e){}return{k,s,r,f}}).filter(Boolean);
+ if(!S.length)return null;const x=S.find(q=>q.f===0)||S.find(q=>q.f>0);if(!x){SAVE_HOLD=1;return null}
+ const m=S[0];if(m.k==SAVE_KEY&&m.f!==0&&!saveKeep(m.s))saveWarn='There was no room to keep a copy of your damaged save. ';
+ if(x.k!=SAVE_KEY)saveWarn+='Your main save was damaged, so your most recent backup was loaded instead.';else if(x.f)saveWarn+='Part of your save was damaged. It has been repaired, so a player or the schedule may look a little different.';
+ const v=x.r.ver||3;if(v<SAVE_VER&&!lsGet(SAVE_KEY+'_v'+v))lsSet(SAVE_KEY+'_v'+v,x.s);return x.r}
+// custom plays and defenses: a damaged one is left out (it used to stop the whole game), and the file is kept aside
+const savePt=a=>Array.isArray(a)&&a.length>1&&typeof a[0]=='number'&&typeof a[1]=='number',
+ playOK=p=>!!p&&Array.isArray(p.p)&&p.p.length==11&&p.p.every(q=>savePt(q)&&Array.isArray(q[2])&&q[2].every(savePt)&&(q[4]==null||Array.isArray(q[4])&&q[4].every(savePt))),
+ defOK=p=>!!p&&Array.isArray(p.p)&&p.p.length==11&&p.p.every(q=>savePt(q)&&typeof q[2]=='string');
+function loadPlays(k,ok){const s=lsGet(k);if(!s)return{};let o=null,bad=0;try{o=JSON.parse(s)}catch(e){}if(!o||typeof o!='object'||Array.isArray(o)){if(o==null&&s=='null')return{};o={};bad=1}
+ for(const n in o){let g=false;try{g=ok(o[n])}catch(e){}if(!g){delete o[n];bad=1}}
+ if(bad){lsSet(k+'_damaged_b1',s);saveWarn+=(saveWarn?' ':'')+(k=='gd2p'?'A custom play':'A custom defense')+' was damaged and has been left out.'}return o}
+// ---------- the "problem with your save" screen ----------
+function saveFile(s,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function saveDmgGet(){const s=saveRaw(SAVE_DMG);if(s)saveFile(s,'gridiron-damaged-save.json')}
+function saveRescue(err){if(document.getElementById('svr'))return;SAVE_HOLD=1;const e_=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),word=MODE=='career'?'career':'league',main=saveRaw(SAVE_KEY)||saveRaw(SAVE_KEY+'_bak1'),
+  L=backups().filter(b=>{try{return saveFix(JSON.parse(lsGet(b.k)))>=0}catch(e){return false}}),d=document.createElement('div');d.id='svr';
+ const st=document.createElement('style');st.textContent=`#svr{position:fixed;inset:0;z-index:150;background:#0b1626;color:#e8f0f5;overflow:auto;display:flex;font:16px/1.45 "Trebuchet MS",sans-serif}#svr .b{margin:auto;padding:24px;width:min(620px,94vw)}#svr h1{margin:0 0 8px;font-size:28px;color:#fff}#svr h2{margin:20px 0 6px;font-size:18px;color:#fff}#svr p{margin:6px 0;color:#b9cad6}
+#svr button{display:block;width:100%;margin:8px 0;padding:12px 16px;border:0;border-radius:8px;background:#22384a;color:#fff;font:700 16px "Trebuchet MS",sans-serif;text-align:left;cursor:pointer}#svr button.go{background:#2f7d4f}#svr button.bad{background:#6b2a22}#svr button small{display:block;font-weight:400;opacity:.85}#svr code{display:block;padding:8px 10px;border-radius:6px;background:#0006;color:#ffd9a0;font:13px monospace;white-space:pre-wrap;word-break:break-word}#svr #svm{color:#ffb4a8;font-weight:700}`;d.appendChild(st);
+ const b=document.createElement('div');b.className='b';b.innerHTML=`<h1>There's a problem with your save</h1><p>${main?`The game couldn't open your ${word}. Nothing has been deleted.`:'The game couldn\'t start.'}</p><p id="svm" role="alert"></p>
+ ${L.length?'<h2>Go back to a backup</h2>'+L.map((x,i)=>`<button data-r="${x.k}" class="${i?'':'go'}">${e_(x.n)}<small>Season ${e_(x.season)}${x.when?' · saved '+e_(x.when):''}</small></button>`).join(''):''}
+ <h2>${L.length?'Other choices':'What you can do'}</h2>${main?'<button data-a="get">Download the save that won\'t open<small>Keep this file: it may be possible to repair it.</small></button>':''}<button data-a="imp">Open a save file<small>One you exported from Settings before.</small></button><button data-a="again">Try again</button><button data-a="new" class="bad">Start a new ${word}<small>A copy of the save that won't open is kept.</small></button><input type="file" accept=".json,application/json" hidden>${err?`<h2>Details</h2><code>${e_(err)}</code>`:''}`;d.appendChild(b);document.body.appendChild(d);
+ const say=t=>{b.querySelector('#svm').textContent=t;d.scrollTop=0},f=b.querySelector('input');
+ f.onchange=()=>{if(f.files[0])importSave(f.files[0],ok=>ok?location.reload():say('That file is not a Gridiron Lab save, or it is damaged too.'))};
+ b.onclick=e=>{const t=e.target.closest('button');if(!t)return;const a=t.dataset.a;
+  if(t.dataset.r){const s=saveRaw(SAVE_KEY);if(!saveKeep(s)&&!confirm('There is no room to keep a copy of the save that won\'t open. Go back to the backup anyway?'))return;if(restoreBackup(t.dataset.r))location.reload();else say('That backup could not be loaded.')}
+  else if(a=='get')saveFile(main,'gridiron-damaged-save.json');else if(a=='imp')f.click();else if(a=='again')location.reload();
+  else if(a=='new'){if(!confirm(`Start a new ${word}?`))return;const s=main;if(!saveKeep(s)&&!confirm('There is no room to keep a copy of the save that won\'t open. Download it first if you want to keep it. Start over anyway?'))return;
+   const g=L.find(x=>/_bak[12]$/.test(x.k));if(g)lsSet(SAVE_KEY+'_prerestore',lsGet(g.k));['','_bak1','_bak2'].forEach(k=>lsDel(SAVE_KEY+k));location.reload()}}}
+// a short note at the bottom when a save was mended or a backup was used
+function saveNote(t){const d=document.createElement('div');d.id='svn';d.setAttribute('role','status');d.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:140;width:max-content;max-width:min(620px,92vw);background:#4d3b0e;color:#fff;border:1px solid #9b7a24;border-radius:10px;padding:12px 14px;font:15px/1.4 "Trebuchet MS",sans-serif;display:flex;gap:12px;align-items:center';
+ const s=document.createElement('span'),b=document.createElement('button');s.textContent=t;b.textContent='OK';b.onclick=()=>d.remove();d.append(s,b);document.body.appendChild(d)}
+// once everything has loaded: did the menu come up? (The online pages have their own start screens and don't use this.)
+{let err='';const on=e=>{if(!err)err=e.message||''};addEventListener('error',on);
+ addEventListener('load',()=>{removeEventListener('error',on);if(/\/online\/[^/]*$/.test(location.pathname)){SAVE_UP=1;return}
+  const m=document.getElementById('modal');if(!m)return;       // the page put up its own message
+  if(SAVE_HOLD||m.hidden||!m.firstElementChild)return saveRescue(err);
+  SAVE_UP=1;if(saveWarn)saveNote(saveWarn)})}
+function save(){if(!R||SAVE_HOLD)return;R.ver=SAVE_VER;R.saved=Date.now();let s;try{s=JSON.stringify(R)}catch(e){return}
  if(!lsSet(SAVE_KEY,s)){lsDel(SAVE_KEY+'_bak2');if(!lsSet(SAVE_KEY,s)){saveWarn='Saving failed: browser storage is full or blocked. Export your save from Settings so you keep your progress.';return}}
- saveN++;const lb=+lsGet(SAVE_KEY+'_bakt')||0;
+ saveN++;if(!SAVE_UP)return;const lb=+lsGet(SAVE_KEY+'_bakt')||0;
  if(Date.now()-lb>180000||saveN%25==0){const b1=lsGet(SAVE_KEY+'_bak1');if(b1&&!lsSet(SAVE_KEY+'_bak2',b1))lsDel(SAVE_KEY+'_bak2');lsSet(SAVE_KEY+'_bak1',s);lsSet(SAVE_KEY+'_bakt',String(Date.now()))}}
 function exportSave(){const blob=new Blob([JSON.stringify({app:'gridiron-lab',ver:SAVE_VER,at:new Date().toISOString(),R,plays:lsGet('gd2p'),defs:lsGet('gd2d')})],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`gridiron-save-season${R.season}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
-function importSave(file,done){const fr=new FileReader();fr.onload=()=>{try{const o=JSON.parse(fr.result),r=o.R||o;if(!r||!r.pl||!r.lg)throw 0;
+function importSave(file,done){const fr=new FileReader();fr.onload=()=>{try{const o=JSON.parse(fr.result),r=o.R||o;if(saveFix(r)<0)throw 0;
   const cur=lsGet(SAVE_KEY);if(cur)lsSet(SAVE_KEY+'_preimport',cur);if(!lsSet(SAVE_KEY,JSON.stringify(r)))throw 0;
   if(o.plays)lsSet('gd2p',o.plays);if(o.defs)lsSet('gd2d',o.defs);done(true)}catch(e){done(false)}};fr.readAsText(file)}
 function backups(){return[[SAVE_KEY+'_bak1','Most recent backup'],[SAVE_KEY+'_bak2','Older backup'],[SAVE_KEY+'_v3','Save from before this update'],[SAVE_KEY+'_preimport','Save from before your last import'],[SAVE_KEY+'_prerestore','Save from before your last restore']]
  .map(([k,n])=>{const s=lsGet(k);if(!s)return null;try{const r=JSON.parse(s);return{k,n,season:r.season,when:r.saved?new Date(r.saved).toLocaleString():''}}catch(e){return null}}).filter(Boolean)}
-function restoreBackup(k){const s=lsGet(k);if(!s)return false;try{if(!JSON.parse(s).pl)return false}catch(e){return false}const cur=lsGet(SAVE_KEY);if(cur)lsSet(SAVE_KEY+'_prerestore',cur);return lsSet(SAVE_KEY,s)}
+function restoreBackup(k){const s=lsGet(k);if(!s)return false;try{if(saveFix(JSON.parse(s))<0)return false}catch(e){return false}const cur=lsGet(SAVE_KEY);if(cur)lsSet(SAVE_KEY+'_prerestore',cur);return lsSet(SAVE_KEY,s)}
 
 // ---------- players ----------
 const ovr=(p,mx)=>Math.round(WT[p.g].reduce((a,w,j)=>a+w*(mx?p.mx:p.sk)[ST[j]],0));
