@@ -110,10 +110,11 @@ async function onfOpenSave(code){
  try{const v=await mlGet(onfSaveKey(code));if(!v||!v.data)return onfStart('That league is not on this computer.',1);
   ONF.code=code;if(!onfHand(v.data,v.when))return onfStart('Could not open the league: the browser has no room for it.',1);ONF.host=0;location.href=onfHref({host:code})}
  catch(e){onfStart('Could not open the league: '+(e&&e.message||e),1)}}
-function onfLeave(){
+// off: on to the offline game (the Offline button), else back to the start screen
+function onfLeave(off){
  const host=ONF.host,others=ONF.on?onfHumans().filter(k=>k&&R.onf.seats[k].on).length:0;
- if(!confirm(host?`Close the league? It is saved in your Online franchise saves.${others?' Your friends are sent out, and get their teams back when you open it again with the same code.':''}`:`Leave the league? The computer takes over the ${R.lg.t[0].n}. You can take them back later with the same code, unless somebody else has them.`))return;
- const go=()=>{ONF.on=0;try{sessionStorage.removeItem('onfHand');localStorage.removeItem('onfLast')}catch(e){}netLeave();location.href=onfHref({})};
+ if(!confirm((off?'Go offline? ':'')+(host?`Close the league? It is saved in your Online franchise saves.${others?' Your friends are sent out, and get their teams back when you open it again with the same code.':''}`:`Leave the league? The computer takes over the ${R.lg.t[0].n}. You can take them back later with the same code, unless somebody else has them.`)))return;
+ const go=()=>{ONF.on=0;try{sessionStorage.removeItem('onfHand');localStorage.removeItem('onfLast')}catch(e){}netLeave();location.href=off?new URL('index.html',document.baseURI).href:onfHref({})};
  onfFlush();netSend({t:'bye'});if(host){ONF.closing=1;onfSaveNow().then(()=>setTimeout(go,250))}else setTimeout(go,250)}
 addEventListener('pagehide',()=>{if(ONF.on&&ONF.host&&!ONF.ctx&&!ONF.closing)onfHand()});
 addEventListener('beforeunload',e=>{if(ONF.on&&!ONF.closing&&(ONF.fr||(G&&G.live&&!G.prac&&!G.chal))){e.preventDefault();e.returnValue=''}});
@@ -231,14 +232,14 @@ const onfSt=()=>`<p id="onfst"></p>`;
 async function onfStart(note,bad,code){
  let L=[];try{L=await olList()}catch(e){}let last=null;try{last=JSON.parse(localStorage.getItem('onfLast'))}catch(e){}
  if(last&&(!last.code||L.some(x=>x.code===last.code)))last=null;code=code||'';
- onfOv(`<h1>Online franchise</h1><p class="dim">One league, you and your friends. Everybody runs a team, everybody plays their games, and the week ends when you are all done.</p>
+ onfOv(`<button onclick="olSwitch()">Offline</button><h1>Online franchise</h1><p class="dim">One league, you and your friends. Everybody runs a team, everybody plays their games, and the week ends when you are all done.</p>
  ${note?`<p class="onfnote ${bad?'bad':''}">${esc(note)}</p>`:''}
  <label class="onfl">Your name <input id="onfnm" maxlength="16" value="${esc(ONF.name)}" placeholder="Player"></label>
  <div class="onfcols"><section><h2>New league</h2><p>You are the host. You get a join code for your friends, and the league is saved on this computer.</p><button class="go" onclick="onfNewUI()">Create a league</button></section>
  <section><h2>Join a friend</h2><p>Type the code they gave you.</p><input id="onfcd" class="onfcin" maxlength="4" placeholder="CODE" value="${esc(code)}" autocapitalize="characters" autocomplete="off" onkeydown="if(event.key=='Enter')onfJoinGo()"><button class="go" onclick="onfJoinGo()">Join</button></section></div>
  ${last?`<p class="small dim">Last time: ${esc(onfTxt(String(last.team||'')))} in ${esc(onfTxt(String(last.host||'')))}'s league. <button onclick="$('onfcd').value='${esc(String(last.code).replace(/[^A-Z0-9]/g,''))}';onfJoinGo()">Join it again</button></p>`:''}
  <h2>Your leagues</h2>${L.length?`<table>${L.map(x=>`<tr><td><b>${esc(x.info.team)}</b><div class="small dim">${x.info.who&&x.info.who.length?'with '+esc(x.info.who.join(', ')):'just you so far'}</div></td><td>Season ${x.info.season|0} · ${esc(x.info.rec)}</td><td class="onfcode">${x.code}</td><td><button class="go" onclick="onfNmGet();onfOpenSave('${x.code}')">Open</button><button onclick="onfDel('${x.code}')">Delete</button></td></tr>`).join('')}</table>`:'<p class="dim">Leagues you create show up here.</p>'}
- ${onfSt()}<p><a href="index.html">Back to the offline game</a></p>`)}
+ ${onfSt()}`)}
 function onfNmGet(){const e=$('onfnm');if(e){ONF.name=onfName(e.value);try{localStorage.setItem('goName',ONF.name)}catch(x){}}return ONF.name}
 async function onfDel(c){if(!confirm(`Delete league ${c}? This cannot be undone.`))return;try{await mlDel(onfSaveKey(c))}catch(e){}onfStart()}
 function onfJoinGo(){const c=($('onfcd').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!=4)return onfStatus('Codes are 4 letters or numbers.','bad');onfJoin(c,onfNmGet())}
@@ -259,7 +260,7 @@ function onfMake(k){
  R.onf={code:'',seats:{0:{n:ONF.name,on:1}},gm:[],tr:[],hh:[],gs:[],t3:[],tm:{wk:ONFN.wk,pk:ONFN.pk}};R.onfh={tok:{},gone:{},priv:{},pid:{},snap:[]};
  if(ONFN.fd)onfFanMake();
  onfOv(`<h1>Opening your league...</h1>${onfSt()}<div class="btns"><button onclick="netHost(onfHostCb,ONF.name)">Try again</button><button onclick="location.href=onfHref({})">Back</button></div>`);netHost(onfHostCb,ONF.name)}
-function onfCodeUI(){onfOv(`<h1>Your league is open</h1><p>Give your friends this code. They open <b>Online franchise</b>, type it, and pick a team.</p><div class="onfbig">${esc(ONF.code)}</div>
+function onfCodeUI(){onfOv(`<h1>Your league is open</h1><p>Give your friends this code. They press <b>Online</b>, type it, and pick a team.</p><div class="onfbig">${esc(ONF.code)}</div>
  <div class="btns"><button class="go" onclick="onfCopy()">Copy invite link</button><button onclick="onfOv('');lobby()">Go to my team</button></div><p class="small dim">Friends can join any time while you have the league open. You find the code again on the League page.</p>`,'pop')}
 // a friend who joined: pick a team
 function onfPickUI(){const L=ONF.lob;if(!L)return;const who=(L.teams||[]).filter(t=>t.by);

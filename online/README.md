@@ -23,10 +23,11 @@ free public PeerJS server only introduces the browsers; the game data then goes 
 | `vendor/peerjs.min.js` | PeerJS 1.5.5 (MIT, license next to it), kept here so the game does not depend on a CDN. |
 
 The online code itself is not in the bundled game (`build/build.py` does not touch `online/`). The game only has the
-way in: **Online franchise** in the sidebar, under Play, and in the saves list (`onlinelink.js` in the root, bundled like
-every other script, with its own switch on the Game features page). It opens `online/franchise.html`.
-Hardwood Lab and Pitch Lab have **Play online**, just above the links to the other games
-(`courtlink.js` in the root, in both games' bundles, switch "Online link" under Controls); it opens `online/hoops.html` or
+way in: the **Online** button at the top of the sidebar, and the saves list (`onlinelink.js` in the root, bundled like
+every other script, with its own switch on the Game features page). It opens `online/franchise.html`. On the online pages the
+same button says **Offline** and goes back (out of an open league it asks first, then saves and leaves it properly).
+Hardwood Lab and Pitch Lab have the same button
+(`courtlink.js` in the root, in both games' bundles, switch "Online button" under Controls); it opens `online/hoops.html` or
 `online/soccer.html`. Each game has its own rooms (`NET_GAME` in the page), so a basketball code never lands you in a
 football game.
 
@@ -128,7 +129,7 @@ Player 2, the host can tick **Even out lag**: the host's keys are then held back
 150 ms), so both wait the same; Player 2's panel says "lag evened". Keyboard only: touch controls aren't held back.
 
 **Hardwood Lab and Pitch Lab:** the same, on `online/hoops.html` or `online/soccer.html` (or **Play online** in the
-game's sidebar): the host presses **Online**, **Host a room** and plays as usual; friends type the code and press **Watch**.
+game's sidebar): the host presses **Friends**, **Host a room** and plays as usual; friends type the code and press **Watch**.
 **Play as Player 2** takes the other team (the blue ring), with your usual keys: WASD or the arrows to move, and in
 basketball **Space** shoot (hold, let go at the top of the meter) or jump, **E** pass or steal, **Q** lob or switch player,
 **R** crossover; in soccer **Space** shoot or slide tackle, **E** pass or tackle, **Q** through ball or switch player. On a
