@@ -11,8 +11,10 @@ free public PeerJS server only introduces the browsers; the game data then goes 
 | `hoops.html`, `soccer.html` | **Hardwood Lab and Pitch Lab online**: watch a friend's game or play it as Player 2. Made by `build/online-pages.py` from the built game pages (don't edit by hand). |
 | `hoops-league.html`, `soccer-league.html` | **Online franchise** for Hardwood Lab and Pitch Lab. Also made by `build/online-pages.py`. See "Online franchise (basketball and soccer)". |
 | `court.js` | Basketball and soccer, watching: the host sends the game, a guest draws it (details under "Hardwood Lab and Pitch Lab" below). Football's `watch.js`, for the two "court" games. |
-| `cp2.js` | Basketball and soccer, Player 2: a guest plays the other team through the game's own couch mode. |
-| `clobby.js` | Basketball and soccer: the lobby for friendlies, and Player 2's bench (B) and timeouts (T, basketball). |
+| `cp2.js` | Basketball and soccer, Player 2: the seat, the stick, and their own player moving at once. |
+| `cview.js` | Basketball and soccer: both players get the game's own normal screen. The host turns the game around for Player 2 and runs what they do with the game's own functions, the way `p2view.js` does for football (details below). |
+| `cvhoops.js`, `cvsoccer.js` | What `cview.js` needs to know about each game: which values belong to a side or a person, and the rules that have to run on the right person's side. |
+| `clobby.js` | Basketball and soccer: the lobby for friendlies. |
 | `watch.js` | Milestone 1: the host sends the game, a guest draws it (details below). |
 | `p2.js` | Milestones 2 and 3: a guest plays as Player 2 and runs their own team. The seat, the questions the game asks them, the CPU's calls that are off, and their own player moving at once (details below). |
 | `p2view.js` | Player 2's screen is a normal game: the host turns the game around for them, and carries out what they do with the game's own functions (details below). |
@@ -102,13 +104,11 @@ and play as usual. On the other, press **Online**, type the code and press **Wat
 pill for the room details, the invite link, or Leave / Close room.
 
 **Play together (milestones 2 and 3):** the watching friend presses **Play as Player 2** in the panel and takes the CPU team.
-On offense: WASD / arrows move the QB (and the ball carrier), **1-5** throw to the receiver with that number over his
-head, Space juke. On defense: WASD steers the defender nearest the ball (the "YOU" ring), **F** hit stick, Space juke.
-Before the snap, pick the play from the bar at the bottom (or 1-9). **Player 2 snaps their own offense** (Enter, or the
-green Snap button); the host snaps the host's offense. Player 2 also makes their team's calls from the bar: **Timeout**
-(Y, offense or defense), **Spike**, **Kneel**, and on 4th down **Punt** or **Field goal** (or snap it and go for it).
-After a Player 2 touchdown they pick extra point or go for 2, and when they kick off behind they pick deep or onside
-(the CPU answers if nobody does within 20 seconds). On a phone, the game's own stick and the bar's buttons do the same.
+Both of you now see the normal offline game with your own team as "you": the playbook, the buttons, the first-time tips and
+all the usual keys (WASD / arrows, **1-5** throw, **Enter** snap, **B** playbook, **Y** timeout and so on). Each side snaps its
+own offense. **Esc** opens the game's own menu between plays, and the game waits while it is open, on either side; if Player
+2 has it open the host can press **P** to play on. After a Player 2 touchdown they pick extra point or go for 2, and when
+they kick off behind they pick deep or onside (the CPU answers if nobody does within 20 seconds).
 Works in season, exhibition and friendly games, not in career mode (couch mode's rule). One friend plays; anyone else in
 the room watches. **Just watch** (guest) or **Make them watch** (host) hands the team back to the CPU.
 
@@ -131,15 +131,17 @@ Player 2, the host can tick **Even out lag**: the host's keys are then held back
 
 **Hardwood Lab and Pitch Lab:** the same, on `online/hoops.html` or `online/soccer.html` (or **Play online** in the
 game's sidebar): the host presses **Friends**, **Host a room** and plays as usual; friends type the code and press **Watch**.
-**Play as Player 2** takes the other team (the blue ring), with your usual keys: WASD or the arrows to move, and in
-basketball **Space** shoot (hold, let go at the top of the meter) or jump, **E** pass or steal, **Q** lob or switch player,
-**R** crossover; in soccer **Space** shoot or slide tackle, **E** pass or tackle, **Q** through ball or switch player. On a
-phone or tablet the game's own stick and buttons appear for Player 2; a gamepad works too. The host keeps all of their
-own keys (couch mode's WASD-only split is off while a friend plays). Season and exhibition games, not career mode or
+**Play as Player 2** takes the other team. Both of you get the game's normal screen, as if you played alone: your own team is
+"you" (the star, the yellow ring, the name tags, your stamina bar, your playbook or tactics line, your tips and key hints),
+all your usual keys, your own shot meter, and your own Menu with substitutions, the playbook or tactics, timeouts and the
+half-time talk. In soccer that includes your own corners, free kicks and penalties, and being the keeper for theirs. While
+one of you has a menu open the game waits; the other one can press **P** to play on. How the game looks and your own
+control settings are yours; the rules are the host's. On a phone or tablet the game's own stick and buttons appear; a
+gamepad works too. Season and exhibition games, not career mode or
 drills. Watching, the replays, sounds, chat, "Even out lag" and getting back in after a dropped connection work as in
 football; a Player 2 who drops is covered by the CPU until they're back (there's no snap to wait at). In Pitch Lab with
-"kick-off pass" on, everyone waits for the host's kick-off, as in a normal game. On Player 2's screen their own
-player moves at once, as in football (`gp2Pred` in cp2.js). The lobby, friendlies and Player 2's timeouts and substitutions are in `clobby.js`.
+"kick-off pass" on, everyone waits for whoever kicks off. On Player 2's screen their own player moves at once, as in
+football (`gp2Pred` in cp2.js). The lobby and friendlies are in `clobby.js`.
 
 **Connection test (milestone 0):** open `online/dot.html` on two devices, **Host a room** on one, type the code on the
 other (or open `dot.html?join=CODE`). Move with WASD / the arrow keys, or hold a finger on the field.
@@ -256,7 +258,9 @@ screen: the tap carries what the meter showed (`ktap`), and the host uses that v
   host's own couch-mode choice, and it is put back when Player 2 leaves or the room closes.
 - On the guest, every key comes to the online code first (a little script in `football.html` runs ahead of the game's
   own key handlers); while only watching, none reach the guest's own game.
-- Lobby and Esc open a small menu on Player 2's side; the game goes on. Between games they see the lobby (`lobby.js`).
+- Lobby and Esc open the game's own menu on Player 2's side, without what belongs to the host's league (`gvMenu`, `gvTrim`).
+  Their page sends `pz` and the host's game stands still before the snap, as offline (`gvHeld`; at most `GV_PZMAX`; **P** on
+  the host's page plays on). Between games they see the lobby (`lobby.js`).
 
 **Your own player moves at once** (`gp2Pred`). Everything else on a guest's screen is 110 ms in the past (the smoothing)
 and the host hears the stick half a ping later, so without help Player 2's player would answer about 150-250 ms late.
@@ -324,7 +328,7 @@ penalty by the host's team. Their kicks have the kick meter, on their screen onl
 **Not shown to guests:** the host's tutorial tips (they are about the host's controls), highlight reels, and whatever
 the host does outside a football game (the Neighborhood, the career screens: the guest sees "... is in the menus").
 
-## Hardwood Lab and Pitch Lab (court.js, cp2.js)
+## Hardwood Lab and Pitch Lab (court.js, cp2.js, cview.js)
 
 Both games are built alike: one object `G` holds the whole game (`G.ent` the players, `G.b` the ball), `hStep()` runs
 the rules, `hEvents()` plays what the rules queued in `G.ev` (sounds, pop-ups), `hDraw()` draws. Their drawing already
@@ -348,13 +352,23 @@ the referee's spot and the ball's trail), so they needed no "keep the rules apar
   bits worked out at tip-off are there: arena, crowd, uniforms), then the host's values replace its own. Its own loop
   shows each update 110 ms late, glides players between updates, runs `hEvents` and `hDraw`. Saving is switched off as in
   football, and leaving reloads the page.
-- **Player 2** (cp2.js) rides couch mode (`G.ctl2`, `p2Vec()`, `p2Key()` in h-court.js / sc-court.js): the guest's stick
-  replaces `p2Vec`, its buttons become couch mode's own keys (`/ . , ;`) through `p2Key`. While a friend plays, couch
-  mode is told there's no Player 2 whenever the host's own keys and player are worked out (`gp2Hide`), so the host
-  plays as in a normal game. `gameTick()` (called every frame on the host) keeps Player 2 on a player of team 1.
-  On Player 2's own screen, their player is moved ahead of the host's updates (`gp2Pred`, like football's): from the
-  newest place the host sent, as far as the stick takes him at his top speed in the time the host is behind, eased so a
-  wrong guess fades out. Not while he shoots (the meter is up) or is in the air.
+- **Player 2** (cp2.js) holds the seat and sends the stick; `gameTick()` (called every frame on the host) keeps Player 2 on a
+  player of team 1 (`G.ctl2`). On their own screen their player is moved ahead of the host's updates (`gp2Pred`, like
+  football's): from the newest place the host sent, as far as the stick takes him at his top speed in the time the host is
+  behind, eased so a wrong guess fades out. Not while he shoots (the meter is up) or is in the air.
+- **Two normal screens** (cview.js). Both games only know one "you": team 0, `G.ctl`, `G.meter`, `KEYS`. So the host turns the
+  game around, in place, whenever something is about Player 2, runs the game's own code, and turns it back: `cvIn(1, fn)`.
+  `cvFlip` swaps the teams and everything a person has of their own (`CVG.priv`: meters, messages, what they steer; their keys
+  and control settings too). Doing it twice changes nothing. Three things use it:
+  - *The rules*: functions about one player or one team run on that side (`cvBy`, `cvByK` and the wraps in cvhoops.js and
+    cvsoccer.js). `cvHide` runs something as in a game without a second person.
+  - *Player 2's picture* (`cvState`): taken in the turned game, then turned half a circle (`CVG.turn`, `cvTr`), so they attack to
+    the right like you do offline. Not in a penalty shootout: both shoot at the same goal (`CVG.still`).
+  - *What Player 2 does*: keys go to the game's own `hKey`, turned with the picture (`CV_TURN`); clicks, substitutions,
+    tactics and team talks come as `c`, `sub` and `set` and are checked against the lists the game itself offers.
+  A message for one person (`CVG.mine`) stays on that person's screen. The shot meter is shown from the newest update instead of
+  110 ms late, and letting go sends the value they saw (`cvMeter`). `rules` settings are the host's, how it looks and
+  handles is each person's own (`cvOpt`, `CV_RULE`).
 - **Shared with football**: `net.js`, `rejoin.js` and `social.js` work unchanged; `court.js` and `cp2.js` give them the
   names they expect (`GOL`, `golUI`, `GP2`, `gp2Set`, `gp2Live`, `golP2UI`, `golP2Pill`, `golP2Extra`, `golP2St`, `gameTick`).
 
@@ -363,11 +377,13 @@ the referee's spot and the ball's trail), so they needed no "keep the rules apar
 `build/online-test/` runs a host and guests in hidden browsers with a local PeerJS server (no internet needed):
 `watch-test.js` checks watching (milestone 1), `fx-test.js` checks replays, pop-ups and sounds on the guest,
 `p2-test.js` checks playing as Player 2 (milestone 2) and that neither side's calls show up on the other's screen,
-`p2view-test.js --part a|b` checks Player 2's screen (turning the game around, lines, kicks, returns, penalties), `m3-test.js` checks Player 2's snaps and coach's calls
+`p2view-test.js --part a|b` checks Player 2's screen (turning the game around, lines, kicks, returns, penalties, tips, the menu), `m3-test.js` checks Player 2's snaps and coach's calls
 (milestone 3), `rejoin-test.js` checks dropped connections, `lobby-test.js` the lobby and the friendly, `social-test.js`
 chat, notes and evening out lag, `relay-test.js` checks the relay fallback, relay logins from a web address
 (`?iceurl=`) and the "direct / relayed" label with its own local relay (node-turn). `court-test.js --game hoops` and
-`--game soccer` check Hardwood Lab and Pitch Lab: watching, sounds, replays, Player 2, a dropped connection, chat. See the top of each file for how to run them; `lib.js` is what
+`--game soccer` check Hardwood Lab and Pitch Lab: watching, sounds, replays, Player 2, a dropped connection, chat.
+`court-view-test.js hoops|soccer [--shots DIR]` checks that both players see and can do what they would offline: whose team is
+"you", keys, menus, substitutions, the meter, timeouts, tactics, corners, penalties, half time, a shootout, the result. See the top of each file for how to run them; `lib.js` is what
 they share.
 
 `franchise2-test.js --part tools|deals|resume|fantasy` covers football's `onf-plus.js` and `onf-deals.js`.
@@ -390,6 +406,10 @@ they share.
 - A new value in `G`, `P` or a player that holds a side ('U'/'C'), a place or a direction must be turned around in `gvFlip`
   (`p2view.js`), and a new choice one side makes for itself (like a formation) belongs in `GV_OWN`, or it shows up on the
   other player's side.
+- Hardwood Lab and Pitch Lab, the same: a new value in `G` that holds a team (one value per team, or a team's number) or is one
+  person's own (a meter, a hint) belongs in `CVG` (`cvhoops.js`, `cvsoccer.js`), and a new place or direction in `CVG.turn`. A new
+  rule that asks "is this my player" (`G.ctl`, `e.t===0`) has to run on the right side: wrap it with `cvBy`. A new message that
+  only makes sense to the person who did something belongs in `CVG.mine`.
 - Leaving on purpose must send `{t:'bye'}` before closing, or the other side starts waiting for a reconnect.
 - Hardwood Lab and Pitch Lab: a new value that drawing works out by itself (not the rules) belongs in `GOL_SKIP_G` or
   `GOL_SKIP_E` in `court.js`, or the host's copy fights the guest's own every update. Something new the rules show or

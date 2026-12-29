@@ -37,8 +37,8 @@ if(MT){
   {const f=endGame;endGame=function(...a){const g=G,r=f.apply(this,a);
    if(res&&!sent){sent=1;const xb=(R.box||[]).slice(-1)[0];try{MT.onDone({...res,box:g.box,gp:g.gp,xb,r1g:R.r1g,moments:R.moments})}catch(e){console.error(e)}}return r}}
   {const f=lobby;lobby=function(...a){if(sent)return close();if(G&&G.live)return f.apply(this,a);$('modal').hidden=true}}
-  // the pause menu: only what makes sense in the middle of this game
-  gameLobby=function(){ctx='game';modal(`<h1>Paused</h1><p>${esc(MT.vs||'')} is waiting for you.</p><div class="grid">${B('closeLobby()','Back to game','big')}${B('editor()','Offensive playbook')}${B('deditor()','Defensive playbook')}</div>`)};
+  // the pause menu: the game's own, with only what makes sense in the middle of this game
+  {const f=gameLobby;gameLobby=function(...a){const r=f.apply(this,a);gvTrim(/^(closeLobby|editor|deditor)\(/);return r}}
   {const f=gp2Set;gp2Set=function(id){const r=f(id);if(!id&&!GP2.hold&&going&&!sent)golLeave('closed');return r}}   // they left on purpose
   {const f=golHostCb.onLeave;golHostCb.onLeave=function(id){const g=GOL.guests.get(id),bye=g&&g.bye;f(id);if(bye&&!sent)golLeave('closed')}}
   {const f=golHostCb.onJoined;golHostCb.onJoined=function(){f();MT.onCode(NET.code);say(`Waiting for ${MT.vs} to come in...`)}}

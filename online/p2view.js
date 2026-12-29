@@ -394,10 +394,11 @@ gvOver('fcToggle',()=>gp2Send({t:'fc'}));
 for(const n of['callTO','tobCall','tnrCall'])gvOver(n,()=>{gp2Send({t:'btn',d:{a:'to'}})});
 gvOver('pickPlay',([n])=>{gp2Send({t:'play',n});G.pbOpen=false;ui()});
 for(const n of['applyPlay','applyDef','rpStart','suggest','fForm','setup','startKick'])gvOver(n,()=>{});
-gvOver('lobby',()=>gvMenu());gvOver('closeLobby',()=>{$('modal').hidden=true;ui()});
+gvOver('lobby',()=>{if(G&&G.phase!='play')gvMenu()});gvOver('closeLobby',()=>{$('modal').hidden=true;ui()});
 gvOver('hit',([k],g,t)=>{
  if(!$('modal').hidden){if(k=='escape')closeLobby();return}
- if(k=='escape')return gvMenu();if(k=='p'||!G||!P||G.phase=='replay')return;
+ if(k=='escape'){if($('tip')&&$('tip').style.display=='block')return tipOK();if(G&&G.phase!='play')gvMenu();return}   // (as offline)
+ if(k=='p'||!G||!P||G.phase=='replay')return;
  if(G.phase=='kick'){if(k==' '||k=='enter')kickTap();return}
  if(G.phase=='pre'){
   if(G.ch){if(k=='1'||k=='2'){const b=$('plays').querySelectorAll('button')[+k-1];if(b)b.click()}return}
@@ -424,12 +425,43 @@ function golP2Key(e){
  if(!gvMine())return false;if(e.type=='keyup')return true;if(G&&G.phase=='replay')return false;
  if(e.type=='keydown'&&!e.repeat&&e.key.toLowerCase()=='f'&&$('modal').hidden&&(kofcUser()||fcAvail())){gp2Send({t:'fc'});return false}
  return true}
-// the Lobby button (and Esc) on Player 2's page
+// the game's menu with only some of its buttons (and the sound volume; the league games use it too: match.js)
+function gvTrim(keep){const m=$('modal');
+ m.querySelectorAll('button').forEach(b=>{if(!keep.test(b.getAttribute('onclick')||'')&&!b.closest('.snddet'))b.remove()});
+ m.querySelectorAll('.dash>*').forEach(c=>{if(/^\s*Training points/.test(c.textContent))c.remove()})}
+// the Lobby button (and Esc) on Player 2's page: the game's own menu (the score, the team stats, the latest plays, the
+// sound), without what belongs to the host's league and settings
 function gvMenu(){
- const lg=document.body.classList.contains('golm');$('modal').hidden=false;
- $('modal').innerHTML=`<div class="pg"><h1>Paused on your side</h1><p>The game keeps going: ${golEsc(GOL.host||'the host')} runs it.</p><div class="grid"><button class="big" id="gvback">Back to the game</button><button id="gvctl">Controls</button>${lg?'':'<button id="gvwatch">Just watch</button><button id="gvleave">Leave the room</button>'}</div></div>`;
- $('gvback').onclick=()=>closeLobby();$('gvctl').onclick=()=>ctlPage();
- if(!lg){$('gvwatch').onclick=()=>{closeLobby();netSend({t:'p2',on:0})};$('gvleave').onclick=()=>golLeave('left')}}
+ if(!G||!P||!G.opp)return;const lg=document.body.classList.contains('golm'),m=$('modal');let g=null;
+ try{gameLobby();
+  gvTrim(/^closeLobby\(/);g=m.querySelector('.gmenu,.grid')}catch(e){console.error(e)}
+ if(!g){m.innerHTML='<div class="pg"><h1>Paused</h1><div class="grid"><button class="big" onclick="closeLobby()">Back to the game</button></div></div>';g=m.querySelector('.grid')}
+ const add=(id,ic,n,d,f)=>{const b=document.createElement('button');b.id=id;b.innerHTML=g.classList.contains('gmenu')?`<em>${ic}</em>${n}<span>${d}</span>`:n;b.onclick=f;g.appendChild(b)};
+ add('gvctl','&#127918;','Controls','All the keys',()=>ctlPage());
+ if(!lg){add('gvwatch','&#128065;','Just watch','The CPU plays your team',()=>{closeLobby();netSend({t:'p2',on:0})});add('gvleave','&#10006;','Leave the room','Back to your own game',()=>golLeave('left'))}
+ m.hidden=false}
+// Between plays the game stands still while you have a menu open. Player 2's page says when it has one, and the host's
+// game waits (P on the host's page plays on, and so does the game itself after GV_PZMAX).
+const GV_PZMAX=90000;
+function gvPz(on){GV.pz=on&&gp2Live()?performance.now():0}
+function gvPlayOn(){GV.pz=0;netSend({t:'pzx'},GP2.id)}
+function gvHeld(){
+ if(!GV.pz)return false;if(!gp2Live()||!G||!G.live){GV.pz=0;return false}
+ if(performance.now()-GV.pz>GV_PZMAX){gvPlayOn();return false}return G.phase=='pre'}
+{const f=gameTick;gameTick=function(...a){if(!gvHeld())return f.apply(this,a)}}
+{const f=snap;snap=function(...a){if(!gvHeld()||GV.as)return f.apply(this,a)}}
+{const f=hit;hit=function(k,...a){if(k!='escape'&&$('modal').hidden&&gvHeld()){if(k=='p')gvPlayOn();return}return f.call(this,k,...a)}}
+{const f=golP2GuestMsg;golP2GuestMsg=function(m){if(m.t=='pzx'){GV.pzS=0;GV.pzI=1;return}return f(m)}}   // (the host plays on)
+setInterval(()=>{
+ // the panel's pill steps aside while one of the game's own menus is open in a game
+ const mo=!!GOL.role&&!!GOL.mini&&!!G&&!!G.live&&!$('modal').hidden;if(mo!==GV.mo){GV.mo=mo;document.body.classList.toggle('golmo',mo)}
+ if(GOL.role=='host'){const o=$('golov'),t=gvHeld()&&$('modal').hidden?gp2Nm()+' is in the menu... (P: play on)':'';if(o&&o._t!==t&&(t||o._t)){o._t=t;o.textContent=t;o.style.display=t?'':'none'}return}
+ const w=gvMine()&&G&&G.live&&!$('modal').hidden?1:0;if(!w)GV.pzI=0;if(!gvMine()){GV.pzS=0;return}
+ if(!GV.pzI&&w!==(GV.pzS||0)){GV.pzS=w;gp2Send({t:'pz',on:w})}},100);
+// the first-time tips: yours to see and to put away (this page saves nothing else)
+{const set=Storage.prototype.setItem,f=tipOK;tipOK=function(...a){
+  if(GOL.role!='guest')return f.apply(this,a);const S=Storage.prototype,n=S.setItem;S.setItem=set;try{return f.apply(this,a)}finally{S.setItem=n}};
+ const b=$('tip')&&$('tip').querySelector('button');if(b)b.onclick=()=>tipOK()}
 // after the game drew its buttons: the few things that are different with a friend on the other side
 {const f=ui;ui=function(...a){if(GOL.role=='guest'&&(!gvMine()||!G||!P||!P.off||!P.off.length||!G.opp))return;
  const r=f.apply(this,a);try{if(GOL.role=='guest')gvUI()}catch(e){console.error(e)}return r}}
@@ -454,6 +486,7 @@ function gvTick(was,now){
  const s=JSON.stringify([G.phase,G.poss,G.ch,G.called,G.aud,G.form,G.tt,G.hurry,G.tempo,G.down,G.ytg,G.q,G.run,G.to,G.fake,G.stPre&&G.stPre.k,G.stPre&&G.stPre.pooch,G.st4,G.stc,G.stcN,G.rcall,G.dsg,!!G.penQ,G.live,G.two,
   P.name,P.dpn,P.run,P.hint,P.moDone,P.kr,G.phase=='pre'||G.phase=='pen'?G.msg:0]);
  if(s!==GV.sig){GV.sig=s;ui()}
+ try{tipCheck()}catch(e){}
  // the host turns the quarterback toward where you aim
  const t=P.aim&&userQB()?aimT():null;if(t?now-GV.aimT>60:GV.aimS){GV.aimT=now;GV.aimS=t?1:0;gp2Send(t?{t:'aim',x:golR2(t[0]),y:golR2(t[1])}:{t:'aim'})}}
 // your offense runs up to the line while you pick a play (runin.js does this in setup, which doesn't run here)
