@@ -23,7 +23,7 @@ if(MT){
  // this page's address keeps match=1, so getting back in after a dropped connection (rejoin.js) lands here again
  {const f=golHere;golHere=set=>f({match:1,...set})}
  golLeave=function(why){if(sent)return close();say(why=='closed'?`${MT.vs||'The other player'} left the game.`:'The connection dropped.');setTimeout(close,2500)};
- {const f=golUI;golUI=function(...a){const r=f.apply(this,a),b=$('golm');if(b&&GOL.mini&&MT.role!='watch'&&/^\W*Watching/.test(b.textContent))b.textContent='● Your team: '+((G&&G.opp&&G.opp.n)||'...');return r}}
+ {const f=golUI;golUI=function(...a){const r=f.apply(this,a),b=$('golm');if(b&&GOL.mini&&MT.role!='watch'&&/^\W*(Watching|Playing)/.test(b.textContent))b.textContent='● Your team: '+((GV.oi?R.lg.t[0].n:G&&G.opp&&G.opp.n)||'...');return r}}
  // status notes: a room that could not be opened or joined ends the game
  {const f=golStatus;golStatus=function(t,k){if(!cover.hidden&&t)say(String(t));const r=f(t,k);
   if(k=='bad'&&!GOL.role&&!GOL.rj&&!shut){MT.tries=(MT.tries||0)+1;if(MT.tries>3)setTimeout(close,2500);else setTimeout(()=>{if(!GOL.role&&!shut)go()},1500)}return r}}

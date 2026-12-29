@@ -39,7 +39,7 @@ const {setup}=require('./lib.js');
  // the game goes on: something moves within a few seconds (the host's own popups, like the pre-game screen, closed)
  const sig=()=>h.evaluate(()=>JSON.stringify([G.phase,G.clk,G.down,G.los,G.poss]));let s0=await sig(),moved=false;
  for(let i=0;i<60&&!moved;i++){if(await T.popup(h)){await h.waitForTimeout(200);s0=await sig();continue}
-  await h.evaluate(()=>{if(G.phase=='pre'&&G.poss=='U'&&!G.ch)snap();else if(G.phase=='pre'&&G.poss=='C'&&!G.ch)gp2Dec('snap')});
+  await h.evaluate(()=>{if(G.phase=='pre'&&G.poss=='U'&&!G.ch)snap();else if(G.phase=='pre'&&G.poss=='C'&&!G.ch)golP2HostMsg({t:'snap'},GP2.id)});
   await h.waitForTimeout(250);moved=(await sig())!==s0}
  check(moved,'the game goes on');
  // a watching friend gets back in too
@@ -51,7 +51,7 @@ const {setup}=require('./lib.js');
 
  // the waiting itself (a friend who is slow to come back), checked directly: before the snap, nothing moves
  for(let i=0;i<80;i++){if(await T.popup(h)){await h.waitForTimeout(200);continue}if(await h.evaluate(()=>G.phase=='pre'&&!G.ch))break;await h.waitForTimeout(250)}
- const wt=await h.evaluate(async()=>{GP2.hold={tok:'zzzzzzzz',name:'Ghosty',until:Date.now()+4000};const clk=G.clk,pc=P.pcl;snap();gp2Dec('snap');
+ const wt=await h.evaluate(async()=>{GP2.hold={tok:'zzzzzzzz',name:'Ghosty',until:Date.now()+4000};const clk=G.clk,pc=P.pcl;snap();golP2HostMsg({t:'snap'},GP2.id);
   await new Promise(r=>setTimeout(r,1200));const r={ph:G.phase,msg:G.msg,clk:G.clk===clk,pc:P.pcl===pc,pill:golP2Pill()};GP2.hold=null;G.msg='';return r});
  check(wt.ph=='pre'&&/Waiting for Ghosty to reconnect/.test(wt.msg)&&wt.clk&&wt.pc&&/waiting for Ghosty/.test(wt.pill),'while waiting the game stands still at the snap (clocks too), and the panel says so',JSON.stringify(wt));
  // time runs out: the CPU keeps the team
@@ -73,6 +73,7 @@ const {setup}=require('./lib.js');
  await g.evaluate(()=>netSend({t:'p2',on:1}));await h.waitForFunction(()=>gp2Live(),null,{timeout:5000}).catch(()=>{});
  await g.evaluate(()=>{GOL.mini=0;golUI();$('golx').click()});await h.waitForTimeout(1500);
  check(await h.evaluate(()=>!GP2.hold&&!GP2.id),'a friend who leaves on purpose: no waiting');
+ await g.waitForFunction(()=>/bye=left/.test(location.search)&&typeof GOL!='undefined'&&document.readyState=='complete',null,{timeout:8000}).catch(()=>{});   // (it is loading again)
  check(await g.evaluate(()=>/bye=left/.test(location.search)&&!GOL.rj&&!GOL.role),'... and their page does not retry');
  // the host closes the room: the watcher's page does not retry
  await h.evaluate(()=>{GOL.mini=0;golUI();$('golx').click()});

@@ -30,8 +30,8 @@ const SECS=+arg('--secs',25),SHOTS=arg('--shots',null);
  check(fx['sfx:hike']&&fx['sfx:whistle'],'guest plays the host’s sounds',Object.keys(fx).join(', '));
  check(await g.evaluate(()=>window._pbp>0),'the play-by-play line pops up on the guest');
  await h.waitForTimeout(400);
- const pb=p=>p.evaluate(()=>JSON.stringify(G.pbp||[]));
- const hp=await pb(h),gp=await pb(g);
+ // (the guest's page takes characters HTML needs, like quotes, out of all text: golTxt in watch.js)
+ const hp=await h.evaluate(()=>JSON.stringify(golClean(G.pbp||[]))),gp=await g.evaluate(()=>JSON.stringify(G.pbp||[]));
  check(hp==gp&&hp.length>2,'guest has the same play-by-play as the host',JSON.parse(hp).length+' lines'+(await g.evaluate(()=>GOL.rsT?', had to resync':'')));
  // pop-ups the rules start: a stat card, a banner, a shake (called here the way the rules call them)
  await h.evaluate(()=>{const p=P.off.find(q=>q.pid);ltShow(p,'TEST CARD');xBanner('TEST BANNER','from the host','good');shakeT=.5;shakeA=6});

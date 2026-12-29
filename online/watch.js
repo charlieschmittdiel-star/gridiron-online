@@ -83,28 +83,31 @@ function golHostSend(now){
  if(G!==GOL.hG){GOL.hG=G;GOL.gg++}if(P!==GOL.hP){GOL.hP=P;GOL.pg++}
  const sig=JSON.stringify((G&&G.gp)||[])+'|'+(G&&G.opp&&G.opp.n);
  if(sig!=GOL.castSig||now-GOL.castT>GOL_CAST_MS){GOL.castSig=sig;GOL.castT=now;
-  const ids=new Set((G&&G.gp)||[]);GOL.castPl=(R.pl||[]).filter(p=>ids.has(p.id)||p.id===R.me);const c=golCast();GOL.guests.forEach((g,id)=>{netSend(c,id);g.cast=1})}
- const st=golState(),menu=!$('modal').hidden?1:0,fx=GOL.fx;GOL.fx=[];
+  const ids=new Set((G&&G.gp)||[]);GOL.castPl=(R.pl||[]).filter(p=>ids.has(p.id)||p.id===R.me);GOL.guests.forEach(g=>{g.cast=0})}
+ const sid=typeof gvSeat=='function'?gvSeat():null,all=golState(),mine=sid?gvState():null,menu=!$('modal').hidden?1:0,fx=GOL.fx;GOL.fx=[];
  if(typeof shakeT=='number'){if(shakeT>GOL.shk+.02)fx.push(['shake',[golR2(shakeT),golR2(shakeA)]]);GOL.shk=shakeT}
+ let cast=null;
  GOL.guests.forEach((g,id)=>{
-  if(!g.cast){netSend(golCast(),id);g.cast=1}
-  const full=!g.base||g.gg!==GOL.gg||g.pg!==GOL.pg,s=[],d=[];   // a new game or a new play: send everything
+  // Player 2 gets the picture from their own side (p2view.js), numbered apart (odd), so the two never mix
+  const p2=id===sid?1:0,st=p2?mine:all,gg=GOL.gg*2+p2,pg=GOL.pg*2+p2;if(g.p2!==p2){g.p2=p2;g.cast=0;g.base=null}
+  if(!g.cast){netSend(p2?gvCast():cast=cast||golCast(),id);g.cast=1}
+  const full=!g.base||g.gg!==gg||g.pg!==pg,s=[],d=[];   // a new game or a new play: send everything
   st.m.forEach((v,k)=>{
    // what the guest still has: everything in the same play; on a new play, only G (unless it points into the old play)
-   const b=g.base&&g.gg===GOL.gg&&(g.pg===GOL.pg||(k[0]=='G'&&!v[0].includes('{"$":')))?g.base.get(k):null;
+   const b=g.base&&g.gg===gg&&(g.pg===pg||(k[0]=='G'&&!v[0].includes('{"$":')))?g.base.get(k):null;
    if(b&&b[0]===v[0])return;
    // a list that only grew (the play-by-play, up to 400 lines): just the new end
    if(b&&Array.isArray(v[1])&&Array.isArray(b[1])&&b[1].length&&v[1].length>b[1].length&&v[0].startsWith(b[0].slice(0,-1)+','))return s.push(k,{$a:v[1].slice(b[1].length),n:b[1].length});
    s.push(k,v[1])});
   if(g.base)g.base.forEach((v,k)=>{if(!st.m.has(k))d.push(k)});   // (also when sending everything: G outlives a play)
   const pj=JSON.stringify(st.pos),pos=full||pj!==g.pos?st.pos:undefined;   // nobody moved (between plays): no positions
-  const msg={t:'st',tm:now,gg:GOL.gg,pg:GOL.pg,no:st.no,nd:st.nd,s,d,pos,mn:menu,f:full?1:0};
+  const msg={t:'st',tm:now,gg,pg,no:st.no,nd:st.nd,s,d,pos,mn:menu,f:full?1:0};
   if(P&&P.rf&&typeof P.rT=='number')msg.rt=golR2(P.rT);   // the play clock, while the play is being recorded
   if(G.rp&&typeof G.rp.t=='number')msg.rpt=golR2(G.rp.t);   // the replay's playhead
-  if(fx.length)msg.fx=fx;
+  if(fx.length)msg.fx=p2?fx.map(([n,a])=>[n,gvFx(n,a)]):fx;
   if(typeof golP2Extra=='function')Object.assign(msg,golP2Extra(id,g));   // Player 2 (p2.js)
   netSend(msg,id);
-  g.base=st.m;g.gg=GOL.gg;g.pg=GOL.pg;g.pos=pj})}
+  g.base=st.m;g.gg=gg;g.pg=pg;g.pos=pj})}
 
 // The host notes the calls in GOL_FXN that do not come from drawing (the guest's own drawing makes those), and only the
 // outermost one (sfx('big') plays a crowd 'ooh' itself). Players go as {pid}: a stat card only needs to know who.
@@ -232,11 +235,11 @@ function golWatchOn(){
 // sound needs a click or a key on this page first; keys never reach the game here, so start it ourselves
 function golAudio(){try{if(typeof sInit=='function')sInit();if(typeof AC!='undefined'&&AC&&AC.state=='suspended')AC.resume()}catch(e){}}
 // every key on this page comes here first (a little script in football.html, ahead of the game's own handlers). While
-// watching, none reach the guest's own game; Player 2's keys go to p2.js. Typing in the online panel works as usual.
+// watching, none reach the guest's own game. Player 2's do: they play it (p2view.js). Typing in the online panel works as usual.
 function golKeyFirst(e){
- if(!document.body.classList.contains('golw')||(e.target&&e.target.closest&&e.target.closest('#golp')))return;
+ if(!document.body.classList.contains('golw')||(e.target&&e.target.closest&&e.target.closest('#golp,#gp2bar')))return;
  if(e.type=='keydown')golAudio();
- if(typeof golP2Key=='function')golP2Key(e);
+ if(typeof golP2Key=='function'&&golP2Key(e))return;   // Player 2: the game's own keys
  e.stopImmediatePropagation();if(e.type=='keydown'&&(e.key==' '||e.key.startsWith('Arrow')))e.preventDefault()}
 // Leaving on purpose says so first ('bye'), so the other side doesn't wait for you to reconnect (rejoin.js). The
 // connection is closed a moment later, so the 'bye' gets there.
@@ -283,7 +286,8 @@ const golGuestCb={
   if(m.t=='cast'){m=golClean(m);GOL.host=String(m.name||'Host').slice(0,16);
    try{if(m.R&&m.R.pl){R=m.R;GOL.rpl=new Map(R.pl.map(p=>[p.id,p]));GOL.rset=new Set(R.pl)}}catch(e){}
    // the host's settings, but couch mode off: its "PLAYER 2: I J K L" sign is for a second keyboard, not for us
-   try{if(m.OPT&&typeof OPT!='undefined'){OPT=m.OPT;OPT.p2=0}}catch(e){}
+   // (Player 2: the rules are the host's, how it looks is their own choice. gvCastIn)
+   try{if(typeof gvCastIn=='function')gvCastIn(m);if(m.OPT&&typeof OPT!='undefined'){OPT=m.OPT;OPT.p2=0}}catch(e){}
    GOL.cast=1;golFresh();golAudio();golUI();return}   // (the host's settings may have sound on where ours had it off)
   if(m.t=='who'){GOL.who=m.list;golUI();return}
   if(m.t!='st'){if(typeof golP2GuestMsg=='function')golP2GuestMsg(m);return}
@@ -318,10 +322,10 @@ function golUI(){
   $('golx').onclick=()=>{golLeave();golStatus('Room closed.')};$('golm').onclick=()=>{GOL.mini=1;golUI()};
   if(n&&typeof golP2UI=='function')golP2UI(el);return}
  if(GOL.role=='guest'){
-  const r=NET.rtt;
+  const r=NET.rtt,on=typeof gvMine=='function'&&gvMine();
   const p2=typeof golP2Pill=='function'?golP2Pill():'';
-  if(GOL.mini){el.innerHTML=`<button id="golm" class="golpill" title="Show more">● Watching ${golEsc(GOL.host||'...')}${p2}</button>${s}`;$('golm').onclick=()=>{GOL.mini=0;golUI()};return}
-  el.innerHTML=`<div class="golrow"><button id="golm" title="Make this small">–</button><b>Watching ${golEsc(GOL.host||'...')}</b><span>ping ${r==null?'...':Math.round(r)+' ms'}${golVia('h',' · ')}</span><button id="golx">Leave</button></div>${s}`;
+  if(GOL.mini){el.innerHTML=`<button id="golm" class="golpill" title="Show more">● ${on?'Playing':'Watching'} ${golEsc(GOL.host||'...')}${on?p2.replace(' (you are Player 2)',''):p2}</button>${s}`;$('golm').onclick=()=>{GOL.mini=0;golUI()};return}
+  el.innerHTML=`<div class="golrow"><button id="golm" title="Make this small">–</button><b>${on?'Playing':'Watching'} ${golEsc(GOL.host||'...')}</b><span>ping ${r==null?'...':Math.round(r)+' ms'}${golVia('h',' · ')}</span><button id="golx">Leave</button></div>${s}`;
   $('golx').onclick=()=>golLeave('left');$('golm').onclick=()=>{GOL.mini=1;golUI()};
   if(GOL.cast&&typeof golP2UI=='function')golP2UI(el);return}
  if(!GOL.open){el.innerHTML=`<button id="golo">Online</button>${s}`;$('golo').onclick=()=>{GOL.open=1;golUI()};return}

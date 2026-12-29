@@ -68,7 +68,7 @@ const NET_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3
 const NET_PASS=['solo','broker','turn','tu','tp','relay','iceurl'];
 // NET_GAME (set by the page before this file: 'hoops-', 'soccer-'; football sets none) keeps each game's rooms apart,
 // so a basketball code never lands you in a football game. NET_LIMIT (also set by the page) is the most players in a room.
-const NET_PROTO=6,NET_PREFIX='gridiron-online-'+(typeof NET_GAME=='string'?NET_GAME:''),NET_MAX=typeof NET_LIMIT=='number'?NET_LIMIT:4,NET_TIMEOUT=6000,NET_CHUNK=15000;
+const NET_PROTO=7,NET_PREFIX='gridiron-online-'+(typeof NET_GAME=='string'?NET_GAME:''),NET_MAX=typeof NET_LIMIT=='number'?NET_LIMIT:4,NET_TIMEOUT=6000,NET_CHUNK=15000;
 const NET_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I/L, so codes are easy to read out loud
 const NET={iceX:null,iceU:'',iceGot:0,peer:null,role:null,code:null,myId:null,conns:new Map(),host:null,n:0,rtt:null,lag:0,cb:{},timer:null,sent:0,pk:0};
 
