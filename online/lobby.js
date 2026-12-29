@@ -14,7 +14,8 @@ const GLB={tm:-1,r:0,last:null,   // host: Player 2's pick, ready, the last frie
  lb:null,pick:-1};                 // guest: what the host says, the team picked in the list
 
 // ---------- host ----------
-const glbTeams=()=>(R&&R.lg&&Array.isArray(R.lg.t)?R.lg.t:[]);
+// (the league as the host numbers it: on Player 2's page their own team is number 0, see p2view.js)
+const glbTeams=()=>gvTeams(R&&R.lg&&Array.isArray(R.lg.t)?R.lg.t:[]);
 function golLobbyHostMsg(m,id){
  if(m.t!='lob')return false;if(id!==GP2.id)return true;   // only Player 2 picks
  const n=glbTeams().length,tm=Number.isInteger(m.tm)&&m.tm>=1&&m.tm<n?m.tm:GLB.tm;

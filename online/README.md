@@ -14,7 +14,8 @@ free public PeerJS server only introduces the browsers; the game data then goes 
 | `cp2.js` | Basketball and soccer, Player 2: a guest plays the other team through the game's own couch mode. |
 | `clobby.js` | Basketball and soccer: the lobby for friendlies, and Player 2's bench (B) and timeouts (T, basketball). |
 | `watch.js` | Milestone 1: the host sends the game, a guest draws it (details below). |
-| `p2.js` | Milestones 2 and 3: a guest plays as Player 2, through the game's own 2-player couch mode, and runs their own team: snaps, timeouts, 4th downs, extra points, onside kicks (details below). |
+| `p2.js` | Milestones 2 and 3: a guest plays as Player 2 and runs their own team. The seat, the questions the game asks them, the CPU's calls that are off, and their own player moving at once (details below). |
+| `p2view.js` | Player 2's screen is a normal game: the host turns the game around for them, and carries out what they do with the game's own functions (details below). |
 | `rejoin.js` | Getting back in after a dropped connection: the guest's page rejoins by itself, the host keeps Player 2's seat for 30 seconds. All three games. |
 | `lobby.js` | The lobby: an online friendly, where Player 2 picks a team and presses Ready and the host starts it. It doesn't count toward the host's season. |
 | `social.js` | Quick chat (set lines and emoji), "X joined / left / is back" notes, and the host's "Even out lag" switch. All three games. |
@@ -215,45 +216,67 @@ its own recording at that spot. So pausing, rewinding and speed follow the host.
 (the guest's `rpEnd` does nothing); the guest's "any key to skip" note says whose replay it is. A replay of a play the
 guest did not see (joined in the middle, or a highlight reel) shows "... is watching a replay" over the field instead.
 
-## How Player 2 works (p2.js)
+## How Player 2 works (p2.js, p2view.js)
 
-The game already has 2-player couch mode (`field2.js`): Player 2 runs the CPU team with I J K L, U (juke), O (hit stick)
-and 6-0 (throw to receivers 1-5), and picks plays with the P2 buttons. Online, the host's game simply runs couch mode
-and `p2.js` feeds the guest's input in where Player 2's keys would be:
+Player 2 sees and plays a **normal game**: their own team is "you" (score first, offense going to the right), with the
+game's own playbook, buttons, Snap, kick meter and keys. The host runs the only real game, in 2-player couch mode
+(`field2.js`), so the CPU doesn't play for Player 2's team.
 
-- The guest sends where its stick points (`in`, when it changes and 4 times a second), button taps (`tap`: juke, hit,
-  t1-t5) and play calls (`call`). The host checks all of it (numbers between -1 and 1, only known buttons, only plays in
-  the current list, only from the one guest who is Player 2) and drops the stick after a second without news.
-- The stick goes straight into couch mode's `p2in()`, so Player 2 can run in any direction, not just 8.
-- A throw is held for up to 1.5 s, as if the key were held down: with "QBs look before throwing" on, the CPU team's QB
-  (Player 2's) has to look at the receiver for about a third of a second before he can throw, so the first press only
-  turns his eyes.
+**Turning the game around.** The game only knows one "you": team U. The host is U and Player 2 is C, so for Player 2 the
+host turns the whole game around, in place: `gvFlip` swaps the two teams and rotates everything on the field half a turn
+(x to 120-x, y to 53-y, and directions and angles with it). Twice gives the same game back. A new field in `G`, `P` or a
+player that holds a side, a place or a direction has to be added there; `p2view-test.js` catches one that doesn't come
+back, not one that was forgotten (that shows as something drawn on the wrong side of Player 2's screen).
+
+- **The picture** (`gvState`, 20 times a second, about 0.4 ms): turn around, note what `golState` notes, put everything
+  back. The league (`gvCast`) goes the same way: Player 2's team becomes number 0. Player 2's updates are numbered apart
+  from the watchers' (odd `gg` and `pg`), so the two pictures never mix. Watchers see the game from the host's side.
+- **What Player 2 does** (`gvMsg`) is checked, then run by the same function your own button or key runs, with the game
+  turned around for a moment (`gvAs`): `hit`, `pickPlay`, `throwAt`, a click on one of the game's own buttons... So
+  audibles, tempo, moves and the rest follow the normal rules, and a new feature with a button usually needs only its
+  `data-a` name in `GV_A` (or its key in `GV_KEY`).
+- **What each side keeps to itself** (`GV_OWN`): play calls, audibles left, formation, tempo, disguise, special teams
+  calls, their message line, and the defender they control. Each side has its own copy; Player 2's sits in `GV.pv` and is
+  only in the game while it is turned around. So a call never shows on, or changes, the other side. Couch mode's P2
+  buttons and its "PLAYER 2: I J K L" sign are taken off the host's screen (they are for two people on one keyboard).
+- **While the ball is live** the game runs the host's way round, and Player 2's stick (`gvStick`) moves their
+  quarterback, ball carrier or defender as yours are moved: `cpuQB`, `cpuRun` and `mv` are wrapped for them.
+- **Lines** ("They take over in your end") are written for one side; `gvTr` says them from the other. Lines that are only
+  for the player who did something (`GV_MINE`) are not passed on.
+
+**On Player 2's page** the game's own screen is simply shown again (class `golp2` on the page). The functions at the end
+of every click and key (`snap`, `throwAt`, `pickPlay`, `hit`, `kickTap`...) are replaced: they tell the host. Buttons are
+caught in `golClickFirst`, keys go through `golP2Key`. The rules in `OPT` are the host's; how it looks and plays on this
+page (camera, text size, keys, the Presentation and Help features) is Player 2's own (`gvOwn`). A kick is timed on their
+screen: the tap carries what the meter showed (`ktap`), and the host uses that value.
+
+- The guest sends where its stick points (`in`, when it changes and 4 times a second). The host keeps it between -1 and 1
+  and drops it after a second without news.
 - Couch mode is switched on for the session only. If the host's settings get saved meanwhile, they are saved with the
   host's own couch-mode choice, and it is put back when Player 2 leaves or the room closes.
 - On the guest, every key comes to the online code first (a little script in `football.html` runs ahead of the game's
-  own key handlers, which would otherwise grab keys like F); none reach the guest's own game while watching.
-- Each update tells a guest whether it is Player 2, whether couch mode is running, and (when they change) the plays it
-  can pick. The guest draws a "YOU" ring on its player and numbers over its receivers, on top of the game's picture.
+  own key handlers); while only watching, none reach the guest's own game.
+- Lobby and Esc open a small menu on Player 2's side; the game goes on. Between games they see the lobby (`lobby.js`).
 
 **Your own player moves at once** (`gp2Pred`). Everything else on a guest's screen is 110 ms in the past (the smoothing)
 and the host hears the stick half a ping later, so without help Player 2's player would answer about 150-250 ms late.
-On Player 2's screen only, their player (the one with the "YOU" ring, and the ball in his hands) is moved ahead: from
+On Player 2's screen only, their player (and the ball in his hands) is moved ahead: from
 the newest place the host sent, as far as the stick takes him in the time the host is behind (the ping plus how old
-that update is), turning and slowing the way couch mode moves him (`mv` in `game.js`). Each frame he moves with the
+that update is), turning and slowing the way the game moves him (`mv` in `game.js`). Each frame he moves with the
 stick and is eased toward that spot, so a wrong guess (a tackle, a collision) fades out instead of jumping, and when
 the play ends he glides back. Nothing of it goes to the host, whose game stays the only real one; replays record what
-the host sent. In the test, with a 76 ms ping: the QB moves 33 ms after the key (217 ms without), and stops within a
-few hundredths of a yard of where the host has him. Other people's players (and the ball in the air) still show 110 ms
+the host sent. In the test, with a ping of about 100 ms: the QB moves about 30 ms after the key (about 200 ms without), and
+settles where the host has him within half a second. Other people's players (and the ball in the air) still show 110 ms
 plus half a ping late, which is what keeps them smooth.
 
 ### Player 2 runs their own team (milestone 3)
 
-Player 2's coach's calls go to the host as `{t:'dec',k}` (`snap`, `to`, `spike`, `kneel`, `punt`, `fg`, and the answers
-`xp`, `two`, `deep`, `onside`). The host checks each against the rules of the moment (`gp2Dec`: Player 2's offense,
-before the snap, 4th down for a punt, timeouts left and the clock running for a timeout...) and makes the same call the
-game's own buttons make (`snap`, `callTO(1)`, `spike2`, `kneel`, `doPunt`, `doFG`). Kicks are the CPU kicker's (the
-kicking meter is only for the host's team).
+Everything a coach calls is Player 2's: snap, timeouts, spike and kneel, going for it or sending out the punt or field goal
+team (fakes too), extra point or two, deep or onside, return and block teams, fair catches, and accepting or declining a
+penalty by the host's team. Their kicks have the kick meter, on their screen only.
 
+- **Kicking teams** (`gvArmed`, `gvSeeKick`): when one side sends out its kicking team, the other sees it come out and is
+  told, as with the CPU. A fake looks the same until the snap.
 - **The CPU's calls for that team are off** while a friend is Player 2 (`gp2Live()`): `cpuClockPre` (CPU kneels and
   spikes), `cpu4th`, `cpuTimeouts`, and through `OPT` for the session only (`GP2_OPT`, like couch mode itself) "CPU
   two-minute spikes" and "No waiting on defense". So against Player 2's offense the real-time clock and the play clock
@@ -263,8 +286,9 @@ kicking meter is only for the host's team).
   wait like a CPU offense.
 - **Questions**: `xpFlow` (after a Player 2 touchdown) and `startKick` (Player 2 kicking off behind, with "Fake kicks
   and onside" on) set `G.ch={k:'p2',w,a}` instead of letting the CPU pick. Like the host's own questions, that stops the
-  snap and the clocks; the host's bar shows "Waiting for ...". `gp2Answer` carries out the answer; after 20 seconds, or
-  when Player 2 leaves, the CPU answers (`cpuGoFor2`, a deep kick).
+  snap and the clocks; the host's bar shows "Waiting for ...", and Player 2 gets the game's own buttons. `gp2Answer`
+  carries out the answer; after 20 seconds, or when Player 2 leaves, the CPU answers (`cpuGoFor2`, a deep kick). A
+  penalty by the host's team is asked the same way (`G.penQ.p2`, `gvPen`).
 
 ### Dropped connections (rejoin.js)
 
@@ -338,7 +362,8 @@ the referee's spot and the ball's trail), so they needed no "keep the rules apar
 
 `build/online-test/` runs a host and guests in hidden browsers with a local PeerJS server (no internet needed):
 `watch-test.js` checks watching (milestone 1), `fx-test.js` checks replays, pop-ups and sounds on the guest,
-`p2-test.js` checks playing as Player 2 (milestone 2), `m3-test.js` checks Player 2's snaps and coach's calls
+`p2-test.js` checks playing as Player 2 (milestone 2) and that neither side's calls show up on the other's screen,
+`p2view-test.js --part a|b` checks Player 2's screen (turning the game around, lines, kicks, returns, penalties), `m3-test.js` checks Player 2's snaps and coach's calls
 (milestone 3), `rejoin-test.js` checks dropped connections, `lobby-test.js` the lobby and the friendly, `social-test.js`
 chat, notes and evening out lag, `relay-test.js` checks the relay fallback, relay logins from a web address
 (`?iceurl=`) and the "direct / relayed" label with its own local relay (node-turn). `court-test.js --game hoops` and
@@ -362,6 +387,9 @@ they share.
   is added to `GOL_FXN` and `GOL_FXF` in `watch.js`.
 - A new place where the CPU decides something for its team (a new kind of play call, a new question) should hand it to
   Player 2 while `gp2Live()`, the way milestone 3 does, or the CPU keeps making that call for the friend.
+- A new value in `G`, `P` or a player that holds a side ('U'/'C'), a place or a direction must be turned around in `gvFlip`
+  (`p2view.js`), and a new choice one side makes for itself (like a formation) belongs in `GV_OWN`, or it shows up on the
+  other player's side.
 - Leaving on purpose must send `{t:'bye'}` before closing, or the other side starts waiting for a reconnect.
 - Hardwood Lab and Pitch Lab: a new value that drawing works out by itself (not the rules) belongs in `GOL_SKIP_G` or
   `GOL_SKIP_E` in `court.js`, or the host's copy fights the guest's own every update. Something new the rules show or
