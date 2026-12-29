@@ -1,6 +1,6 @@
 'use strict';
 // Hardwood Lab (basketball) and Pitch Lab (soccer) online: watch a friend's game live (online/hoops.html and
-// online/soccer.html). Player 2 (a friend takes the other team) is cp2.js. Football has its own version of this file
+// online/soccer.html). Player 2 (a friend takes the other team) is cp2.js and cview.js. Football has its own version of this file
 // (watch.js); this one is shared by the two "court" games, which are built the same way: one object G holds the whole
 // game (G.ent the players on the court or pitch, G.b the ball), hStep() runs the rules, hEvents() plays the sounds and
 // pop-ups queued in G.ev, hDraw() draws.
@@ -59,23 +59,26 @@ function golEnc(v,refs,path,depth,q){
  if(Array.isArray(v))out=v.map(x=>{const e=golEnc(x,refs,path,depth+1,q);return e===undefined?null:e});
  else{out={};for(const k in v){if(!golKeep(k))continue;const e=golEnc(v[k],refs,path,depth+1,q);if(e!==undefined)out[k]=e}}
  path.delete(v);return out}
+// (GOL.tr, GOL.skip, GOL.tid: set while the picture is made for Player 2, who sees the court from the other end with
+// their own team as "you": cview.js.)
 // The whole picture right now: key -> [JSON text, value]. Keys: 'G.sc', 'e12.act' (player 12), 'ents' (who is on the
 // court, in order), 'G.rp' (the replay being watched, in short). Positions go separately in pos, every time.
 function golState(){
  const m=new Map(),refs=new Map(),path=new Set(),ents=G.ent||[];
- GOL.castPl.forEach(r=>refs.set(r,'r'+r.id));(R&&R.t||[]).forEach((t,i)=>{if(t&&typeof t=='object')refs.set(t,'t'+i)});
+ GOL.castPl.forEach(r=>refs.set(r,'r'+r.id));(R&&R.t||[]).forEach((t,i)=>{if(t&&typeof t=='object')refs.set(t,'t'+(GOL.tid?GOL.tid(i):i))});
  refs.set(G,'G');const ids=ents.map(e=>{const n=golEid(e);refs.set(e,'e'+n);return n});
- const put=(k,v,q)=>{let e=golEnc(v,refs,path,0,q);if(e===undefined)e=null;m.set(k,[JSON.stringify(e),e])};
+ const put=(k,v,q)=>{let e=golEnc(v,refs,path,0,q);if(e===undefined)e=null;if(GOL.tr&&e!==null)e=GOL.tr(k,e);m.set(k,[JSON.stringify(e),e])};
  put('ents',ids);   // first: who is on the court, so the links that follow find them
- for(const k in G)if(golKeep(k)&&k!='ent'&&k!='b'&&!GOL_SKIP_G.has(k))put('G.'+k,G[k],GOL_ROUGH_G[k]);
+ for(const k in G)if(golKeep(k)&&k!='ent'&&k!='b'&&!GOL_SKIP_G.has(k)&&!(GOL.skip&&GOL.skip.has(k)))put('G.'+k,G[k],GOL_ROUGH_G[k]);
  // the ball, without where it is (that goes in pos)
  if(G.b){const b={};for(const k in G.b)if(k!='x'&&k!='y'&&k!='z')b[k]=G.b[k];put('G.b',b,GOL_ROUGH_G.b)}
  if(G.rp&&Array.isArray(G.rp.fr))put('G.rp',golRpNote(G.rp));
  ents.forEach((e,i)=>{const c='e'+ids[i]+'.';for(const k in e){if(!golKeep(k)||GOL_SKIP_E.has(k))continue;
   put(c+k,e[k],GOL_ROUGH[k])}});
  const sig=ids.join(',');if(sig!==GOL.eSig){GOL.eSig=sig;GOL.eg++}
- const pos=[];ents.forEach(e=>pos.push(golR2(+e.x||0),golR2(+e.y||0),golR2(+e.z||0),golR2(+e.fa||0)));
+ let pos=[];ents.forEach(e=>pos.push(golR2(+e.x||0),golR2(+e.y||0),golR2(+e.z||0),golR2(+e.fa||0)));
  const b=G.b;if(b)pos.push(golR2(+b.x||0),golR2(+b.y||0),golR2(+b.z||0));
+ if(GOL.tr)pos=GOL.tr('pos',pos);
  return{m,pos,ne:ents.length}}
 // the replay being watched: which one (a number; its frames go once, golRpFrames), where its playhead is, the controls
 function golRpNote(r){let n=GOL.rpid.get(r.fr);if(!n){n=++GOL.rpN;GOL.rpid.set(r.fr,n)}return{n,sp:r.sp==null?1:r.sp,pz:r.pause?1:0,title:String(r.title||'Replay').slice(0,60)}}
@@ -96,14 +99,17 @@ function golHostSend(now){
  if(G!==GOL.hG){GOL.hG=G;GOL.gg++;GOL.eSig=''}
  const ids=golCastIds(),sig=[...ids].sort().join(',')+'|'+(G.tm||'');
  if(sig!=GOL.castSig||now-GOL.castT>GOL_CAST_MS){GOL.castSig=sig;GOL.castT=now;
-  GOL.castPl=(R.pl||[]).filter(p=>ids.has(p.id));const c=golCast();GOL.guests.forEach((g,id)=>{netSend(c,id);g.cast=1})}
- const st=golState(),menu=!$('modal').hidden||G.paused?1:0,fx=GOL.fx,mk=GOL.mk;GOL.fx=[];GOL.mk=[];
- const rp=st.m.get('G.rp');
+  GOL.castPl=(R.pl||[]).filter(p=>ids.has(p.id));GOL.guests.forEach(g=>{g.cast=0})}
+ // two pictures at most: the host's side (for friends who watch), and Player 2's (cview.js), each only if somebody needs it
+ const pics=[],casts=[],pic=v=>pics[v]||(pics[v]=v?cvState():golState()),cast=v=>casts[v]||(casts[v]=v?cvCast(golCast()):golCast());
+ const menu=!$('modal').hidden||G.paused?1:0,fx=GOL.fx,mk=GOL.mk;GOL.fx=[];GOL.mk=[];
  GOL.guests.forEach((g,id)=>{
-  if(!g.cast){netSend(golCast(),id);g.cast=1}
+  const v=cvView(id),st=pic(v),rp=st.m.get('G.rp'),gg=GOL.gg*2+v;
+  if(g.view!==v){g.view=v;g.cast=0;g.rpn=null}   // took the seat, or left it: the other picture, from the start
+  if(!g.cast){netSend(cast(v),id);g.cast=1}
   // a replay this guest hasn't got yet: its frames first (once; net.js cuts them into pieces)
-  if(rp&&rp[1]&&g.rpn!==rp[1].n){g.rpn=rp[1].n;netSend({t:'rpf',n:rp[1].n,fr:G.rp.fr},id)}
-  const full=!g.base||g.gg!==GOL.gg,s=[],d=[];   // a new game: send everything
+  if(rp&&rp[1]&&g.rpn!==rp[1].n){g.rpn=rp[1].n;netSend({t:'rpf',n:rp[1].n,fr:v?cvFrames(G.rp.fr):G.rp.fr},id)}
+  const full=!g.base||g.gg!==gg,s=[],d=[];   // a new game: send everything
   st.m.forEach((v,k)=>{
    const b=!full?g.base.get(k):null;if(b&&b[0]===v[0])return;
    // a list that only grew (the play-by-play): just the new end
@@ -111,13 +117,13 @@ function golHostSend(now){
    s.push(k,v[1])});
   if(g.base&&!full)g.base.forEach((v,k)=>{if(!st.m.has(k))d.push(k)});
   const pj=JSON.stringify(st.pos),pos=full||pj!==g.pos?st.pos:undefined;
-  const msg={t:'st',tm:now,gg:GOL.gg,eg:GOL.eg,s,d,pos,mn:menu,f:full?1:0};
+  const msg={t:'st',tm:now,gg,eg:GOL.eg,s,d,pos,mn:v&&menu?cvMn():menu,f:full?1:0};
   if(G.rp&&typeof G.rp.i=='number')msg.rpi=Math.round(G.rp.i*10)/10;   // the replay's playhead
   if(fx.length)msg.ev=fx;
-  if(mk.length)msg.mk=mk;
+  if(mk.length)msg.mk=v?cvMk(mk):mk;
   Object.assign(msg,golP2Extra(id,g));   // Player 2 (cp2.js)
   netSend(msg,id);
-  g.base=st.m;g.gg=GOL.gg;g.pos=pj})}
+  g.base=st.m;g.gg=gg;g.pos=pj})}
 // the host's sounds and pop-ups: whatever the rules queued in G.ev since the last frame (hEvents empties it)
 {const _he=hEvents;hEvents=function(...a){
  if(GOL.role=='host'&&GOL.guests.size&&G&&Array.isArray(G.ev)&&G.ev.length&&GOL.fx.length<60)G.ev.forEach(x=>{if(typeof x=='string'&&GOL.fx.length<60)GOL.fx.push(x.slice(0,30))});
@@ -210,9 +216,11 @@ function golGuestFrame(){
  if(!document.body.classList.contains('golw'))return;requestAnimationFrame(golGuestFrame);
  const now=performance.now();
  if(GOL.off!=null&&G){const rt=now-GOL.off-GOL_DELAY,q=GOL.q;
+  cvBefore();   // what Player 2 changed in the game's own menus (cview.js)
   while(q.length&&q[0].tm<=rt){const m=q.shift();try{golApply(m,rt-m.tm>500)}catch(e){console.error(e);golResync()}}
   golLerp(q[0],rt);
   if(typeof gp2Pred=='function')try{gp2Pred(now)}catch(e){}   // Player 2's own player, moved ahead (cp2.js)
+  cvAfter(now);
   const dt=Math.min(.1,(now-(GOL.ft||now))/1000);GOL.ft=now;
   if(G.ent&&G.ent.length){
    golFxGuest(dt);
@@ -228,12 +236,13 @@ function golWatchOn(){
  // never save anything on this page from now on (the host's league is about to be loaded in place of yours)
  try{const S=Storage.prototype;S.setItem=function(){};S.removeItem=function(){};S.clear=function(){}}catch(e){}
  try{hSave=function(){}}catch(e){}try{optSave=function(){}}catch(e){}
- // the guest's own game never runs here: no game loop, no menus, no games of its own
+ // the guest's own game never runs here: no game loop, no menus, no games of its own (Player 2's menus are cview.js)
+ cvWatchOn();
  try{if(typeof LOOP!='undefined'&&LOOP)cancelAnimationFrame(LOOP)}catch(e){}
  try{runLoop=function(){}}catch(e){}try{playGame=function(){}}catch(e){}try{simRest=function(){}}catch(e){}
  try{endUI=function(){}}catch(e){}try{gameMenu=function(){}}catch(e){}
- // keys and touch buttons that still reach the game (its touch buttons, a gamepad) go to Player 2 instead (cp2.js)
- try{const _k=hKey;hKey=function(code,down){if(document.body.classList.contains('golw')){if(typeof gp2Code=='function')gp2Code(code,down);return}return _k(code,down)}}catch(e){}
+ // keys and touch buttons that still reach the game (its touch buttons, a gamepad) go to the host as Player 2's (cview.js)
+ try{const _k=hKey;hKey=function(code,down){if(document.body.classList.contains('golw')){cvKeyOut(code,down);return}return _k(code,down)}}catch(e){}
  // the help line at the bottom is about the host's own keys
  try{HIDEHELP=true}catch(e){}
  G=null;$('ui').hidden=true;$('gamewrap').hidden=false;$('modal').hidden=true;
@@ -243,11 +252,13 @@ function golWatchOn(){
 // sound needs a click or a key on this page first
 function golAudio(){try{if(typeof AC!='undefined'&&AC&&AC.state=='suspended')AC.resume()}catch(e){}}
 // every key on this page comes here first (a little script in the page, ahead of the game's own handlers). While
-// watching, none reach the guest's own game; Player 2's keys go to cp2.js. Typing in the online panel works as usual.
+// watching, none reach the guest's own game; Player 2's do (golP2Key says yes, cview.js), and hKey above passes them on
+// to the host. Typing in the online panel works as usual.
 function golKeyFirst(e){
+ if(GOL.role=='host'&&CVG.keyFirst&&cvOn())return CVG.keyFirst(e);
  if(!document.body.classList.contains('golw')||(e.target&&e.target.closest&&e.target.closest('#golp')))return;
  if(e.type=='keydown')golAudio();
- if(typeof golP2Key=='function')golP2Key(e);
+ if(golP2Key(e))return;
  e.stopImmediatePropagation();if(e.type=='keydown'&&(e.key==' '||e.key.startsWith('Arrow')||e.key=='Tab'))e.preventDefault()}
 // Leaving on purpose says so first ('bye'), so the other side doesn't wait for you to reconnect (rejoin.js). The
 // connection is closed a moment later, so the 'bye' gets there.
@@ -293,14 +304,16 @@ const golGuestCb={
   if(m.t=='bye'){GOL.bye=1;return}
   if(typeof golSocGuestMsg=='function'&&golSocGuestMsg(m))return;   // chat, who joined (social.js)
   if(m.t=='cast'){m=golClean(m);GOL.host=String(m.name||'Host').slice(0,16);
-   try{if(m.R&&Array.isArray(m.R.pl)){R=m.R;GOL.rpl=new Map(R.pl.map(p=>[p.id,p]));GOL.rset=new Set(R.pl)}}catch(e){}
-   // the host's settings, but couch mode off (its keyboard hints are for a second keyboard, not for us)
-   try{if(m.OPT&&typeof m.OPT=='object'){OPT=m.OPT;OPT.p2=0;OPT.touch=0}}catch(e){}
+   try{if(m.R&&Array.isArray(m.R.pl)){R=m.R;GOL.rpl=new Map(R.pl.map(p=>[p.id,p]));GOL.rset=new Set(R.pl);if(m.me&&CVG.board)CVG.board()}}catch(e){}
+   // the host's settings, but couch mode off (its keyboard hints are for a second keyboard, not for us); Player 2 keeps
+   // their own for how it looks and plays (cview.js)
+   try{if(m.OPT&&typeof m.OPT=='object'){OPT=cvOpt(m);OPT.p2=0;if(!m.me)OPT.touch=0}}catch(e){}
    GOL.cast=1;golAudio();golUI();return}
   if(m.t=='rpf'){golRpFrames(m);return}
   if(m.t=='who'){GOL.who=Array.isArray(m.list)?golClean(m.list):null;golUI();return}
   if(m.t!='st'){if(typeof golP2GuestMsg=='function')golP2GuestMsg(m);return}
   if(typeof golP2St=='function')golP2St(m);
+  cvNote(m);
   if(m.idle){GOL.menu=1;if(!GOL.got)GOL.idle=1;return}
   if(!Array.isArray(m.s)||!Array.isArray(m.d)||typeof m.tm!='number')return;
   const now=performance.now(),off=now-m.tm;
@@ -322,7 +335,7 @@ function golUI(){
  const st=GOL.status||['',''],s=st[0]?`<div class="gols ${st[1]}">${golEsc(st[0])}</div>`:'';
  if(GOL.role=='host'&&NET.code){
   const n=GOL.guests.size,who=[...GOL.guests].map(([id,g])=>{const r=netRtt(id);return`${golEsc(g.name)} (${r==null?'...':Math.round(r)+' ms'}${golVia(id,', ')})`}).join(', ');
-  const p2=golP2Pill();
+  const p2=gp2Live()?'':golP2Pill();   // (short during a game with Player 2: it stays off the scoreboard)
   if(GOL.mini){el.innerHTML=`<button id="golm" class="golpill" title="Show the room">● ${NET.code} · ${n} in the room${p2}</button>${s}`;$('golm').onclick=()=>{GOL.mini=0;golUI()};return}
   el.innerHTML=`<div class="golrow"><button id="golm" title="Make this small">–</button><span class="golcode">${NET.code}</span><span>${n?who+' watching':'Give a friend the code'}</span>
    ${n&&GOL.rate?`<span class="golkb">${Math.round(GOL.rate*10)/10} KB/s</span>`:''}<button id="golcp">Invite link</button><button id="golx">Close room</button></div>${s}`;
@@ -333,9 +346,9 @@ function golUI(){
   $('golx').onclick=()=>{golLeave();golStatus('Room closed.')};$('golm').onclick=()=>{GOL.mini=1;golUI()};
   if(n)golP2UI(el);else{const r=document.createElement('div');r.className='golsub';r.textContent='Start a game as usual. Friends see it live, and one of them can take the other team.';el.appendChild(r)}return}
  if(GOL.role=='guest'){
-  const r=NET.rtt,p2=golP2Pill();
-  if(GOL.mini){el.innerHTML=`<button id="golm" class="golpill" title="Show more">● Watching ${golEsc(GOL.host||'...')}${p2}</button>${s}`;$('golm').onclick=()=>{GOL.mini=0;golUI()};return}
-  el.innerHTML=`<div class="golrow"><button id="golm" title="Make this small">–</button><b>Watching ${golEsc(GOL.host||'...')}</b><span>ping ${r==null?'...':Math.round(r)+' ms'}${golVia('h',' · ')}</span><button id="golx">Leave</button></div>${s}`;
+  const r=NET.rtt,p2=golP2Pill(),on=gp2Play();
+  if(GOL.mini){el.innerHTML=`<button id="golm" class="golpill" title="Show more">● ${on?'Playing':'Watching'} ${golEsc(GOL.host||'...')}${on?p2.replace(' (you are Player 2)',''):p2}</button>${s}`;$('golm').onclick=()=>{GOL.mini=0;golUI()};return}
+  el.innerHTML=`<div class="golrow"><button id="golm" title="Make this small">–</button><b>${on?'Playing':'Watching'} ${golEsc(GOL.host||'...')}</b><span>ping ${r==null?'...':Math.round(r)+' ms'}${golVia('h',' · ')}</span><button id="golx">Leave</button></div>${s}`;
   $('golx').onclick=()=>golLeave('left');$('golm').onclick=()=>{GOL.mini=1;golUI()};
   if(GOL.cast||GOL.idle)golP2UI(el);return}   // (idle: no game yet, but there is the lobby, clobby.js)
  if(!GOL.open){el.innerHTML=`<button id="golo">Friends</button>${s}`;$('golo').onclick=()=>{GOL.open=1;golUI()};return}
@@ -348,22 +361,27 @@ function golUI(){
  $('golj').onclick=()=>netJoin($('golc').value,golGuestCb,nm(),{tok:GOL.tok});
  $('golc').onkeydown=e=>{if(e.key=='Enter')$('golj').click()};
  $('golc2').onclick=()=>{GOL.open=0;golUI()}}
-// the "waiting" / "in the menus" sign over the court while watching (plain text: textContent)
+// the "waiting" / "in the menus" sign over the court while watching, and for the host while Player 2 has a menu open
+// (plain text: textContent)
 function golOverlay(){
  const o=$('golov');if(!o)return;let t='';
  if(GOL.role=='guest'){if(!GOL.cast||(!GOL.got&&!GOL.idle))t='Waiting for the game...';else if(GOL.menu||!GOL.got)t=GOL.host+' is in the menus...';
   else if(GOL.rpMiss)t=GOL.host+' is watching a replay...'}
+ t=cvSign(t);
  if(o._t!==t){o._t=t;o.textContent=t;o.style.display=t?'':'none'}}
 
 // ---------- the loop: host sends, both refresh the panel now and then ----------
 let golLastUI=0;
 function golFrame(now){
  if(GOL.role=='host'){
-  try{gameTick()}catch(e){console.error(e)}   // Player 2's seat and the rejoin wait (cp2.js, rejoin.js)
+  try{gameTick();cvHostTick(now);golOverlay()}catch(e){console.error(e)}   // Player 2's seat and the rejoin wait (cp2.js, rejoin.js)
   if(NET.code&&GOL.guests.size&&now-GOL.lastSnap>=GOL_SNAP_MS){
    GOL.lastSnap=Math.max(GOL.lastSnap+GOL_SNAP_MS,now-GOL_SNAP_MS);   // a steady 20 a second
    try{golHostSend(now)}catch(e){console.error(e)}}}
  if(GOL.autoMini&&now>GOL.autoMini&&GOL.role=='guest'){const p=$('golp');if(!GOL.mini&&p&&!p.matches(':hover')&&!p.contains(document.activeElement)){GOL.autoMini=0;GOL.mini=1;golUI()}else if(GOL.mini)GOL.autoMini=0}
+ // the panel's pill steps aside while one of the game's own menus is open in a game, and in a replay; golgm: a game is showing
+ {const on=!!G&&!!G.live&&G.phase!='over',mo=on&&(!!G.rp||!!GOL.role&&!!GOL.mini&&!$('modal').hidden),gm=!$('gamewrap').hidden,k=(mo?1:0)+(gm?2:0);
+  if(k!==GOL.mo){GOL.mo=k;document.body.classList.toggle('golmo',mo);document.body.classList.toggle('golgm',gm)}}
  if(now-golLastUI>1000){golLastUI=now;
   if(GOL.role=='host'){GOL.rate=(NET.sent-GOL.rateB)/1024;GOL.rateB=NET.sent}
   if(GOL.role)golUI()}

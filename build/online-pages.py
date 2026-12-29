@@ -22,7 +22,7 @@ STYLE = """<style>
 #golp .golsub{margin-top:4px;color:#9fb0cc;font-size:12px}
 #golp .gols{margin-top:4px}#golp .gols.ok{color:#8ee6a6}#golp .gols.bad{color:#ff9b8f}
 #golp button,#golp input{font:inherit;border-radius:8px;border:1px solid #34456a;background:#1e2a44;color:#e8eef8;padding:5px 10px;cursor:pointer}
-#golp>button{font-weight:700;padding:6px 14px}
+#golp>button{font-weight:700;padding:6px 14px}body.golmo #golp{visibility:hidden}
 #golp .golpill{font-weight:600;padding:5px 12px;color:#f5c542}
 #golp .golbig{background:#2f6fd0;border-color:#4f8ff0;font-weight:700}
 #golp input{width:8.5em;cursor:text}#golp .golci{width:5em;text-transform:uppercase;letter-spacing:.15em}
@@ -30,26 +30,27 @@ STYLE = """<style>
 #golp .golkb{color:#9fb0cc;font-size:12px}#golp .golvia{color:#8ee6a6;cursor:help}#golp .golvia.golrl{color:#fcd34d}
 #golp .golcl{gap:5px}#golp .golcl button{padding:3px 8px}#golp .golev{cursor:pointer;gap:6px}#golp .golev input{width:auto;margin:0}
 #golov{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:6;background:#000b;color:#fff;padding:10px 18px;border-radius:10px;font:700 18px system-ui,sans-serif;pointer-events:none}
-/* watching: the court and the scoreboard only. Your own game's menus and buttons stay hidden (they would do nothing). */
-body.golw #ui,body.golw #modal,body.golw #gtop,body.golw:not(.golp2) #tch{display:none!important}
-body.golw #cv{pointer-events:none}
+/* watching: the court and the scoreboard only. Your own game's menus and buttons stay hidden (they would do nothing).
+   Player 2 (golp2) has all of them, except the front office (#ui): online/cview.js. */
+body.golw #ui,body.golw:not(.golp2) #modal,body.golw:not(.golp2) #gtop,body.golw:not(.golp2) #tch{display:none!important}
+body.golw:not(.golp2) #cv{pointer-events:none}
 /* quick chat and who came and went (online/social.js), at the right */
 #golchat{position:fixed;right:10px;top:56px;z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none;font:600 14px/1.3 system-ui,sans-serif}
 #golchat .golt{background:#121a2cee;border:1px solid #34456a;color:#e8eef8;border-radius:10px;padding:5px 11px;max-width:min(320px,60vw);transition:opacity .4s,transform .4s}
 #golchat .golt.chat{border-color:#f5c542;color:#fff}#golchat .golt.note{color:#9fb0cc;font-weight:500;font-size:12px}
 #golchat .golt.out{opacity:0;transform:translateX(12px)}
-/* playing as Player 2 (online/cp2.js): who you are and your keys, along the bottom */
+/* Player 2 while they wait for a game (online/cp2.js, clobby.js): along the bottom */
 #gp2bar{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:50;max-width:calc(100vw - 340px);min-width:260px;font:13px/1.35 system-ui,sans-serif;color:#e8eef8;background:#121a2cee;border:1px solid #38bdf8;border-radius:10px;padding:6px 10px;display:none;pointer-events:none;text-align:center}
 #gp2bar .gp2h{color:#7dd3fc;font-weight:700}#gp2bar .gp2k{color:#cbd5e1;font-size:12px;margin-top:2px}
-#gp2bar.glb{pointer-events:auto}#gp2bar select,#gp2bar button,#p2sub button,#p2sb button{font:inherit;border-radius:8px;border:1px solid #34456a;background:#1e2a44;color:#e8eef8;padding:5px 10px;cursor:pointer}
-/* Player 2's bench and timeout buttons (online/clobby.js) */
-#p2sb{position:fixed;right:10px;bottom:10px;z-index:51;display:flex;gap:6px;font:600 13px/1.3 system-ui,sans-serif}#p2sb[hidden],#p2sub[hidden]{display:none}
-#p2sub{position:fixed;right:10px;bottom:52px;z-index:52;font:13px/1.35 system-ui,sans-serif;color:#e8eef8;background:#121a2cf5;border:1px solid #38bdf8;border-radius:10px;padding:10px;max-width:calc(100vw - 20px);max-height:70vh;overflow:auto}
-#p2sub .p2c{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}#p2sub .p2c button{display:block;width:100%;text-align:left;margin-bottom:4px;white-space:nowrap}#p2sub .on{border-color:#f5c542}#p2sub i{color:#9fb0cc;font-style:normal}
+#gp2bar.glb{pointer-events:auto}#gp2bar select,#gp2bar button{font:inherit;border-radius:8px;border:1px solid #34456a;background:#1e2a44;color:#e8eef8;padding:5px 10px;cursor:pointer}
 /* a league game (online/cmatch.js) */
 #cmtov{position:fixed;inset:0;z-index:60;background:#0b1020;color:#e8eef8;display:flex;align-items:center;justify-content:center;text-align:center;font:18px/1.4 system-ui,sans-serif}#cmtov[hidden]{display:none}#cmtov b{font-size:26px}
 @media (max-width:700px){#gp2bar{bottom:auto;top:56px;max-width:calc(100vw - 20px)}}
 </style>
+"""
+
+# Pitch Lab's scoreboard is in the top left corner, its tactics line in the top right one: the panel and the chat go below
+SOCCER = """<style>body.golgm #golp{top:58px}body.golgm #golchat{top:86px}</style>
 """
 
 LEAGUE = """<style>
@@ -79,7 +80,7 @@ def make(game, name, theme, league=False):
         sys.exit(f'{game}/index.html already has a <base>: check it by hand')
     out = out.replace('<meta charset="utf-8">', f'<meta charset="utf-8">\n<base href="../{game}/">', 1)
     out = re.sub(r'<title>[^<]*</title>', f'<title>{name} Online{" franchise" if league else ""}</title>', out, count=1)
-    out = out.replace('</head>', (LEAGUE if league else STYLE) + '</head>', 1)
+    out = out.replace('</head>', (LEAGUE if league else STYLE + (SOCCER if game == 'soccer' else '')) + '</head>', 1)
     bundle = '<script src="index.bundle.js"></script>'
     if bundle not in out:
         sys.exit(f'{game}/index.html: no {bundle}')
@@ -93,7 +94,8 @@ def make(game, name, theme, league=False):
                   "['keydown','keyup','keypress'].forEach(t=>addEventListener(t,e=>{if(typeof golKeyFirst=='function')golKeyFirst(e)},true))")
     first += '</script>\n<script src="../online/crt-box.js"></script>\n'
     after = ''.join(f'<script src="../online/{f}"></script>\n' for f in ['vendor/peerjs.min.js', 'net.js'] +
-                    (['crt.js', 'crt-ui.js'] if league else ['court.js', 'cp2.js', 'rejoin.js', 'social.js', 'clobby.js', 'cmatch.js']))
+                    (['crt.js', 'crt-ui.js'] if league else ['court.js', 'cp2.js', 'rejoin.js', 'social.js', 'clobby.js', 'cview.js',
+                                                             'cvsoccer.js' if game == 'soccer' else 'cvhoops.js', 'cmatch.js']))
     out = out.replace(bundle, first + bundle + '\n' + after, 1)
     path = os.path.join(ROOT, 'online', game + ('-league' if league else '') + '.html')
     open(path, 'w', encoding='utf-8').write(out)

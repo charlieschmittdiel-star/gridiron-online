@@ -53,6 +53,7 @@ function golP2HostMsg(m,id){
   else if(GP2.id==id)gp2Set(null);return}
  if(id!==GP2.id)return;   // only Player 2 steers
  if(m.t=='in'){const c=v=>{v=+v;return isFinite(v)?Math.max(-1,Math.min(1,v)):0};GP2.x=c(m.x);GP2.y=c(m.y);GP2.sh=m.h?1:0;GP2.t=performance.now();return}
+ if(m.t=='pz')return gvPz(m.on);   // their menu is open: the game waits (p2view.js)
  // while the host has a menu or a replay open, or waits for a dropped connection, nothing happens in the game
  if(!gp2Live()||!G||!P||!P.off||G.rp||G.paused||GP2.hold||!$('modal').hidden)return;
  gvMsg(m)}

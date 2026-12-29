@@ -21,8 +21,8 @@ if(CMT){
    try{CMT.onDone({a:r.a,b:r.b,sc:r.res.sc,ot:r.res.ot||0,poss:r.res.poss,pens:G.pens||undefined,T:r.res.T.map(S=>({t:S.t,p:S.ps.map(p=>p.id),b:S.box}))})}catch(e){console.error(e)}};
   {const f=endUI;endUI=function(...a){const r=f.apply(this,a);try{done()}catch(e){console.error(e)}return r}}
   doneGame=function(){close()};homeUI=function(){};
-  // the pause menu: what makes sense with somebody waiting
-  gameMenu=function(){if(!G||sent)return;G.paused=true;modal(`<h2>Paused</h2><p>${golEsc(CMT.vs||'')} is waiting for you.</p><div class="row">${B('closeModal();G.paused=false','Back to the game','big')}${B('liveBox()','Box score')}${B('subUI()','Substitutions')}${typeof tacUI=='function'?B('tacUI()','Tactics'):''}${typeof playbookUI=='function'?B('playbookUI()','Playbook'):''}</div>`)};
+  // the pause menu: the game's own, without simming or leaving (somebody is waiting)
+  {const f=gameMenu;gameMenu=function(...a){if(!G||sent)return;const r=f.apply(this,a);$('modal').querySelectorAll('.row button').forEach(b=>{if(CV_NOMENU.test(b.getAttribute('onclick')||''))b.remove()});return r}}
   simRest=function(){};
   {const f=gp2Set;gp2Set=function(id){const r=f(id);if(!id&&!GP2.hold&&going&&!sent)golLeave('closed');return r}}
   {const f=golHostCb.onJoined;golHostCb.onJoined=function(){f();CMT.onCode(NET.code);say(`Waiting for ${CMT.vs} to come in...`)}}

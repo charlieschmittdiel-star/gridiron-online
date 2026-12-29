@@ -10,11 +10,12 @@
 // buttons before the snap (formation, tempo, throw type, disguise) change Player 2's side and never the host's.
 // Part b, kicks and rules: Player 2's punt and field goal with the kick meter on their own screen (the meter stops where
 // they saw it, and the host's taps do nothing); the host's punt, with Player 2's return call and fair catch (F); on a
-// penalty by the host's team Player 2 picks accept or decline; Escape opens the small menu and the game goes on.
+// penalty by the host's team Player 2 picks accept or decline; the first-time tips; Escape opens the game's own menu, and the
+// game waits until it is closed (or the host presses P).
 const path=require('path'),fs=require('fs'),{setup,arg}=require('./lib.js');
 const SHOTS=arg('--shots',null),PART=arg('--part',null);
 async function start(T){
- const h=await T.open('host',{goName:'Hosty',gdtut:'1'}),g=await T.open('guest',{goName:'Guesty'});
+ const h=await T.open('host',{goName:'Hosty',gdtut:JSON.stringify({pass:1,run:1,hot:1,def:1,carry:1,kick:1,onside:1,fourth:1})}),g=await T.open('guest',{goName:'Guesty'});
  await h.evaluate(()=>playNext());await h.waitForTimeout(800);await T.connect(h,g);
  await g.click('#gp2j');await g.waitForFunction(()=>document.body.classList.contains('golp2'),null,{timeout:5000}).catch(()=>{});
  T.check(await h.evaluate(()=>gp2Live()),'guest is Player 2');
@@ -120,8 +121,16 @@ async function b(T){
  check(pn.ph=='pen'&&!pn.b&&/Waiting for Guesty/.test(pn.t)&&pg.b&&pg.vis&&/FLAG: Holding/.test(pg.msg),"a flag on the host's team: Player 2 gets the choice, the host waits",JSON.stringify({pn,pg}));await shot(g,'p2v-pen');
  await g.click('#plays [data-a="penacc"]');await h.waitForTimeout(600);
  const pa=await h.evaluate(()=>({ph:G.phase,msg:G.msg,q:!!G.penQ}));check(pa.ph!='pen'&&!pa.q&&/Holding/.test(pa.msg),'and their answer counts',JSON.stringify(pa));
- // the menu
- await g.keyboard.press('Escape');const mn=await g.evaluate(()=>({open:!$('modal').hidden,vis:$('modal').getBoundingClientRect().height>0,t:$('modal').textContent})),hm=await h.evaluate(()=>$('modal').hidden);
- await shot(g,'p2v-menu');await g.keyboard.press('Escape');
- check(mn.open&&mn.vis&&/Controls/.test(mn.t)&&hm&&await g.evaluate(()=>$('modal').hidden),"Escape opens a small menu on Player 2's side only, and closes it")}
+ // the first-time tips, and the menu: the game's own, and the game waits for it as it does offline
+ const m2=()=>h.evaluate(()=>[P.pcl,G.clk]);const ready=async()=>{await until(()=>G.phase=='pre'&&!G.ch&&$('modal').hidden&&!P.kr,30000,'a down');await down('U',50,2,8);await h.evaluate(()=>{G.run=true});await h.waitForTimeout(500)};
+ await ready();await g.evaluate(()=>{$('tip').style.display='none';TUT={};tipSig=''});
+ check(await g.waitForFunction(()=>$('tip').style.display=='block'&&/On defense/.test($('tip').textContent),null,{timeout:4000}).then(()=>true,()=>false),'Player 2 gets the first-time tips');
+ await g.keyboard.press('Escape');check(await g.evaluate(()=>$('tip').style.display=='none'&&$('modal').hidden&&/"def":1/.test(localStorage.getItem('gdtut'))),'... and Esc puts one away for good');
+ await g.keyboard.press('Escape');await h.waitForTimeout(500);
+ const mn=await g.evaluate(()=>({open:!$('modal').hidden,vis:$('modal').getBoundingClientRect().height>0,t:$('modal').textContent.replace(/\s+/g,' '),b:[...$('modal').querySelectorAll('.gmenu button,.gbig')].map(b=>b.firstChild.nextSibling?b.childNodes[b.querySelector('em')?1:0].textContent.trim():b.textContent)})),hm=await h.evaluate(()=>({m:$('modal').hidden,o:$('golov').textContent}));
+ await shot(g,'p2v-menu');check(mn.open&&mn.vis&&/Back to the game/.test(mn.t)&&/Team stats/.test(mn.t)&&/Controls/.test(mn.t)&&/Leave the room/.test(mn.t)&&hm.m,"Escape opens the game's own menu, on Player 2's side only",mn.b.join(' | '));
+ check(!/Sim |Depth chart|Coaching staff|Training points|Game features/.test(mn.t),"without what belongs to the host's league");check(/Guesty is in the menu/.test(hm.o),'the host sees why the game waits',hm.o);
+ const c0=await m2();await h.waitForTimeout(900);const c1=await m2();await h.keyboard.press('Enter');await h.waitForTimeout(150);check(c0[0]===c1[0]&&c0[1]===c1[1]&&await h.evaluate(()=>G.phase=='pre'),'both clocks stand still, and nobody can snap it',JSON.stringify([c0,c1]));
+ await g.keyboard.press('Escape');await h.waitForTimeout(700);const c2=await m2();check(await g.evaluate(()=>$('modal').hidden)&&c2[1]<c1[1]&&await h.evaluate(()=>!$('golov').textContent),'closing it goes on',JSON.stringify(c2));
+ await ready();await g.keyboard.press('Escape');await h.waitForTimeout(400);const c3=await m2();await h.keyboard.press('p');await h.waitForTimeout(700);const c4=await m2();check(c4[1]<c3[1]&&await h.evaluate(()=>!G.rp),'the host can play on with P',JSON.stringify([c3,c4]));await g.keyboard.press('Escape');}
 (async()=>{const T=await setup();if(PART!='b')await a(T);if(PART!='a')await b(T);await T.done()})().catch(e=>{console.error('TEST CRASHED',e);process.exit(1)});

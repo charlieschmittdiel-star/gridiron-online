@@ -66,20 +66,21 @@ const GAME=arg('--game','hoops'),SECS=+arg('--secs',20),SHOTS=arg('--shots',null
  await g.evaluate(()=>{GOL.mini=0;golUI()});await g.click('#gp2j');await h.waitForTimeout(900);
  const on=await h.evaluate(()=>({id:GP2.id,live:gp2Live(),t:G.ctl2&&G.ctl2.t}));
  check(on.id=='g1'&&on.live&&on.t===1,'a friend becomes Player 2 and gets a player on the other team',JSON.stringify(on));
- check(await g.evaluate(()=>GP2.me&&/you are Player 2/i.test($("golp").textContent)&&$('gp2bar').style.display=='block'),"Player 2's panel and bar say so");
+ check(await g.evaluate(()=>GP2.me&&/Playing Hosty/.test($("golp").textContent)&&$('gp2bar').style.display!='block'&&G.ctl.t===0&&!G.ctl2),"Player 2's panel says so, and their page shows their team as \"you\" (court-view-test.js looks closer)");
  // give Player 2's team the ball, in open play (the CPU may have fouled, or the ball gone out, meanwhile)
  const give=GAME=='soccer'?()=>{if(G.phase!='live'){G.sp=null;G.dead=null;G.spPost=null;G.pen=null;G.phase='live'}G.koHold=null;
   const e=G.ent.find(x=>x.t===1&&x.pos!='GK'&&!x.off);give(e);G.ctl2=e;return!!e}:()=>{giveBall(1,'top');return true};
- // the stick: hold D (right) for a second
+ // the stick: hold D for a second. Right on their screen is left on the host's (their picture is turned half round)
  await h.evaluate(give);await h.waitForTimeout(300);await h.evaluate(()=>{GOL.t2=G.ctl2;GOL.x0=G.ctl2.x});await g.keyboard.down('KeyD');await g.waitForTimeout(1000);
- const st=await h.evaluate(()=>({gx:GP2.x,v:p2Vec(),dx:GOL.t2.x-GOL.x0}));await g.keyboard.up('KeyD');
- check(st.gx===1&&st.v&&st.v[0]>.9&&st.dx>1,"Player 2's stick moves their player",JSON.stringify(st));
+ const st=await h.evaluate(()=>({gx:GP2.x,v:cvIn(1,()=>moveVec()),dx:GOL.t2.x-GOL.x0}));await g.keyboard.up('KeyD');
+ check(st.gx===1&&st.v&&st.v[0]<-.9&&st.dx<-1,"Player 2's stick moves their player",JSON.stringify(st));
  // the host's own keys are still the host's: the arrows move the host's player, not Player 2's
  // (the arrows move or pass, by the host's settings, exactly as in a game without a Player 2)
+ await h.waitForTimeout(300);   // (their stick is back in the middle)
  const hk=await h.evaluate(()=>{const solo=f=>{const c=G.ctl2;G.ctl2=null;try{return f()}finally{G.ctl2=c}};
-  KEYS.ArrowRight=1;const v=JSON.stringify(moveVec()),vs=JSON.stringify(solo(moveVec));KEYS.ArrowRight=0;KEYS.KeyD=1;const w=moveVec();KEYS.KeyD=0;
-  return{same:v===vs,v,w,p:p2Key('ArrowRight',true),s:p2Key('Slash',true)}});
- check(hk.same&&hk.w&&hk.w[0]>.9&&hk.p===false&&hk.s===false,"the host's keys stay the host's while a friend is Player 2",JSON.stringify(hk));
+  KEYS.ArrowRight=1;const v=JSON.stringify(moveVec()),vs=JSON.stringify(solo(moveVec));KEYS.ArrowRight=0;KEYS.KeyD=1;const w=moveVec(),t=cvIn(1,()=>moveVec());KEYS.KeyD=0;
+  return{same:v===vs,v,w,t}});
+ check(hk.same&&hk.w&&hk.w[0]>.9&&!hk.t,"the host's keys stay the host's while a friend is Player 2",JSON.stringify(hk));
  // your own player moves at once: with a pretend 60 ms each way, how long from pressing D (right) until Player 2's
  // player moves on Player 2's own screen, with and without gp2Pred; and after letting go, both screens agree
  await h.evaluate(()=>{NET.lag=60});await g.evaluate(()=>{NET.lag=60});
@@ -87,17 +88,17 @@ const GAME=arg('--game','hoops'),SECS=+arg('--secs',20),SHOTS=arg('--shots',null
  const react1=async on=>{await h.evaluate(give);await g.waitForTimeout(700);
   return g.evaluate(async on=>{if(!on){if(!GP2.predOff)GP2.predOff=gp2Pred;gp2Pred=function(){}}else if(GP2.predOff){gp2Pred=GP2.predOff}
    const key=t=>document.body.dispatchEvent(new KeyboardEvent(t,{key:'d',code:'KeyD',bubbles:true}));
-   const e=G.ctl2,x0=e&&e.x,t0=performance.now(),b0=G.b&&(G.b.h||G.b.own)===e;let t=null,ok=!!e&&b0&&G.phase=='live';key('keydown');
-   while(performance.now()-t0<700){await new Promise(r=>requestAnimationFrame(r));if(G.phase!='live'||G.ctl2!==e)ok=false;if(t==null&&ok&&e.x-x0>.4)t=Math.round(performance.now()-t0)}
+   const e=G.ctl,x0=e&&e.x,t0=performance.now(),b0=G.b&&(G.b.h||G.b.own)===e;let t=null,ok=!!e&&b0&&G.phase=='live';key('keydown');
+   while(performance.now()-t0<700){await new Promise(r=>requestAnimationFrame(r));if(G.phase!='live'||G.ctl!==e)ok=false;if(t==null&&ok&&e.x-x0>.4)t=Math.round(performance.now()-t0)}
    key('keyup');return{t,ok}},on)};
  const react=async on=>{let r;for(let n=0;n<4;n++){r=await react1(on);if(r.ok)break;await g.waitForTimeout(800)}return r.t};
  const slow=await react(false),fast=await react(true);await g.waitForTimeout(1500);
- const gap=await Promise.all([h,g].map(p=>p.evaluate(()=>G.ctl2?[G.ctl2.x,G.ctl2.y]:null)));
+ const gap=await Promise.all([h.evaluate(()=>G.ctl2?[CVG.W-G.ctl2.x,CVG.H-G.ctl2.y]:null),g.evaluate(()=>G.ctl?[G.ctl.x,G.ctl.y]:null)]);
  const apart=gap[0]&&gap[1]?Math.hypot(gap[0][0]-gap[1][0],gap[0][1]-gap[1][1]):99;
  check(fast!=null&&fast<80&&(slow==null||slow>fast+60)&&apart<.8,"Player 2's own player moves at once on their screen, and ends up where the host has him",`${fast} ms (${slow==null?'over 700':slow} ms without), then ${apart.toFixed(2)} apart`);
  await h.evaluate(()=>{NET.lag=0});await g.evaluate(()=>{NET.lag=0});
  for(let n=0;n<4;n++){await h.evaluate(give);await h.waitForTimeout(400);if(await h.evaluate(()=>{const b=G.b;return G.phase=='live'&&(b.h||b.own)===G.ctl2}))break}
- await h.evaluate(()=>{GOL.p2pass=0;const _p=passTo;passTo=function(e,...a){if(e&&e===G.ctl2)GOL.p2pass++;return _p.call(this,e,...a)}});
+ await h.evaluate(()=>{GOL.p2pass=0;const me=G.ctl2;const _p=passTo;passTo=function(e,...a){if(e&&e===me)GOL.p2pass++;return _p.call(this,e,...a)}});
  const hold=await h.evaluate(()=>{const b=G.b,o=b.h||b.own;return{mine:!!o&&o===G.ctl2,st:b.st,ph:G.phase}});
  await g.keyboard.down('KeyE');await g.waitForTimeout(120);await g.keyboard.up('KeyE');await h.waitForTimeout(500);
  const ps=await h.evaluate(()=>({passes:GOL.p2pass,st:G.b.st}));

@@ -24,34 +24,6 @@ function glbEnd(re){const tm=G&&G.olt;G=null;if(LOOP)cancelAnimationFrame(LOOP);
  el.innerHTML=`<div class="gp2h">You're Player 2 · friendly vs ${golEsc(GOL.host||'the host')}</div><div class="gp2k"><label>Your team <select id="glbtm">${lb.T.map((n,i)=>i?`<option value="${i}" ${i===GLB.pick?'selected':''}>${golEsc(n)}</option>`:'').join('')}</select></label> <button id="glbr">${lb.r?'Ready ✓ (press to undo)':"I'm ready"}</button></div><div class="gp2k">The host starts when you're ready, or picks a season game instead.</div>`;
  $('glbtm').onchange=e=>{GLB.pick=+e.target.value;netSend({t:'lob',tm:GLB.pick,r:0})};$('glbr').onclick=()=>netSend({t:'lob',tm:GLB.pick,r:lb.r?0:1})}}
 
-// ---------- Player 2's timeouts and substitutions ----------
-//   guest -> host {t:'to'} (basketball) and {t:'sub',o,i} (player ids: out, in). The host does it for their team (team 1):
-//   a basketball substitution waits for the next whistle. After Player 2's first own change the computer coach leaves
-//   that team alone (hurt and fouled-out players are still replaced).
-const P2S={q:[],man:null,on:0,out:null,sig:''},p2sH=GOL_SPORT!='soccer';
-const p2sPl=id=>(R.pl||[]).find(p=>p.id===id),p2sTell=t=>netSend({t:'p2m',x:t},GP2.id);
-function p2sDo(o,i){const e=onT(1).find(x=>x.p.id===o),p=p2sPl(i);if(!e||!p||!G.bench[1].includes(i))return'';
- if(!p2sH){if(p.pos=='GK'!==(e.pos=='GK'))return'A keeper can only change with a keeper.';if(!subOn(1,e,p))return'No substitutions left.';const n=onT(1).find(x=>x.p.id===i);if(G.ctl2===e)G.ctl2=n;return'Done.'}
- if(p.inj>0||(G.bx[i]&&G.bx[i][SI.pf]>=6))return'He can\'t play.';
- G.bench[1]=G.bench[1].filter(x=>x!==i).concat([o]);const n=mkEnt(p,1,e.i);n.x=e.x;n.y=e.y;n.fa=e.fa;G.ent[G.ent.indexOf(e)]=n;['h','tgt','to','sh'].forEach(k=>{if(G.b[k]===e)G.b[k]=n});if(G.ctl2===e)G.ctl2=n;if(G.ft&&G.ft.e===e)G.ft.e=n;assignMen();say(`${p.ln} in for ${e.p.ln}`,1.5);return'Done.'}
-{const f=golP2HostMsg;golP2HostMsg=function(m,id){if(m.t!='to'&&m.t!='sub')return f(m,id);if(id!==GP2.id||!gp2Live()||G.rp)return;
- if(m.t=='to'){if(p2sH&&!G.paused&&!callTO(1))p2sTell(G.to&&G.to[1]<=0?'No timeouts left.':'You can call a timeout when you have the ball or it is dead.');return}
- const o=+m.o,i=+m.i;if(p2sH&&G.phase=='live'){P2S.q=P2S.q.filter(x=>x[1]!==o&&x[2]!==i).concat([[G,o,i]]).slice(-5);p2sTell('He comes in at the next whistle.');return}
- const r=p2sDo(o,i);if(r=='Done.')P2S.man=G;if(r)p2sTell(r)}}
-{const f=gameTick;gameTick=function(...a){const r=f.apply(this,a);if(P2S.q.length){if(!G||P2S.q[0][0]!==G)P2S.q=[];else if(G.phase=='dead'&&gp2Live()){const q=P2S.q;P2S.q=[];q.forEach(x=>{const t=p2sDo(x[1],x[2]);if(t=='Done.')P2S.man=G;else if(t)p2sTell(t)})}}return r}}
-if(p2sH){const f=subs;subs=function(...a){if(!(P2S.man===G&&gp2Live())||onT(1).some(e=>e.fouledOut||e.hurt))return f.apply(this,a);const b=G.bench[1];G.bench[1]=[];try{return f.apply(this,a)}finally{G.bench[1]=b}}}
-else{const f=cpuSubs;cpuSubs=function(k,...a){if(k===1&&P2S.man===G&&gp2Live()&&!onT(1).some(e=>e.hurt))return;return f.call(this,k,...a)}}
-// guest: B opens the bench, T is a timeout (and buttons, for touch)
-{const f=golP2GuestMsg;golP2GuestMsg=function(m){if(m.t=='p2m'){golStatus(golTxt(String(m.x||'')).slice(0,80));return}return f(m)}}
-{const f=golP2Key;golP2Key=function(e){if(gp2Mine()&&GP2.act&&e.type=='keydown'&&!e.repeat){if(e.code=='KeyB'){p2sT();return}if(e.code=='KeyT'&&p2sH){netSend({t:'to'});return}}return f(e)}}
-function p2sT(){P2S.on=P2S.on?0:1;P2S.out=null;p2sDraw()}
-function p2sPick(id,on){if(on)P2S.out=P2S.out===id?null:id;else if(P2S.out!=null){netSend({t:'sub',o:P2S.out,i:id});P2S.out=null;P2S.on=0}p2sDraw()}
-function p2sDraw(){let d=$('p2sub'),b=$('p2sb');if(!d){document.body.insertAdjacentHTML('beforeend','<div id="p2sub" hidden></div><div id="p2sb" hidden></div>');d=$('p2sub');b=$('p2sb');b.innerHTML=`<button onclick="p2sT()">Bench (B)</button>${p2sH?`<button onclick="netSend({t:'to'})">Timeout (T)</button>`:''}`}
- const on=gp2Mine()&&GP2.act&&G&&G.ent&&Array.isArray(G.bench);b.hidden=!on;if(!on)P2S.on=0;d.hidden=!P2S.on;if(!P2S.on){P2S.sig='';return}
- const st=id=>Math.round(G.st&&G.st[id]!=null?G.st[id]:100),row=(p,c)=>p?`<button class="${P2S.out===p.id?'on':''}" onclick="p2sPick(${p.id|0},${c})">${golEsc(p.pos)} <b>${golEsc(p.ln||p.n)}</b> ${ovr(p)} <i>${st(p.id)}%</i></button>`:'';
- const h=`<div><b>${P2S.out==null?'Who comes out?':'Who comes in?'}</b> <button onclick="p2sT()">Close</button></div><div class="p2c"><div>${G.ent.filter(e=>e.t===1).map(e=>row(e.p,1)).join('')}</div><div>${(G.bench[1]||[]).map(i=>row(p2sPl(i),0)).join('')}</div></div>`;if(h!==P2S.sig){P2S.sig=h;d.innerHTML=h}}
-setInterval(()=>{try{if(GOL.role=='guest')p2sDraw()}catch(e){}},400);
-
 // the panel before you are in a room: the way to the other online mode
 {const f=golUI;golUI=function(){f();const el=$('golp');if(!el||GOL.role||!GOL.open||(typeof CRT_IN!='undefined'&&CRT_IN)||el.querySelector('#glbl'))return;
  const u=new URL('../online/'+GOL_SPORT+'-league.html',document.baseURI),q=new URLSearchParams(location.search);NET_PASS.forEach(k=>{if(q.has(k))u.searchParams.set(k,q.get(k))});
