@@ -94,11 +94,18 @@ function gvSeeKick(){const s=G.poss=='U'&&G.stPre&&G.stPre.u?G.stPre:null,g=GV.p
 // ---------- messages, from the other side ----------
 // A line written for "you" (one team), in the words of the other team's player. null: only for the player it was
 // written for (what a play is about to do, a move, a menu tip), so the other side keeps the line they have.
-const GV_MINE=/^(Screen!|RPO|Read option|Fake (handoff|jet|reverse|punt!|field)|\d+ bit on|Nobody bit|Boot|Counter!|Jet sweep|Double pass|Flea flicker|Good read|Uh oh|Caught it! Follow|Run play:|Rush moves|Hot route|Audible|No audibles|Too loud|Normal tempo|No huddle: (after|you)|Chew clock: slow|Controlling|Now covering|Disguise|Throw:|Pump|Stiff arm|Hit stick|Swat|Time (it|the)|Hands up|Intercept|Diving|Dive|Missed the (dive|swat)|Stumbled|You kept|(Bull rush|Swim move|Rip move|Spin move)|Pressing|Nobody behind|(Punt|Pooch punt|Field goal) (team|unit)|Fair catch called|Pick |You already|They (snap|need))/;
+const GV_MINE=/^(Screen!|RPO|Read option|Fake (handoff|jet|reverse|punt!|field)|\d+ bit on|Nobody bit|Boot|Counter!|Jet sweep|Double pass|Flea flicker|Good read|Uh oh|Caught it! Follow|Run play:|Rush moves|Hot route|Audible|No audibles|Too loud|Normal tempo|No huddle: (after|you)|Chew clock: slow|Controlling|Now covering|Disguise|Throw:|Pump|Stiff arm|Hit stick|Swat|Time (it|the)|Hands up|Intercept|Diving|Dive|Missed the (dive|swat)|Stumbled|You kept|(Bull rush|Swim move|Rip move|Spin move)|Pressing|Nobody behind|(Punt|Pooch punt|Field goal) (team|unit)|Fair catch called|Pick |You already|They (snap|need)|Juke!|Hurdle!|Ran him over|Stiff-armed|(Jammed|Beaten) at the line|Already pressed|No receiver in reach|Recovering|Halfback pass|He (crashed|sat back)|Pulled it|Handed off right|(Perfect|Good) timing|Pooch punt:|Punt coming|Too far away|The play is called)/;
 const GV_LINE=[
  [/^Timeout! .*/,nm=>nm+' called a timeout. The clock is stopped.'],
  [/^FUMBLE RECOVERY! Run it back!/,'They recovered the fumble - chase him down!'],[/^They recovered the fumble.*/,'FUMBLE RECOVERY! Run it back!'],
  [/You have the ball - run it back\./,'Chase down the returner.'],[/Chase down the returner\./,'You have the ball - run it back.'],
+ [/^INTERCEPTION! Run it back!/,'Intercepted - chase him down!'],[/^Intercepted - chase him down!/,'INTERCEPTION! Run it back!'],
+ [/^Fielded! Run it back\./,'He fields it. Chase him down!'],[/^He fields it\. Chase him down!/,'Fielded! Run it back.'],
+ [/^Scooped it up! Run it back\./,'He picks it up. Chase him down!'],[/^He picks it up\. Chase him down!/,'Scooped it up! Run it back.'],
+ // a question for one of them (gp2Ask in p2.js has the host's words for Player 2's)
+ [/^Touchdown! Kick the extra point or go for two\?/,nm=>nm+' scores! Extra point or go for 2?'],[/^.* scores! Extra point or go for 2\?/,'Touchdown! Kick the extra point or go for two?'],
+ [/^Kickoff\. Kick it deep, or try an onside kick\?/,nm=>nm+' kicks off. Deep, or an onside kick?'],[/^.* kicks off\. Deep, or an onside kick\?/,'Kickoff. Kick it deep, or try an onside kick?'],
+ [/\bTake the touchback or return it\?/,nm=>nm+' decides: touchback or return.'],
  [/^Caught it! Run it back.*/,'They have it. Chase him down!'],[/^They have it\. Chase him down!/,'Caught it! Run it back.'],
  [/^Kickoff! Get under it.*/,'Kickoff! Cover it - get down the field.'],[/^Kickoff! Cover it.*/,'Kickoff! Get under it - press F for a fair catch.'],
  [/^Kickoff fielded in the end zone\..*/,'They fielded it in the end zone.'],
@@ -120,7 +127,7 @@ function gvLog(s){if(typeof s!='string')return s;let t=GV_LOG.get(s);
  if(t==null){if(GV_LOG.size>1200)GV_LOG.clear();t=/\b(your|CPU)\b/i.test(s)?gvTr(s)||s:s;GV_LOG.set(s,t)}return t}
 // something happened that both sides see: Player 2 gets the host's line, in their words
 // (each side has its own line for a new down; what the game puts in front of it, like the walk to the ball, is for both)
-const GV_DOWN=/\d & \d+\. Defense shows .*?costs an audible\.|\S[^.!]* has the ball\. Pick a defense(, then snap)?\./;
+const GV_DOWN=/\d & \d+\. Defense shows .*?costs an audible\.|[^\s.!][^.!]* has the ball\. Pick a defense(, then snap)?\./;
 function gvShare(){
  if(!GV.pv)return;const s=String(G.msg||''),d=GV.base?GV_DOWN.exec(s):null;
  if(d){const p=s.slice(0,d.index).trim(),t=p?gvTr(p):'';GV.pv.G.msg=(t?t+' ':'')+GV.base;return}
@@ -140,6 +147,7 @@ function gvState(){
   const ch=G.ch,kk=P.kk,q=G.penQ;
   if(ch)put(G,'ch',ch.k=='p2'?{k:ch.w}:{k:'gvw'});   // a question for Player 2, or one the host is answering (gvw)
   if(q&&!q.p2)put(G,'penQ',null);
+  if(P.rpoR&&P.rpoR.p2)put(P.rpoR,'dec',0);   // the read is theirs
   if(kk){put(kk,'u',!!kk.p2);if(!kk.p2)put(kk,'m2',null)}
   if(Array.isArray(G.pbp))put(G,'pbp',G.pbp.map(gvLog));
   const s=golState();for(const k of['G.pbOpen','G.pbF','G.pbD','P.aim'])s.m.delete(k);   // (menus and the aim are Player 2's own)
@@ -147,8 +155,11 @@ function gvState(){
  finally{gvUndo(log);gvSwap()}}
 // the league and the settings, from Player 2's side, and the two teams' jerseys as the host sees them
 function gvCast(){
- const log=[];gvPv();gvLeague(log);let c;try{c=JSON.parse(JSON.stringify(golCast()))}finally{gvUndo(log)}
- c.me=1;c.oi=G.opp.i;c.tm={U:{...TEAM.C},C:{...TEAM.U}};return c}
+ const log=[],oi=G.opp.i,look=[oi,0].map(i=>({col:teamCol(i),stad:typeof stadType=='function'?stadType(i):undefined}));
+ gvPv();gvLeague(log);let c;try{c=JSON.parse(JSON.stringify(golCast()))}finally{gvUndo(log)}
+ // (a team without its own colors or stadium gets them by its number, and on Player 2's page the numbers are swapped)
+ const T=c.R.lg&&c.R.lg.t;if(T)[0,oi].forEach((n,k)=>{if(T[n])for(const f in look[k])if(T[n][f]==null)T[n][f]=look[k][f]});
+ c.me=1;c.oi=oi;c.tm={U:{...TEAM.C},C:{...TEAM.U}};return c}
 // sounds, dust and banners noted for the guests: the same, on Player 2's side
 function gvFx(n,a){a=a.slice();if(n=='puff'){a[0]=120-a[0];a[1]=53-a[1]}else if(n=='xBanner')a[2]=a[2]=='good'?'bad':a[2]=='bad'?'good':a[2];return a}
 GOL_FXN.forEach(n=>{const f=globalThis[n];if(typeof f!='function')return;
@@ -233,12 +244,28 @@ function gvSnap(){
  if(G.phase!='play'){if(G.phase!='motion')gvShare();return}
  if(fake)G.msg=`FAKE ${fake=='punt'?'PUNT':'FIELD GOAL'} by ${gp2Nm()}!`;
  // the reads are Player 2's: the CPU doesn't make them
- P.rpoDone=1;if(P.rpoR)P.rpoR.dec=1;
+ P.rpoDone=1;if(P.rpoR){P.rpoR.dec=1;P.rpoR.p2=1}   // (p2: their screen shows the ring on him, gvState)
  const S=P.scx,f=P.pf||{},n=S&&S.kind=='screen'&&S.tg&&S.tg[0]?P.off.indexOf(S.tg[0]):0;
  g.msg=n>0?`Screen! Throw to #${n} (pull toward him, tap him or press ${n}). Blockers are going to the lane.`
   :P.rpoR&&P.rpoR.d?`RPO: watch the ringed ${P.rpoR.d.pos}. He crashes on the run? Pull it and throw. He sits? Let the back have it.`
   :f.rpo?'RPO: pull back on the field (or press 1-5) before the handoff to keep it and throw, or let him run.'
-  :f.opt?'Read option: watch the end. Press Space to keep it with the QB, or do nothing to hand off.':''}
+  :f.opt?'Read option: watch the end. Press Space to keep it with the QB, or do nothing to hand off.'
+  :!feat('plays5')?'':f.boot?(f.tb?'Boot throwback! Roll out, then look back across the field.':'Bootleg! Fake the handoff and roll out.')
+  :f.ctr?'Counter! The back goes one way, then cuts back.':f.fj?'Fake jet! The sweep is a decoy.':''}
+// What the game tells the player with the ball while a play develops (only ever the host: field2.js, trick.js, pe.js,
+// plays4.js). [it happened, their line, 1: the host sees it too]. Compared before and after each step.
+const GV_TIPS=[
+ [()=>P.fleaDone&&P.b.st=='qb',()=>'Flea flicker! Pitched back to the QB - throw it deep!'],
+ [()=>P.hbDone&&P.b.st=='qb',()=>'Halfback pass! Throw it!'],
+ [()=>P.wrpDone&&P.b.st=='qb'&&P.off[0].pos!='QB',()=>'Double pass! Your receiver has it - throw it!'],
+ [()=>P.revDone&&P.b.st=='carry'&&P.pf&&P.b.c===P.off[P.pf.rev],()=>'REVERSE! He has it going the other way!',1],
+ [()=>P.hklDone&&P.b.st=='carry'&&P.pf&&P.pf.hkl&&P.b.c===P.off[P.pf.hkl[1]],()=>'HOOK AND LATERAL!',1],
+ [()=>P.jet&&P.jet.ht!=null,()=>'Jet sweep! Get to the edge.'],
+ [()=>P.paF&&P.paF.mesh,()=>'Fake handoff...'],
+ [()=>P.paF&&P.paF.done,()=>P.paF.bit.length?`${P.paF.bit.length} bit on the fake! Throw it.`:'Nobody bit. Throw it anyway!'],
+ [()=>P.rpoX&&P.rpoR,()=>P.rpoR.crash?'Good read! He crashed - throw it!':'Uh oh, he sat in the lane. Careful where you throw.'],
+ [()=>P.scx&&P.scx.kind=='screen'&&P.scx.run,()=>'Caught it! Follow your blockers.']];
+const gvTips=()=>G&&P&&P.off&&P.b&&G.poss=='C'&&G.phase=='play'&&!P.over&&!P.kr?GV_TIPS.map(t=>!!t[0]()):null;
 // a kick by Player 2: the game gives it the kick meter (kUser), and their taps stop it, not the host's
 function gvKick(fn){GV.kick=1;try{fn()}finally{GV.kick=0}if(P&&P.kk&&G.phase=='kick')P.kk.p2=1;if(GV.pv)GV.pv.G.msg=''}
 {const f=kUser;kUser=function(...a){return GV.kick?true:f.apply(this,a)}}
@@ -286,20 +313,27 @@ function gvStick(){
 {const f=xCpuSlide;xCpuSlide=function(...a){if(gp2Live()&&G.poss=='C')return;return f.apply(this,a)}}
 // their defender: when the game moves him this frame and the stick is held, he goes where the stick points instead
 {const f=mv;mv=function(p,tx,ty,sp,dt,...a){const m=GV.mvp;if(!m||p!==m.p||GV.as)return f.call(this,p,tx,ty,sp,dt,...a);
- if(m.n++)return;return f.call(this,p,p.x+m.x*5,p.y+m.y*5,p.spd*m.k,dt)}}
+ // (a play that reads him or fakes him out puts him back where he was and moves him itself, the host's man too: plays4.js)
+ if(m.n++)return p.x===m.x0&&p.y===m.y0?f.call(this,p,tx,ty,sp,dt,...a):undefined;return f.call(this,p,p.x+m.x*5,p.y+m.y*5,p.spd*m.k,dt)}}
 if(typeof dvAI=='function'){const f=dvAI;dvAI=function(...a){const c=gp2Live()&&!GV.as&&G.poss=='U'&&GV.pv?GV.pv.cd:null;if(!c)return f.apply(this,a);   // he only dives when told to
  const d=c.dvcd;c.dvcd=99;try{return f.apply(this,a)}finally{c.dvcd=(d||0)-(+a[0]||0)}}}
+// your own defender is left alone by two things the game does for the others, Player 2's too: blockers downfield don't
+// pick him out (wbPost, more3.js), and he isn't sent after the QB when nobody is in his zone (stats2.js; step, below)
+const gvMan=()=>gp2Live()&&!GV.as&&G&&G.poss=='U'&&GV.pv&&P&&P.def&&P.def.includes(GV.pv.cd)?GV.pv.cd:null;
+if(typeof wbPost=='function'){const f=wbPost;wbPost=function(...a){const c=gvMan();if(!c||c.eng||c.gone)return f.apply(this,a);
+ c.gone=1;try{return f.apply(this,a)}finally{c.gone=0}}}
 // holding on to the ball (Shift)
 if(typeof mSecure=='function'){const f=mSecure;mSecure=function(p,...a){return gp2Live()&&!GV.as&&p&&p.t=='C'?!!GP2.sh&&feat('secure'):f.call(this,p,...a)}}
 {const f=step;step=function(dt,...a){if(!gp2Live()||GV.as||!P||!P.off)return f.call(this,dt,...a);
- let k=null;try{k=gvBefore(dt)}catch(e){console.error(e)}
- try{return f.call(this,dt,...a)}finally{GV.mvp=null;try{gvAfter(dt,k)}catch(e){console.error(e)}}}}
+ let k=null,t=null;const P0=P;try{k=gvBefore(dt);t=gvTips()}catch(e){console.error(e)}const z=gvMan(),z0=z&&!z.hunt?[z.rush,z.zone,z.cool]:null;
+ try{return f.call(this,dt,...a)}finally{GV.mvp=null;if(z0&&z.hunt){[z.rush,z.zone,z.cool]=z0;z.hunt=0}try{gvAfter(dt,k);const u=t&&P===P0?gvTips():null;
+  if(u)u.forEach((on,i)=>{if(on&&!t[i]){const m=GV_TIPS[i][1]();gvPv().G.msg=m;if(GV_TIPS[i][2])G.msg=m}})}catch(e){console.error(e)}}}}
 function gvBefore(dt){
  gvPv();gvCd();const b=P.b,s=gvStick(),v=GV.pv,O=P.off,q=O[0];
  if(P.kf&&G.poss=='C'){P.kf.cpuD=1;P.koDec=1}   // fair catch, and the knee in the end zone: Player 2's call
  let me=null;
  if(b.st=='loose')me=G.poss=='U'?v.cd:O.filter(p=>!p.gone&&!p.fall).reduce((a,p)=>!a||dist(p,b)<dist(a,b)?p:a,null);else if(G.poss=='U')me=v.cd;
- if(me&&s[2]&&!me.fall&&!me.gone&&!me.eng&&!(me.dvd>0)){const df=v.df&&performance.now()<v.df.u?v.df.s||1:1;GV.mvp={p:me,x:s[0],y:s[1],k:b.st=='loose'?1:1.05*(me.hs>0?1.4:1)*df,n:0}}
+ if(me&&s[2]&&!me.fall&&!me.gone&&!me.eng&&!(me.dvd>0)){const df=v.df&&performance.now()<v.df.u?v.df.s||1:1;GV.mvp={p:me,x:s[0],y:s[1],k:b.st=='loose'?1:1.05*(me.hs>0?1.4:1)*df,n:0,x0:me.x,y0:me.y}}
  if(G.poss!='C'||P.kr||!q)return null;
  const f=P.pf||{};if(f.opt&&P.t+dt>=.43)P.optDone=1;if(f.hkl&&P.t+dt>=1.25)P.hklDone=1;
  const at=GV.aim&&performance.now()-GV.aim.t<700&&b.st=='qb'?GV.aim:null;
@@ -378,8 +412,39 @@ function gvCastIn(m){
  GV.oi=m.me?m.oi|0:0;GV.tm=m.me&&m.tm?m.tm:null;if(m.me&&m.OPT)gvOpt(m.OPT);GV.sig=''}
 {const f=uniforms;uniforms=function(...a){const r=f.apply(this,a);
  if(GOL.role=='guest'&&GV.tm&&String(OPT.cb)!='1')for(const s of['U','C'])if(GV.tm[s]&&TEAM[s])Object.assign(TEAM[s],GV.tm[s]);return r}}
+// The host's page is in two-player mode, this one isn't (its keyboard has one player). What that changes on the screen is
+// the same here: the play clock shows on defense too, and nobody steers a player while a kick is in the air (no ring).
+if(typeof pclShow=='function'){const f=pclShow;pclShow=function(...a){if(GOL.role!='guest')return f.apply(this,a);
+ const o=OPT.p2;OPT.p2=1;try{return f.apply(this,a)}finally{OPT.p2=o}}}
+if(typeof kmOK=='function'){const f=kmOK;kmOK=function(...a){return GOL.role=='guest'?false:f.apply(this,a)}}
 // the league as the host numbers it (the lobby talks about teams by number)
 function gvTeams(T){if(GOL.role!='guest'||!GV.oi||!T[GV.oi])return T;const a=T.slice();a[0]=T[GV.oi];a[GV.oi]=T[0];return a}
+
+// ---------- guest: the same stadium ----------
+// Some of a stadium's looks are picked by the home team's league number (who sits where, the stripes, the shade of the
+// grass), and on this page the two teams have swapped numbers. gvReal runs fn with the host's numbers.
+let GVR=0;
+function gvReal(fn){
+ const T=R&&R.lg&&R.lg.t,i=GV.oi;if(GVR||GOL.role!='guest'||!i||!G||!T||!T[i])return fn();
+ const g=G,h=g.home,a=T[0],b=T[i];GVR=1;T[0]=b;T[i]=a;g.home=gvSide(h);
+ try{return fn()}finally{T[0]=a;T[i]=b;g.home=h;GVR=0}}
+const gvNo=i=>GOL.role=='guest'&&GV.oi?i===0?GV.oi:i===GV.oi?0:i:i;
+for(const n of['buildStands','pcsBuild','mTurf','fLv']){const f=globalThis[n];if(typeof f=='function')globalThis[n]=function(...a){return gvReal(()=>f.apply(this,a))}}
+// what the host's stadium upgrades add (the ribbon and video boards, the banners: field2.js): in the host's colors,
+// and with the host's points first, as on the host's screen
+for(const n of['fRibbon','fStadium']){const f=globalThis[n];if(typeof f=='function')globalThis[n]=function(...a){
+ if(GVR||GOL.role!='guest'||!GV.oi||!G)return f.apply(this,a);const g=G,sc=g.sc,u=TEAM.U,c=TEAM.C;TEAM.U=c;TEAM.C=u;if(sc)g.sc=[sc[1],sc[0]];
+ try{return gvReal(()=>f.apply(this,a))}finally{TEAM.U=u;TEAM.C=c;g.sc=sc}}}
+if(typeof stadBuild=='function'){const f=stadBuild;stadBuild=function(t,i,...a){const n=gvNo(i);return gvReal(()=>f.call(this,t,n,...a))}}
+// The stripes in the end zones (more.js, drawField: straight at your end, straight or slanted by number at theirs). Here
+// the host's end is on the right, so when theirs is slanted the two ends trade. (Between its clip and its restore, every
+// second point is the far end of a stripe: 10 yards lower when it is slanted.)
+{const f=drawField;drawField=function(...a){
+ if(GOL.role!='guest'||!GV.oi||hsh(GV.oi)%2==0)return f.apply(this,a);
+ const C2=CanvasRenderingContext2D.prototype,p=P2;let n=0,on=0,y0=null;
+ X.clip=function(...c){on=1;n++;y0=null;return C2.clip.apply(this,c)};X.restore=function(){on=0;return C2.restore.call(this)};
+ P2=function(x,y,...z){if(on){if(y0==null)y0=y;else{y=n==1?y0+10:y0;y0=null}}return p(x,y,...z)};
+ try{return f.apply(this,a)}finally{delete X.clip;delete X.restore;P2=p}}}
 
 // the end of every click and key: tell the host
 const gvPre=()=>G&&P&&G.phase=='pre'&&!G.ch;

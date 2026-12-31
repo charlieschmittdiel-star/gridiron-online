@@ -3,6 +3,8 @@
 // CVG says which values of the game belong to a side, to a person, or are places on the pitch; below it, the rules that
 // have to run on the right person's side: set pieces, penalties, kick-offs, headers.
 const CVG={W:105,H:68,mrate:1,
+ // how fast a player gets going (up) and stops (moveAll in sc-move2.js), meters per second each second
+ acc:(e,up)=>(up?2:2.6)*(8+((e.p.sk.acc||60)-60)*.08),
  // two values each, one per team / a team's number / objects with a team's number in k
  pair:['sc','dir','tm','bench','subs','slots','poss','tac','talk','xg'],side:['lastTeam'],kof:['sp','spPost','cel'],ball:[],
  // one person's own: his meters, his messages and hints, whether he steers, his kick-off, his header
@@ -120,6 +122,9 @@ function cvCoach(c){
  if(c.pi&&typeof c.pi=='object')for(const k of Object.keys(c.pi).slice(0,60)){const p=c.pi[k],q={};if(id(k)==null||!p||typeof p!='object')continue;for(const f in CC_PI)if(typeof p[f]=='string'&&Object.hasOwn(CC_PI[f][1],p[f]))q[f]=p[f];o.pi[+k]=q}
  const s=c.sp&&typeof c.sp=='object'?c.sp:{};for(const k of['corner','fk','pen'])if(id(s[k])!=null)o.sp[k]=+s[k];
  if(s.cplay=='mix'||CPLAYS.some(x=>x[0]===s.cplay))o.sp.cplay=s.cplay;if(c.cap!=null)o.cap=id(c.cap);return o}
+
+// drawn with the host's team numbers: the same building on both screens
+cvReals(['drawStadium','drawPitch','c4Backdrop','drawIntro']);
 
 // ---------- rules, each on the side of the person it is about ----------
 cvBy(['give','passTo','shoot','headShot','tackle','skill','finesse','penStart','homeSpot'],cvT,cvHide);

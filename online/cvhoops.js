@@ -3,6 +3,8 @@
 // CVG says which values of the game belong to a side, to a person, or are places on the court; below it, the rules that
 // have to run on the right person's side.
 const CVG={W:94,H:50,mrate:1,
+ // how fast a player gets going and stops (moveAll in h-game.js), feet per second each second
+ acc:e=>78+((e.p.sk.acc||60)-60)*.75,
  // two values each, one per team / a team's number / objects with a team's number in k / the same on the ball
  pair:['sc','tf','to','dir','tm','bench','rot','qs','calls','plan','znB','spPos'],side:['poss','lastTouch','tipWin'],kof:['run','oobNext','swat'],ball:['k','lt','reb'],
  // one person's own: his meter, his messages and hints, whether he steers
@@ -12,6 +14,8 @@ const CVG={W:94,H:50,mrate:1,
  as:[true,undefined],priR:['offer','cset'],keep:['subSwap','callTO'],local:/^KeyH$/,
  // messages about what you did yourself (nobody else gets them)
  mine:/^(Perfect (release|layup|dunk)|Offense:|Defense:|Coach:|You can call|Screen called off|5 seconds:)|sets a screen$|comes to set a screen/,
+ // a message that says something else to each: [this side's words, the other's]
+ two(t){if(!/still your ball/.test(t))return null;const w=['Out of bounds, still your ball','Out of bounds, still their ball'];return G.oobNext&&G.oobNext.k===1?w.reverse():w},
  flip(g,v){
   const r=g.b&&g.b.shotRef;if(r&&!(g.shots||[]).includes(r))r.k=cvK(r.k);
   const x=v.x,d=x.DT||(x.DT={});for(const k of['down','up','eat']){const a=DT[k];DT[k]=d[k];d[k]=a}   // the double tap (h-shot3.js)
@@ -73,6 +77,9 @@ const CVG={W:94,H:50,mrate:1,
   if(raw.ft){if(G.ft){if(!G.ft.meter)G.ft.meter={t};G.ft.meter.t=t}return}
   if(!G.meter)G.meter=golDec(raw);G.meter.t=t},
  meterHold(t){if(G.meter){G.meter.t=t;return true}if(G.ft&&G.ft.meter){G.ft.meter.t=t;return true}return false}};
+
+// drawn with the host's team numbers: the same building on both screens
+cvReals(['drawArena','drawCourt','drawBody']);
 
 // ---------- rules, each on the side of the person it is about ----------
 cvBy(['offAI','defAI','shoot','passTo','catchBall','stealTry','pumpFake','startMove','mvResolve','counter','dunkGo','ctStart','intFoul','poke'],cvT);

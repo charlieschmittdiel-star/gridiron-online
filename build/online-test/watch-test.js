@@ -56,8 +56,9 @@ const SECS=+arg('--secs',30),SHOTS=arg('--shots',null);
  const gone=await g.evaluate(()=>$('golov').style.display=='none');
  check(sign=='Hosty is in the menus...'&&gone,'"in the menus" sign while the host has a menu open, gone after',sign);
  // the host closes the room
- await h.evaluate(()=>{GOL.mini=0;golUI()});await h.click('#golx');await g.waitForTimeout(2500);
- const after=await g.evaluate(()=>({q:location.search,note:(document.querySelector('#golp .gols')||{}).textContent||'',w:document.body.classList.contains('golw')}));
+ await h.evaluate(()=>{GOL.mini=0;golUI()});await h.click('#golx');let after={q:'',note:''};
+ // (the page loads again: that takes a few seconds on a busy computer)
+ for(const t0=Date.now();Date.now()-t0<15000&&!/closed the room/.test(after.note);await g.waitForTimeout(100))after=await g.evaluate(()=>({q:location.search,note:(document.querySelector('#golp .gols')||{}).textContent||'',w:document.body.classList.contains('golw')})).catch(()=>after);
  // (closing the room on purpose says goodbye first, so the guest is told so and doesn't try to reconnect: rejoin.js)
  check(after.q.includes('bye=closed')&&!after.w&&/closed the room/.test(after.note),'guest page starts fresh when the host closes the room',after.note);
  const back=await career(g);check(back==mine,"guest's own career is untouched",back);

@@ -40,6 +40,8 @@ const GOL={role:null,name:'',
  pbpL:undefined,lastP:null,recT:-1};
 const golKeep=k=>!!k&&k[0]!='_'&&!GOL_SKIP.has(k);
 const golR2=v=>Number.isInteger(v)?v:Math.round(v*100)/100;
+// the clocks: shown rounded up to a second, so sent rounded up too (54.003 as 54.00 would read a second less there)
+const golUp=v=>typeof v=='number'&&isFinite(v)?Math.ceil(v*100-1e-6)/100:v;
 
 // ---------- turning the game into plain data (host) ----------
 // refs: player on the field -> 'o3' / 'd5', career player (from R.pl) -> 'r' + id, and G and P themselves. Inside another
@@ -61,8 +63,8 @@ function golState(){
  GOL.castPl.forEach(r=>refs.set(r,'r'+r.id));if(G)refs.set(G,'G');if(P)refs.set(P,'P');   // (a throw keeps a link to P)
  P&&P.off&&P.off.forEach((p,i)=>refs.set(p,'o'+i));P&&P.def&&P.def.forEach((p,i)=>refs.set(p,'d'+i));
  const put=(k,v)=>{let e=golEnc(v,refs,path,0);if(e===undefined)e=null;m.set(k,[JSON.stringify(e),e])};
- if(G){for(const k in G)if(golKeep(k)&&!GOL_SKIP_G.has(k))put('G.'+k,G[k]);if(G.rp)put('G.rp',golRpNote(G.rp))}
- if(P){for(const k in P)if(golKeep(k)&&!GOL_SKIP_P.has(k)&&k!='off'&&k!='def')put('P.'+k,P[k]);
+ if(G){for(const k in G)if(golKeep(k)&&!GOL_SKIP_G.has(k))put('G.'+k,k=='clk'?golUp(G[k]):G[k]);if(G.rp)put('G.rp',golRpNote(G.rp))}
+ if(P){for(const k in P)if(golKeep(k)&&!GOL_SKIP_P.has(k)&&k!='off'&&k!='def')put('P.'+k,k=='pcl'?golUp(P[k]):P[k]);
   const each=(arr,c)=>(arr||[]).forEach((p,i)=>{for(const k in p){if(!golKeep(k)||k=='x'||k=='y'||k=='fa')continue;
    let v=p[k];if(typeof v=='number'){if(v<0&&GOL_TIMERS.has(k))v=-1;else if(GOL_ROUGH[k])v=Math.round(v*GOL_ROUGH[k])/GOL_ROUGH[k]}
    put(c+i+'.'+k,v)}});
@@ -133,8 +135,8 @@ function golFxRun(fx){
 
 // ---------- drawing what the host sends (guest) ----------
 // Text from the host ends up in this page's menus and labels, some built as HTML. So no text from the host may carry
-// the characters HTML (or an onclick="...('...')") needs: < > " ` go, ' becomes ’ (names like O'Neil still read right).
-const golTxt=t=>t.replace(/[<>"`]/g,'').replace(/'/g,'\u2019');
+// the characters HTML (or an onclick="...('...')") needs: < > " ` go, ' becomes ’ and a "quote" “quote” (names like O'Neil still read right).
+const golTxt=t=>t.replace(/"([^"<>]*)"/g,'\u201c$1\u201d').replace(/[<>"`]/g,'').replace(/'/g,'\u2019');
 function golClean(v){
  if(typeof v=='string')return golTxt(v);if(!v||typeof v!='object')return v;
  if(Array.isArray(v))return v.map(golClean);
@@ -192,15 +194,23 @@ function golFresh(){
  if(!G||!G.opp)return;
  try{LU=lineup(0);LUc=lineup(G.opp.i)}catch(e){}
  try{if(typeof uniforms=='function')uniforms()}catch(e){}}
+// After an interception or a fumble the play goes on, but the two teams trade places in the lists (P.off, P.def).
+// golIds: the players in an update's list, by id (ids: those in the update before it; the same list if nobody moved).
+function golIds(m,ids){
+ if(m._ids!==undefined)return m._ids||ids;let r=null;
+ for(let i=0;i<m.s.length;i+=2){const k=/^([od])(\d+)\.pid$/.exec(m.s[i]);if(k){r=r||ids.slice();r[(k[1]=='o'?0:m.no)+ +k[2]]=m.s[i+1]}}
+ m._ids=r&&r.join()!==ids.join()?r:null;return m._ids||ids}
+// ... and where each player we show is in the next update (-1: gone), so everybody glides to his own next place
+function golMoved(nx,pl){const now=pl.map(p=>p.pid),n=golIds(nx,now);return n===now?null:now.map(id=>n.indexOf(id))}
 // glide everyone between the update we are showing and the next one
 function golLerp(nx,rt){
  const a=GOL.cur.pos;if(!a||!P||!P.off)return;
  const c=GOL.cur,pl=[...P.off,...P.def],same=nx&&nx.gg===c.gg&&nx.pg===c.pg&&nx.tm>c.tm;let b=null,k=0;
  if(same)k=Math.min(1,Math.max(0,(rt-c.tm)/(nx.tm-c.tm)));
  if(same&&(!nx.pos||nx.pos.length===a.length))b=nx.pos||a;
- const mix=(u,v)=>v==null?u:u+(v-u)*k;
- pl.forEach((p,i)=>{const j=i*3;let x=a[j],y=a[j+1],f=a[j+2];
-  if(b){x+=(b[j]-x)*k;y+=(b[j+1]-y)*k;let df=b[j+2]-f;df=Math.atan2(Math.sin(df),Math.cos(df));f+=df*k}
+ const mix=(u,v)=>v==null?u:u+(v-u)*k,to=b&&b!==a?golMoved(nx,pl):null;
+ pl.forEach((p,i)=>{const j=i*3,n=to?to[i]*3:j;let x=a[j],y=a[j+1],f=a[j+2];
+  if(b&&n>=0){x+=(b[n]-x)*k;y+=(b[n+1]-y)*k;let df=b[n+2]-f;df=Math.atan2(Math.sin(df),Math.cos(df));f+=df*k}
   p.x=x;p.y=y;p.fa=f});
  const j=pl.length*3;if(P.b&&a.length>j+2){let x=a[j],y=a[j+1],t=a[j+2];if(b){x+=(b[j]-x)*k;y+=(b[j+1]-y)*k;if(b[j+2]>=t)t+=(b[j+2]-t)*k}
   P.b.x=x;P.b.y=y;if(typeof P.b.t=='number')P.b.t=t}

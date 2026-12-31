@@ -41,6 +41,8 @@ const GOL={role:null,name:'',
  evq:[],rpf:null,pbpL:undefined};
 const golKeep=k=>!!k&&k[0]!='_';
 const golR2=v=>Number.isInteger(v)?v:Math.round(v*100)/100;
+// the clocks, sent the way they are shown (the game clock rounded down, the shot clock up), so a stopped one reads the same
+const golClk=(k,v)=>typeof v!='number'||!isFinite(v)?v:k=='clk'?Math.floor(v*1000+1e-6)/1000:k=='shot'?Math.ceil(v*100-1e-6)/100:v;
 const golGameOn=()=>!!G&&!!G.ent&&!$('gamewrap').hidden;
 
 // ---------- turning the game into plain data (host) ----------
@@ -69,7 +71,7 @@ function golState(){
  refs.set(G,'G');const ids=ents.map(e=>{const n=golEid(e);refs.set(e,'e'+n);return n});
  const put=(k,v,q)=>{let e=golEnc(v,refs,path,0,q);if(e===undefined)e=null;if(GOL.tr&&e!==null)e=GOL.tr(k,e);m.set(k,[JSON.stringify(e),e])};
  put('ents',ids);   // first: who is on the court, so the links that follow find them
- for(const k in G)if(golKeep(k)&&k!='ent'&&k!='b'&&!GOL_SKIP_G.has(k)&&!(GOL.skip&&GOL.skip.has(k)))put('G.'+k,G[k],GOL_ROUGH_G[k]);
+ for(const k in G)if(golKeep(k)&&k!='ent'&&k!='b'&&!GOL_SKIP_G.has(k)&&!(GOL.skip&&GOL.skip.has(k)))put('G.'+k,golClk(k,G[k]),GOL_ROUGH_G[k]);
  // the ball, without where it is (that goes in pos)
  if(G.b){const b={};for(const k in G.b)if(k!='x'&&k!='y'&&k!='z')b[k]=G.b[k];put('G.b',b,GOL_ROUGH_G.b)}
  if(G.rp&&Array.isArray(G.rp.fr))put('G.rp',golRpNote(G.rp));
@@ -143,7 +145,7 @@ function golFxGuest(dt){
 // ---------- drawing what the host sends (guest) ----------
 // Text from the host ends up in this page's menus and labels, some built as HTML. So no text from the host may carry
 // the characters HTML (or an onclick="...('...')") needs: < > " ` go, ' becomes ’ (names like O'Neil still read right).
-const golTxt=t=>t.replace(/[<>"`]/g,'').replace(/'/g,'’');
+const golTxt=t=>t.replace(/"([^"<>]*)"/g,'\u201c$1\u201d').replace(/[<>"`]/g,'').replace(/'/g,'’');
 function golClean(v){
  if(typeof v=='string')return golTxt(v);if(!v||typeof v!='object')return v;
  if(Array.isArray(v))return v.map(golClean);

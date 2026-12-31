@@ -69,28 +69,45 @@ function gp2Stick(){
 // ---------- your own player moves at once (guest) ----------
 // Everything on a guest's screen is shown 110 ms in the past, and the host only hears your stick half a ping later, so
 // without help your player would answer your keys about 150-250 ms late. So, on your screen only, your player (the ring
-// at his feet) is moved ahead: from the newest place the host sent, as far as your stick takes him at his top speed in the time
-// the host is behind (the ping, plus how old that update is). Each frame he moves with your stick and is eased toward
+// at his feet) is moved ahead: from the newest place the host sent, by the steps your stick made him take in the
+// time the host is behind (the ping, plus how old that update is). Each frame he moves with your stick and is eased toward
 // that spot, so a wrong guess (a collision, a steal) fades away instead of jumping. Nothing of this goes to the host,
 // whose game is still the only real one. (Football's gp2Pred, for the court games.)
 function gp2Pred(now){
+ if(now-GP2.pt>300)GP2.pr=GP2.po=null;   // (back from another tab: start again from where he is)
  const dt=Math.min(.05,Math.max(0,(now-(GP2.pt||now))/1000));GP2.pt=now;
  const me=gp2Mine()&&GP2.act&&G&&G.ctl&&!G.rp&&G.phase=='live'&&!G.paused&&G.ent?G.ctl:null;let r=GP2.pr;
  const i=me?G.ent.indexOf(me):-1;
- if(i<0){   // not steering anyone: let a guess left over fade back over a moment
-  if(r&&r.p&&G&&G.ent&&G.ent.includes(r.p)&&(r.fade=(r.fade||0)+dt)<.3){const k=Math.min(1,dt*10);r.x+=(r.p.x-r.x)*k;r.y+=(r.p.y-r.y)*k;gp2Put(r.p,r.x,r.y)}
-  else GP2.pr=null;return}
+ // not steering him any more (a pass, a switch): the guess fades back to where he really is, over a moment
+ if(r&&(i<0||r.p!==me)){GP2.po=r;r.fade=0;r=GP2.pr=null}
+ const o=GP2.po,q=o&&o.p;
+ if(o){if(q===me||!G||!G.ent||!G.ent.includes(q)||(o.fade+=dt)>=.35)GP2.po=null;else{const k=Math.min(1,dt*10);o.x+=(q.x-o.x)*k;o.y+=(q.y-o.y)*k;gp2Put(q,o.x,o.y)}}
+ if(i<0)return;
  // the newest place the host sent (the queue holds what is not shown yet)
  let n=null;for(let j=GOL.q.length-1;j>=0;j--){const m=GOL.q[j];if(m.idle||m.gg!==GOL.cur.gg||m.eg!==GOL.cur.eg)break;if(m.pos){n=m;break}}
  const pos=n?n.pos:GOL.cur.pos,tm=n?n.tm:GOL.cur.tm;if(!pos||pos.length<i*4+4)return;
  const lead=Math.min(.45,((NET.rtt==null?100:NET.rtt)+Math.max(0,now-GOL.off-tm))/1000);
- if(!r||r.p!==me)r=GP2.pr={p:me,x:me.x,y:me.y};r.fade=0;
+ if(!r)r=GP2.pr={p:me,x:me.x,y:me.y,vx:+me.vx||0,vy:+me.vy||0,on:-1e9,h:[],f:1,at:[]};
  // standing still to shoot (the meter is up), or in the air: the host's game moves him, not the stick
  const s=gp2Stick(),sm=Math.hypot(s[0],s[1]),busy=G.meter&&G.meter.e===me||(me.z||0)>.3||me.stun>0||!!(CVG.busy&&CVG.busy(me));
- let vx=+me.vx||0,vy=+me.vy||0;
- if(sm>.2&&!busy){let sp=8;try{sp=topSpd(me)}catch(e){}vx=s[0]/sm*sp;vy=s[1]/sm*sp;r.x+=vx*dt;r.y+=vy*dt}
- const tx=pos[i*4]+vx*lead,ty=pos[i*4+1]+vy*lead,dx=tx-r.x,dy=ty-r.y;
- if(busy||dx*dx+dy*dy>16){r.x=tx;r.y=ty}else{const k=Math.min(1,dt*6);r.x+=dx*k;r.y+=dy*k}
+ // he gets going and stops as fast as in the host's game (letting go counts as steering until the host has heard of it)
+ // (r.go: since when he has been going this way, so "held up" isn't judged before the host's game has had time to answer)
+ if(sm>.2&&!busy){const d=s[0]/sm*(r.dx||0)+s[1]/sm*(r.dy||0);if(now-r.on>60||d<.5){r.go=now;r.dx=s[0]/sm;r.dy=s[1]/sm}r.on=now}
+ if(!busy&&now-r.on<lead*1000+170){let sp=8;try{sp=topSpd(me)*(me.spr?1.15:1)}catch(e){}
+  const k=sm>.2?sp/sm:0,ax=s[0]*k-r.vx,ay=s[1]*k-r.vy,m=CVG.acc(me,sm>.2)*dt/Math.max(1e-6,Math.hypot(ax,ay));r.vx+=ax*Math.min(1,m);r.vy+=ay*Math.min(1,m)}
+ else{r.vx=+me.vx||0;r.vy=+me.vy||0}
+ // held up in the host's game (a body in his way, backing somebody down, a picked-up ball)? Then he got less far there
+ // than these steps say: r.f is how much of them really happens, and he slows down here too
+ const h=r.h,ago=now-lead*1000,to=t=>{let x=0,y=0;for(const q of h)if(q[0]<=t){x=q[3];y=q[4]}return[x,y]},z=h[h.length-1]||[0,0,0,0,0];
+ h.push([now,r.vx*dt,r.vy*dt,z[3]+r.vx*dt,z[4]+r.vy*dt]);while(now-h[0][0]>900&&h.length>1)h.shift();
+ if(tm!==r.tm){r.tm=tm;const c=to(ago),A=r.at;A.push([tm,pos[i*4],pos[i*4+1],c[0],c[1]]);while(A.length>2&&tm-A[1][0]>=140)A.shift();
+  const o=A[0],wx=c[0]-o[3],wy=c[1]-o[4],w=Math.hypot(wx,wy),t=(tm-o[0])/1000;
+  const f=now-r.on<60&&now-r.go>lead*1000+190&&!busy&&t>.09&&w>t*2.5?Math.max(.1,Math.min(1,((pos[i*4]-o[1])*wx+(pos[i*4+1]-o[2])*wy)/(w*w))):1;r.f+=((f>.7?1:f)-r.f)*.6}
+ r.x+=r.vx*r.f*dt;r.y+=r.vy*r.f*dt;
+ // where he is by now: the newest place the host sent, plus the steps since then the host hadn't heard of
+ let tx=pos[i*4],ty=pos[i*4+1];for(const q of h)if(q[0]>ago){tx+=q[1]*r.f;ty+=q[2]*r.f}
+ const dx=tx-r.x,dy=ty-r.y;
+ if(dx*dx+dy*dy>64){r.x=tx;r.y=ty}else{const k=Math.min(1,dt*(busy?14:6));r.x+=dx*k;r.y+=dy*k}   // (busy: soon, but without a jump)
  gp2Put(me,r.x,r.y)}
 // show a player somewhere else, the ball at his feet or in his hands going along
 function gp2Put(p,x,y){

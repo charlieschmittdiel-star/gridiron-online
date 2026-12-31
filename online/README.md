@@ -243,6 +243,8 @@ back, not one that was forgotten (that shows as something drawn on the wrong sid
   buttons and its "PLAYER 2: I J K L" sign are taken off the host's screen (they are for two people on one keyboard).
 - **While the ball is live** the game runs the host's way round, and Player 2's stick (`gvStick`) moves their
   quarterback, ball carrier or defender as yours are moved: `cpuQB`, `cpuRun` and `mv` are wrapped for them.
+- **Your own defender** is left alone by what the game does for the other ten (`p===cd` in its files). Player 2's is
+  `gvMan()`: a new rule of that kind has to skip him too.
 - **Lines** ("They take over in your end") are written for one side; `gvTr` says them from the other. Lines that are only
   for the player who did something (`GV_MINE`) are not passed on.
 
@@ -265,8 +267,8 @@ screen: the tap carries what the meter showed (`ktap`), and the host uses that v
 **Your own player moves at once** (`gp2Pred`). Everything else on a guest's screen is 110 ms in the past (the smoothing)
 and the host hears the stick half a ping later, so without help Player 2's player would answer about 150-250 ms late.
 On Player 2's screen only, their player (and the ball in his hands) is moved ahead: from
-the newest place the host sent, as far as the stick takes him in the time the host is behind (the ping plus how old
-that update is), turning and slowing the way the game moves him (`mv` in `game.js`). Each frame he moves with the
+the newest place the host sent, by the steps the stick made him take in the time the host is behind (the ping plus how
+old that update is), turning and slowing the way the game moves him (`mv` in `game.js`). Each frame he moves with the
 stick and is eased toward that spot, so a wrong guess (a tackle, a collision) fades out instead of jumping, and when
 the play ends he glides back. Nothing of it goes to the host, whose game stays the only real one; replays record what
 the host sent. In the test, with a ping of about 100 ms: the QB moves about 30 ms after the key (about 200 ms without), and
@@ -354,8 +356,9 @@ the referee's spot and the ball's trail), so they needed no "keep the rules apar
   football, and leaving reloads the page.
 - **Player 2** (cp2.js) holds the seat and sends the stick; `gameTick()` (called every frame on the host) keeps Player 2 on a
   player of team 1 (`G.ctl2`). On their own screen their player is moved ahead of the host's updates (`gp2Pred`, like
-  football's): from the newest place the host sent, as far as the stick takes him at his top speed in the time the host is
-  behind, eased so a wrong guess fades out. Not while he shoots (the meter is up) or is in the air.
+  football's): from the newest place the host sent, by the steps the stick made him take in the time the host is behind,
+  speeding up and stopping as in the host's game (`CVG.acc`), eased so a wrong guess fades out. If the host's game holds him
+  up (a body in his way), he slows down here too. Not while he shoots (the meter is up) or is in the air.
 - **Two normal screens** (cview.js). Both games only know one "you": team 0, `G.ctl`, `G.meter`, `KEYS`. So the host turns the
   game around, in place, whenever something is about Player 2, runs the game's own code, and turns it back: `cvIn(1, fn)`.
   `cvFlip` swaps the teams and everything a person has of their own (`CVG.priv`: meters, messages, what they steer; their keys
@@ -377,6 +380,7 @@ the referee's spot and the ball's trail), so they needed no "keep the rules apar
 `build/online-test/` runs a host and guests in hidden browsers with a local PeerJS server (no internet needed):
 `watch-test.js` checks watching (milestone 1), `fx-test.js` checks replays, pop-ups and sounds on the guest,
 `p2-test.js` checks playing as Player 2 (milestone 2) and that neither side's calls show up on the other's screen,
+`same-test.js` sets the same football plays up for both players and compares (turnovers, defenders, blocks, moving with lag),
 `p2view-test.js --part a|b` checks Player 2's screen (turning the game around, lines, kicks, returns, penalties, tips, the menu), `m3-test.js` checks Player 2's snaps and coach's calls
 (milestone 3), `rejoin-test.js` checks dropped connections, `lobby-test.js` the lobby and the friendly, `social-test.js`
 chat, notes and evening out lag, `relay-test.js` checks the relay fallback, relay logins from a web address
