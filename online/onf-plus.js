@@ -95,7 +95,7 @@ async function onfStartMore(){const b=$('onfst');if(!b||$('onffile')||!$('onfcd'
  // leagues that were handed to somebody else: this copy is only a spare
  try{for(const x of await olList())if(x.info.moved)document.querySelectorAll('#onfov td.onfcode').forEach(e=>{if(e.textContent==x.code)e.parentElement.querySelector('.small').textContent=`old copy: ${x.info.moved} hosts it now`})}catch(e){}}
 {const f=onfStart;onfStart=async function(...a){const r=await f.apply(this,a);onfStartMore();return r}}
-setTimeout(onfStartMore,400);setTimeout(onfStartMore,1500);   // (the first start screen is drawn before this file loads)
+{let n=0;const t=setInterval(()=>{onfStartMore();if($('onffile')||ONF.on||++n>150)clearInterval(t)},200)}   // (the first start screen may be drawn before this file loads, or, on a slow computer, a good while after)
 {const f=onfOpenSave;onfOpenSave=async function(code){try{const v=await mlGet(onfSaveKey(code));if(v&&v.info&&v.info.moved&&!confirm(`${v.info.moved} hosts this league now, so this copy is out of date. Open it anyway?`))return onfStart()}catch(e){}return f(code)}}
 
 // ---------- handing the league to another player's computer ----------

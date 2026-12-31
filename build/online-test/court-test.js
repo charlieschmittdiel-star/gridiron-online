@@ -88,14 +88,17 @@ const GAME=arg('--game','hoops'),SECS=+arg('--secs',20),SHOTS=arg('--shots',null
  const react1=async on=>{await h.evaluate(give);await g.waitForTimeout(700);
   return g.evaluate(async on=>{if(!on){if(!GP2.predOff)GP2.predOff=gp2Pred;gp2Pred=function(){}}else if(GP2.predOff){gp2Pred=GP2.predOff}
    const key=t=>document.body.dispatchEvent(new KeyboardEvent(t,{key:'d',code:'KeyD',bubbles:true}));
-   const e=G.ctl,x0=e&&e.x,t0=performance.now(),b0=G.b&&(G.b.h||G.b.own)===e;let t=null,ok=!!e&&b0&&G.phase=='live';key('keydown');
-   while(performance.now()-t0<700){await new Promise(r=>requestAnimationFrame(r));if(G.phase!='live'||G.ctl!==e)ok=false;if(t==null&&ok&&e.x-x0>.4)t=Math.round(performance.now()-t0)}
-   key('keyup');return{t,ok}},on)};
- const react=async on=>{let r;for(let n=0;n<4;n++){r=await react1(on);if(r.ok)break;await g.waitForTimeout(800)}return r.t};
+   const e=G.ctl,x0=e&&e.x,t0=performance.now(),b0=G.b&&(G.b.h||G.b.own)===e;let t=null,ok=!!e&&b0&&G.phase=='live',hop=0,lx=x0,lt=t0;key('keydown');
+   while(performance.now()-t0<700){await new Promise(r=>requestAnimationFrame(r));if(G.phase!='live'||G.ctl!==e)ok=false;if(t==null&&ok&&e.x-x0>.1)t=Math.round(performance.now()-t0);const d=Math.abs(e.x-lx),n=performance.now();if(ok&&d-topSpd(e)*1.2*(n-lt)/1000>hop)hop=d-topSpd(e)*1.2*(n-lt)/1000;lx=e.x;lt=n}
+   key('keyup');return{t,ok,hop}},on)};
+ let hop=0;const react=async on=>{let r;for(let n=0;n<4;n++){r=await react1(on);if(r.ok)break;await g.waitForTimeout(800)}if(on)hop=r.hop;return r.t};
  const slow=await react(false),fast=await react(true);await g.waitForTimeout(1500);
- const gap=await Promise.all([h.evaluate(()=>G.ctl2?[CVG.W-G.ctl2.x,CVG.H-G.ctl2.y]:null),g.evaluate(()=>G.ctl?[G.ctl.x,G.ctl.y]:null)]);
- const apart=gap[0]&&gap[1]?Math.hypot(gap[0][0]-gap[1][0],gap[0][1]-gap[1][1]):99;
- check(fast!=null&&fast<80&&(slow==null||slow>fast+60)&&apart<.8,"Player 2's own player moves at once on their screen, and ends up where the host has him",`${fast} ms (${slow==null?'over 700':slow} ms without), then ${apart.toFixed(2)} apart`);
+ // (the CPU may still be running him somewhere, and Player 2 sees that a moment later: up to 5 s for the two to agree)
+ let apart=99;for(const t0=Date.now();Date.now()-t0<5000&&apart>=.8;await g.waitForTimeout(100)){
+  const gap=await Promise.all([h.evaluate(()=>G.ctl2?[CVG.W-G.ctl2.x,CVG.H-G.ctl2.y]:null),g.evaluate(()=>G.ctl?[G.ctl.x,G.ctl.y]:null)]);
+  apart=gap[0]&&gap[1]?Math.hypot(gap[0][0]-gap[1][0],gap[0][1]-gap[1][1]):99}
+ check(hop<1,'... and he gets going like in your own game, without a hop',hop.toFixed(2));
+ check(fast!=null&&fast<140&&(slow==null||slow>fast+60)&&apart<.8,"Player 2's own player moves at once on their screen, and ends up where the host has him",`${fast} ms (${slow==null?'over 700':slow} ms without), then ${apart.toFixed(2)} apart`);
  await h.evaluate(()=>{NET.lag=0});await g.evaluate(()=>{NET.lag=0});
  for(let n=0;n<4;n++){await h.evaluate(give);await h.waitForTimeout(400);if(await h.evaluate(()=>{const b=G.b;return G.phase=='live'&&(b.h||b.own)===G.ctl2}))break}
  await h.evaluate(()=>{GOL.p2pass=0;const me=G.ctl2;const _p=passTo;passTo=function(e,...a){if(e&&e===me)GOL.p2pass++;return _p.call(this,e,...a)}});

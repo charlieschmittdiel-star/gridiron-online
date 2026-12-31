@@ -40,7 +40,8 @@ async function a(T){
   window.TURN=setInterval(()=>{if(!G||!P||!P.off||!GP2.id||G.rp)return;CNT++;const a=all();gvFlip();gvFlip();const b=all();cmp(a,b,'twice');gvState();const c=all();cmp(b,c,'picture');gvAs(()=>{});cmp(c,all(),'as')},90)});
  await g.evaluate(()=>{window.LINES=new Set();setInterval(()=>{if(G&&G.msg&&gvMine())LINES.add(G.msg)},60)});
  const t0=Date.now();let same=0,off=[];
- while(Date.now()-t0<28000){
+ // (on a busy computer the plays take longer: up to 60 s for enough different lines)
+ while(Date.now()-t0<28000||Date.now()-t0<60000&&await g.evaluate(()=>LINES.size<4)){
   await until(()=>G.phase=='play'&&P.t>.5&&!P.over,9000,'a play');
   const s=await h.evaluate(()=>GP2.id&&G.phase=='pre');if(s)continue;await h.waitForTimeout(400)}
  const tw=await h.evaluate(()=>{clearInterval(TURN);return{n:CNT,bad:BAD}});

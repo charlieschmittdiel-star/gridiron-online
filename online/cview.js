@@ -96,6 +96,7 @@ for(const n of['modal','closeModal','toast']){const f=globalThis[n];if(typeof f=
  if(!cvOn())return f.apply(this,a);
  const n=G.pbp&&G.pbp[0];const r=f.apply(this,a);
  if(CVW.f&&G.pbp&&G.pbp[0]&&G.pbp[0]!==n&&Array.isArray(G.pbp[0].sc))G.pbp[0].sc.reverse();   // (the play-by-play is kept the host's way round)
+ const two=CVG.two&&CVG.two(String(a[0]));if(two){[G.msg,CVW.v.p.msg]=two;CVW.v.p.msgT=G.msgT;CVW.sm=null;return r}
  if(CVG.mine.test(String(a[0])))CVW.sm=null;else{CVW.v.p.msg=G.msg;CVW.v.p.msgT=G.msgT;CVW.sm=G.msg}
  return r}}
 // (the game also changes a message it already shows: a foul's reason, the referee's line. Both copies then.)
@@ -160,7 +161,7 @@ const cvView=id=>GP2.id===id&&!!G&&CVW.vg===G&&Array.isArray(G.tm)?1:0;
 // their team is team 0 of the league on their page, and the host's has their number
 const cvTid=i=>i===G.tm[0]?G.tm[1]:i===G.tm[1]?G.tm[0]:i;
 function cvState(){if(cvOn())cvMsg();return cvIn(1,()=>{
- const c=G.ctl2,fx=G.mvFx;if(CVG.pic)CVG.pic();G.ctl2=null;if(Array.isArray(fx))G.mvFx=fx.filter(f=>f._f!==0);
+ const c=G.ctl2,fx=G.mvFx;if(CVG.pic)CVG.pic();G.cvRp=G.rec&&G.rec.length>20&&!G.rp?1:0;G.ctl2=null;if(Array.isArray(fx))G.mvFx=fx.filter(f=>f._f!==0);
  GOL.tr=cvTr;GOL.skip=CVG.skip;GOL.tid=cvTid;
  try{return golState()}finally{G.ctl2=c;if(Array.isArray(fx))G.mvFx=fx;GOL.tr=GOL.skip=GOL.tid=null}})}
 function cvTr(k,v){
@@ -207,7 +208,8 @@ function cvKeyOut(code,down){
  if(CVG.mapKey)code=CVG.mapKey(code,down);
  if(!CV_KEY.test(code)||!!GP2.down[code]===!!down)return;
  GP2.down[code]=down?1:0;cvSync();const m={t:'k',c:code,d:down?1:0};
- if(!down){const v=cvMeterV(performance.now());if(v!=null&&CVG.meterKey(code,CVW.mt)){m.v=Math.round(v*1000)/1000;CVW.mt.rel=v}}
+ // (what counts is the meter as last drawn, as in your own game, not where it would be by now)
+ if(!down){let v=cvMeterV(performance.now());if(v!=null&&CVW.fz!=null&&CVW.fk===CVW.mt.k&&CVW.fz<v)v=CVW.fz;if(v!=null&&CVG.meterKey(code,CVW.mt)){m.v=Math.round(v*1000)/1000;CVW.mt.rel=v}}
  gp2Send(m)}
 function cvTap(code){cvSync();gp2Send({t:'k',c:code,d:1});gp2Send({t:'k',c:code,d:0})}
 addEventListener('blur',()=>{if(!gp2Mine())return;for(const c in GP2.down)if(GP2.down[c]){GP2.down[c]=0;gp2Send({t:'k',c,d:0})}});
@@ -224,10 +226,11 @@ function cvSync(){
 const CV_NOMENU=/simRest|ssGo|lvAsk|lvGo|glbEnd|Quit|exitAsk/i;
 function cvMenu(){
  if(!gp2Play())return G&&G.phase=='over'?cvEnd():undefined;
- try{CVW.org.gameMenu()}catch(e){console.error(e)}
+ G.rec=G.cvRp?Array(30):null;   // (the host's recording: the menu only looks whether there is one)
+ try{CVW.org.gameMenu()}catch(e){console.error(e)}finally{G.rec=null}
  const m=$('modal'),row=m.querySelector('.row');if(m.hidden||!row)return;
- row.querySelectorAll('button').forEach(b=>{const o=b.getAttribute('onclick')||'';if(CV_NOMENU.test(o)||/startReplay/.test(o))b.remove()});
- if(feat('replay')&&!G.rp)row.insertAdjacentHTML('beforeend',B("closeModal();G.paused=false;cvTap('KeyY')",'Instant replay'));
+ row.querySelectorAll('button').forEach(b=>{const o=b.getAttribute('onclick')||'';if(CV_NOMENU.test(o))b.remove();
+  else if(/startReplay/.test(o))b.setAttribute('onclick',"closeModal();G.paused=false;cvTap('KeyY')")});
  if(typeof CMT=='undefined'||!CMT)row.insertAdjacentHTML('beforeend',B('closeModal();netSend({t:\'p2\',on:0})','Just watch')+B("golLeave('left')",'Leave the room'))}
 // the result screen, as after your own game (the host's league keeps the result)
 function cvEnd(){
@@ -250,6 +253,16 @@ function cvAfter(now){
  const d=$('modal').hidden?'':CVG.subSig();if(d!==CVW.sd){const was=CVW.sd;CVW.sd=d;if(d&&was)try{CVG.subDraw()}catch(e){console.error(e)}}
  cvSync();cvMeter(now);
  if(G.phase=='over'&&CVW.ov!==G){const g=CVW.ov=G;setTimeout(()=>{if(G===g)cvEnd()},900)}}
+// ---------- guest: the same building ----------
+// Some looks are picked by the home team's league number (the floor, the crowd, the mowing pattern, the stadium's name)
+// or are the host's own team's (a custom jersey or floor), and on this page the two teams have swapped numbers. cvReal
+// runs fn with the host's numbers. cvReals: the game's drawing functions that need it (cvhoops.js, cvsoccer.js).
+let CVR=0;
+function cvReal(fn){
+ const g=G,T=R&&R.t,m=g&&g.tm;if(CVR||GOL.role!='guest'||!CVW.mine||!T||!Array.isArray(m)||!T[m[0]]||!T[m[1]])return fn();
+ const[a,b]=m,A=T[a],B=T[b],h=g.home;CVR=1;T[a]=B;T[b]=A;g.tm=[b,a];g.home=h===a?b:h===b?a:h;
+ try{return fn()}finally{T[a]=A;T[b]=B;g.tm=m;g.home=h;CVR=0}}
+function cvReals(names){for(const n of names){const f=globalThis[n];if(typeof f=='function')globalThis[n]=function(...a){return cvReal(()=>f.apply(this,a))}}}
 // ---------- guest: your shot meter ----------
 // Everything else is shown 110 ms late so it can glide, but a meter you have to stop at the right moment is shown from the
 // newest update, moved on by itself between updates; when you let go, the host counts what you saw.

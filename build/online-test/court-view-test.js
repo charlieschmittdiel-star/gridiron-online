@@ -44,8 +44,11 @@ const GAME=process.argv[2]=='soccer'?'soccer':'hoops',SHOTS=arg('--shots',null),
  // (soccer: nobody moves until the kick-off is passed, so the host passes it; then the ball goes far away, out of play)
  if(!HOOPS){await h.keyboard.press('Space');check(await until(h,()=>!G.koHold&&(!CVW.v||!CVW.v.p.koHold)),'Space takes the kick-off');
   await h.evaluate(()=>{window.freeze=()=>{const b=G.b;Object.assign(b,{own:null,to:null,kind:'loose',shot:null,x:8,y:60,z:0,vx:0,vy:0,vz:0})};window.fz=setInterval(freeze,30);const e=G.ctl2;e.x=60;e.y=20;e.vx=e.vy=0})}
- if(HOOPS)await h.evaluate(()=>{const e=G.ctl2;e.x=47;e.y=25;e.vx=e.vy=0});await g.waitForTimeout(250);
- const [a0,b0]=await place();await g.keyboard.down('KeyD');await g.waitForTimeout(500);const [a1,b1]=await place();await g.keyboard.up('KeyD');
+ // (basketball goes on meanwhile: a pass to him, a loose ball or a body in his way may take him elsewhere, so up to 4 tries)
+ let a0,b0,a1,b1;for(let n=0;n<(HOOPS?4:1);n++){await live();
+  if(HOOPS)await h.evaluate(()=>{const e=G.ctl2;e.x=47;e.y=25;e.vx=e.vy=0});await g.waitForTimeout(600);
+  [a0,b0]=await place();await g.keyboard.down('KeyD');await g.waitForTimeout(500);[a1,b1]=await place();await g.keyboard.up('KeyD');
+  if(b1[0]-b0[0]>1.5&&a1[0]-a0[0]<-1)break}
  check(b1[0]-b0[0]>1.5,'D moves their player right on their screen',(b1[0]-b0[0]).toFixed(1));
  check(a1[0]-a0[0]<-1,'(which is the other way on the host\'s)',(a1[0]-a0[0]).toFixed(1));await h.evaluate(()=>{clearInterval(hold);if(window.fz)clearInterval(fz)});
 
@@ -86,7 +89,7 @@ const GAME=process.argv[2]=='soccer'?'soccer':'hoops',SHOTS=arg('--shots',null),
    await h.evaluate(()=>{giveBall(1,'top');G.phase='live';G.dead=null;G.shot=24;G.ent.forEach(e=>{if(e.t===0){e.x=5;e.y=5}});const e=G.ctl2=G.b.h,s=G.dir[1],hx=hoopX(s);e.x=hx-s*16;e.y=25;e.vx=e.vy=0;e.mv=e.act=null});
    await g.waitForTimeout(260);await g.keyboard.down('Space');
    const up=await g.evaluate(()=>new Promise(ok=>{const t0=performance.now();let m=0;const f=()=>{const v=G.meter?G.meter.t/MT:0;if(v)m=1;if(v>=.915){dispatchEvent(new KeyboardEvent('keyup',{code:'Space',key:' '}));return ok({v,m})}if(performance.now()-t0>2500){dispatchEvent(new KeyboardEvent('keyup',{code:'Space',key:' '}));return ok({v,m})}requestAnimationFrame(f)};f()}));await g.keyboard.up('Space');
-   if(up.m)seen++;await g.waitForTimeout(150);const q=await h.evaluate(()=>({l:CVW.v.p.lastMeter&&CVW.v.p.lastMeter.v,msg:G.msg,p:CVW.v.p.msg,mine:G.lastMeter&&G.lastMeter.t>0,fx:CVW.v.p.relFx&&CVW.v.p.relFx.txt}));n++;if(q.l!=null&&Math.abs(q.l-up.v)<.03)good++;console.log('       let go at',up.v.toFixed(3),'counted',q.l&&q.l.toFixed(3),q.fx)}
+   if(up.m)seen++;await g.waitForTimeout(150);const q=await h.evaluate(()=>({l:CVW.v.p.lastMeter&&CVW.v.p.lastMeter.v,msg:G.msg,p:CVW.v.p.msg,mine:G.lastMeter&&G.lastMeter.t>0,fx:CVW.v.p.relFx&&CVW.v.p.relFx.txt}));n++;if(q.l!=null&&Math.abs(q.l-up.v)<.005)good++;console.log('       let go at',up.v.toFixed(3),'counted',q.l&&q.l.toFixed(3),q.fx)}
   check(seen==4,'their meter shows on their screen',seen+' of 4');check(good>=3,'and is judged by what they saw',good+' of '+n);
   // ---------- halftime: each their own plan ----------
   await live();await h.evaluate(()=>{G.q=2;G.clk=.05;G.b={st:'held',h:G.ctl||onT(0)[0],x:47,y:25,z:3}});
