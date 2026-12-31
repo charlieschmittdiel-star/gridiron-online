@@ -31,10 +31,10 @@ function peTrickSnap(){const f=P.pf||{},O=P.off,d=G.dir,L=P.L;if(P.kr)return;
     P.def.forEach(p=>{if(!p.eng&&dist(p,rb)<14&&rnd()<.7)p.bite=.5});if(me)G.msg='REVERSE! He has it going the other way!'}}}}
   // double pass: the QB pitches to a receiver behind the line, who becomes the passer; the QB goes out on a route
   if(f.wrp&&!P.wrpDone&&b.st=='qb'&&!P.run&&P.t>=.7){const k=f.wrp,w=O[k],q=O[0];P.wrpDone=1;
-   if(w&&(w.x-L)*d<-.3&&dist(w,q)<26&&!w.eng){O[k]=q;O[0]=w;const side=q.y<26.5?-1:1;q.route=[[q.x+d*8,clamp(q.y+side*7,2,51)],[q.x+d*30,clamp(q.y+side*9,2,51)]];q.ri=0;w.route=[];w.ri=0;w.fa=d>0?0:Math.PI;w.ha=null;
+   if(w&&(w.x-L)*d<-.3&&dist(w,q)<26&&!w.eng){O[k]=q;O[0]=w;const side=q.y==26.5?offUp():q.y<26.5?-1:1;q.route=[[q.x+d*8,clamp(q.y+side*7,2,51)],[q.x+d*30,clamp(q.y+side*9,2,51)]];q.ri=0;w.route=[];w.ri=0;w.fa=d>0?0:Math.PI;w.ha=null;
     b.x=w.x;b.y=w.y;P.sd=0;P.look=null;P.def.forEach(p=>{if(!p.rush&&rnd()<.45)p.bite=.4});if(me)G.msg='Double pass! Your receiver has it - throw it!'}}
   // CPU quarterbacks look for the hook man on a hook and lateral
-  if(f.hkl&&!P.hklDone&&b.st=='qb'&&!P.run&&P.t>=1.3&&!(G.poss=='U'&&qbIsMe()&&!autoMode())){const c=O[f.hkl[0]];if(c&&!c.eng&&(P.t>2||P.def.every(p=>(p.rush&&!p.hunt)||dist(p,c)>1))&&rnd()<dt*5)throwTo(c)}
+  if(f.hkl&&!P.hklDone&&b.st=='qb'&&!P.run&&P.t>=1.3&&!p2QB()&&!(G.poss=='U'&&qbIsMe()&&!autoMode())){const c=O[f.hkl[0]];if(c&&!c.eng&&(P.t>2||P.def.every(p=>(p.rush&&!p.hunt)||dist(p,c)>1))&&rnd()<dt*5)throwTo(c)}
   // hook and lateral: after the catch, the trailer follows and gets a pitch when the catcher is about to be hit
   if(f.hkl&&!P.hklDone){const[i,j]=f.hkl,c=O[i],t=O[j];if(c&&t&&b.st=='carry'&&b.c===c&&P.rec===c){P.hklT+=dt;const side=c.y<26.5?1:-1;if(tl===t&&tsv){t.x=tsv[0];t.y=tsv[1]}mv(t,c.x-d*2.5,clamp(c.y+side*3,2,51),t.spd,dt);
     const hit=P.def.some(p=>!p.eng&&!p.fall&&dist(p,c)<2.2);if((hit||P.hklT>.9)&&dist(t,c)<7&&(t.x-c.x)*d<=.6){P.hklDone=1;b.c=t;P.rusher=t;if(me)G.msg='HOOK AND LATERAL!'}}}

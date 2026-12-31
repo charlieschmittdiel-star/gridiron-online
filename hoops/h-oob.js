@@ -55,12 +55,13 @@ function inbStart(k,where){const s=G.dir[k],T=onT(k),r0=G.b.h,px=G.b.x,py=G.b.y;
  const me=typeof CAREER=='function'&&CAREER()&&G.ctl&&G.ctl.t===k?G.ctl:null;
  const c=T.filter(e=>e!==r0&&e!==me&&!e.fouledOut).sort((a,b)=>Math.hypot(a.x-sx,a.y-sy)-Math.hypot(b.x-sx,b.y-sy));const e=c[0]||r0;
  G.b={st:'inb',e,k,rcv:e===r0?null:r0,x:e.x,y:e.y,z:3,t:0,sx,sy,at:0,w:0,where};G.poss=k;G.lastTouch=k;
- if(k===0&&!G.auto&&G.ctl===e){G.ctl=r0!==e?r0:G.ctl}}
+ if(k===0&&!G.auto&&G.ctl===e){G.ctl=r0!==e?r0:G.ctl}
+ if(k===1&&G.ctl2===e&&r0&&r0!==e)G.ctl2=r0}
 // where the receiver goes to get it
 function inbSpot(b){const s=G.dir[b.k];if(b.where=='base')return[b.sx+s*9,b.sy<25?16:34];return[clamp(b.sx-s*4,6,CW-6),b.sy<0?9:CH-9]}
 function inbReceiver(b){const e=b.e,T=onT(b.k).filter(r=>r!==e&&!r.fouledOut);let best=null,bs=-1e9;
  T.forEach(r=>{const d=dist(r,e),o=Math.min(openness(r),10),risk=passRisk(e,r);let sc=o*.9-risk*14-Math.max(0,d-14)*.25+(r===b.rcv?3:0)+(POS.indexOf(r.p.pos)<2?1.5:0);
-  if(b.k===0&&!G.auto&&r===G.ctl)sc+=2.5;if(d>42)sc-=20;if(sc>bs){bs=sc;best=r}});return best}
+  if(b.k===0&&!G.auto&&r===G.ctl||b.k===1&&r===G.ctl2)sc+=2.5;if(d>42)sc-=20;if(sc>bs){bs=sc;best=r}});return best}
 function inbThrow(){const b=G.b;if(!b||b.st!='inb'||!b.at)return false;const e=b.e,r=inbReceiver(b);if(!r)return false;
  G.b={st:'held',h:e,x:e.x,y:e.y,z:3};passTo(e,r);if(G.b.st=='pass'){G.b.inb=1;G.asst=null;
   // inbound passes are rarely picked off: most defenders can't jump this one
@@ -68,7 +69,7 @@ function inbThrow(){const b=G.b;if(!b||b.st!='inb'||!b.at)return false;const e=b
  G.b={st:'held',h:r,x:r.x,y:r.y,z:3};setCtl();return true}
 function inbStep(dt){const b=G.b,e=b.e;b.t+=dt;
  if(!b.at){const d=Math.hypot(b.sx-e.x,b.sy-e.y);if(d<.6||b.t>OOBC.walk){b.at=1;e.x=b.sx;e.y=b.sy;e.vx=e.vy=0;const hx=hoopX(G.dir[b.k]);e.fa=Math.atan2(25-e.y,(b.where=='base'?hx:e.x)-e.x)}}
- else{b.w+=dt;if(b.w>=OOBC.wait&&(b.k!==0||G.auto||b.w>=OOBC.wait+.25||b.t>OOBC.max))inbThrow()}
+ else{b.w+=dt;if(b.w>=OOBC.wait&&(b.k!==0&&!twoUp()||G.auto||b.w>=OOBC.wait+.25||b.t>OOBC.max))inbThrow()}
  if(G.b===b){const f=Math.cos(e.fa||0)>=0?1:-1;b.x=e.x+f*.5;b.y=e.y+.2;b.z=3.4+(e.z||0)}}
 {const _o=offAI;offAI=function(e,dt){const b=G.b;if(b&&b.st=='inb'&&inbOK()){if(e===b.e){if(!b.at)return seek(e,b.sx,b.sy,1);e.tx=0;e.ty=0;return}
    if(e===b.rcv){const [x,y]=inbSpot(b);return seek(e,x,y,1)}}return _o(e,dt)}}

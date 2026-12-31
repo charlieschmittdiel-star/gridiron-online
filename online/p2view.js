@@ -23,7 +23,8 @@ const GV={as:0,pv:null,g:null,q:[],sv:0,kick:0,tap:0,mvp:null,aim:null,arm:null,
 const gvNum=v=>typeof v=='number'&&isFinite(v),gvSide=s=>s=='U'?'C':s=='C'?'U':s,gvTurn=a=>a>0?a-Math.PI:a+Math.PI;
 const gvPt=v=>Array.isArray(v)&&gvNum(v[0])&&gvNum(v[1])?[120-v[0],53-v[1],...v.slice(2)]:v;
 // Turn everything around that has a side, a place or a direction. Doing it twice changes nothing. With a log, gvUndo
-// puts back exactly what was there. (Play-relative data, like P.dp and P.pf, has no direction and stays as it is.)
+// puts back exactly what was there. (P.pf, what kind of play it is, has no direction and stays as it is. The defense's
+// call, P.dp, does: where its men start and their zones are real places across the field, read again at the snap.)
 function gvFlip(log){
  if(!G)return;
  const men=new Set([...(P&&P.off||[]),...(P&&P.def||[])]),seen=new Set();
@@ -44,6 +45,8 @@ function gvFlip(log){
   if(g.stm){const s={};for(const k in g.stm)s[gvSide(k[0])+k.slice(1)]=g.stm[k];put(g,'stm',s)}
   if(g.opp){const o=g.opp;put(g,'opp',o._gv||{...o,n:gvTeam0(),_gv:o})}});
  if(!P)return;
+ if(P.dp&&Array.isArray(P.dp.p))put(P,'dp',{...P.dp,p:P.dp.p.map(e=>{if(!Array.isArray(e))return e;const v=e.slice(),z=v[3];if(gvNum(v[1]))v[1]=53-v[1];
+  if(Array.isArray(z)&&gvNum(z[1]))v[3]=[z[0],53-z[1],...z.slice(2)];return v})});
  on(P,p=>{X(p,'L');S(p,'rPoss');N(p,'rDir');R(p,'look','fl');
   on(p.b,b=>{X(b,'x','sx','tx');Y(b,'y','sy','ty');N(b,'vx','vy')});
   on(p.kf,f=>{X(f,'sx','tx');Y(f,'sy','ty');R(f,'spots');if(Array.isArray(f.lane))put(f,'lane',f.lane.map(y=>53-y))});
@@ -237,6 +240,12 @@ if(typeof stpArm=='function'){const f=stpArm;stpArm=function(...a){
  try{const s=G.stPre;gvPv().G.msg=`${GOL.name||'The CPU'} is sending out the ${s&&s.k=='fg'?'field goal':'punt'} team. Call your ${s&&s.k=='fg'?'block':'return'}.`}catch(e){}return r}}
 
 // ---------- host: the snap and the kicks ----------
+// Everything the snap decides (which guard pulls, which way a fake goes, who bites, the penalties, the clock) is worked
+// out from the offense's side: yours is, so Player 2's is too, a snap after their motion included.
+function gvOffSnap(fn){const P0=P,c=G.stc;gvAs(fn);if(P===P0&&G.phase=='play'&&!P.kr&&!P.kk)gvLearn(G,c)}
+// both coaches keep count of what the other offense runs (plays3.js), and hear that a kicking down became a real play
+const GV_GO={pr:'Your punt return unit is on the field.',ps:'Your Punt Safe team is in a Cover 3.',fgb:'Your block team is on the field.'};
+function gvLearn(g,c){try{g.cot=g.cot||{};const k=sitKey(),h=g.cot[k]=g.cot[k]||{r:0,p:0};if(P.run)h.r++;else h.p++;if(GV_GO[c])g.msg='They are going for it! '+GV_GO[c]}catch(e){}}
 function gvSnap(){
  if(G.phase!='pre'||G.ch||G.poss!='C')return;const g=gvPv().G,s=g.stPre&&g.stPre.u?g.stPre:null,fake=g.fake;g.pbOpen=false;
  if(s){delete g.stPre;G.st4=null;GV.arm=null;return gvKick(()=>{if(s.pooch)G.pooch=1;if(s.k=='fg')doFG();else doPunt()})}
@@ -289,7 +298,8 @@ function gvTap(m){
   if(kind=='punt'){GV.rc=rc||null;const pl=rc&&SR_ALL()[rc];if(pl&&pl.fc)kk.fcCall=1}
   g.msg=stc=='fgb'&&kind=='fg'?'FG block! Everyone rushes the kick.':kind=='punt'?(rc&&!kk.fcCall?rc+' is set. Field it and follow the lane.':'Punt! F calls a fair catch.'):''}}catch(e){console.error(e)}return r}}
 if(typeof stCpuRet=='function'){const f=stCpuRet;stCpuRet=function(recv,kind,...a){
- if(kind=='punt'&&recv=='C'&&GV.rc&&gp2Live()){const n=GV.rc;GV.rc=null;return n}return f.call(this,recv,kind,...a)}}
+ if(kind=='punt'&&recv=='C'&&gp2Live()){const n=GV.rc;GV.rc=null;return n}   // (none called: none, like yours)
+ return f.call(this,recv,kind,...a)}}
 // penalties: when the host's team fouled, Player 2 chooses (the CPU used to)
 {const f=penChoice;penChoice=function(pn,...a){const r=f.call(this,pn,...a);
  return!GV.as&&gp2Live()&&(pn.s=='D')!=(G.poss=='U')?'ask':r}}
@@ -297,6 +307,18 @@ if(typeof stCpuRet=='function'){const f=stCpuRet;stCpuRet=function(recv,kind,...
  if(p2&&G.penQ){G.penQ.p2=1;GP2.askT=performance.now()+GP2_ASK_MS;gvShare();try{ui()}catch(e){}}return r}}
 function gvPen(acc){const q=G.penQ;if(!q||!q.p2||G.phase!='pen')return;GP2.askT=0;
  penDecide(acc==null?penAcceptBetter(q.pn,q.k,q.x):!!acc);gvShare();try{ui()}catch(e){}}
+
+// ---------- host: halftime and the game plan ----------
+// You pick one part of your team to play a step faster, at halftime and before the game (field2.js, more.js), and so does
+// Player 2, on their own screen. The game waits until both have picked: at most GP2_ASK_MS once your own menu is closed.
+function gvHalfAsk(w){GV.half={w,g:G,until:performance.now()+GP2_ASK_MS};netSend({t:'half',w},GP2.id)}
+function gvHalf(k){const h=GV.half;if(!h)return;GV.half=null;if(!G||G!==h.g)return;netSend({t:'half'},GP2.id);
+ if(Object.hasOwn(ADJ,String(k)))G.adjC=k;else if(!G.adjC&&(h.w=='half'||G.adj))G.adjC=adjAny()}
+{const f=quarterOver;quarterOver=function(...a){const q=G.q,r=f.apply(this,a);if(!GV.as&&gp2Live()&&q==2&&G.q==3){
+ const v=gvPv();v.G.aud=v.aud0=G.aud;if(feat('half')&&!G.chal)gvHalfAsk('half')}return r}}   // (new audibles for both)
+{const f=mIntro;mIntro=function(...a){const r=f.apply(this,a);if(gp2Live()&&feat('plan')&&!G.gvpl){G.gvpl=1;gvHalfAsk('plan')}return r}}
+{const f=gameTick;gameTick=function(...a){const h=GV.half;if(h){const now=performance.now();
+ if(!gp2Live()||G!==h.g||now>h.until)gvHalf(null);else if(!$('modal').hidden)h.until=now+GP2_ASK_MS;else return}return f.apply(this,a)}}
 
 // ---------- host: while the ball is live ----------
 // Player 2's stick, the host's way round (it arrives as they see it: right is their own offense's way)
@@ -307,7 +329,7 @@ function gvStick(){
 {const f=fP2Def;fP2Def=function(...a){return gp2Live()?null:f.apply(this,a)}}
 // their quarterback and ball carrier: moved as yours are (step in game.js)
 {const f=cpuQB;cpuQB=function(dt,...a){const q=P.off[0];if(!gp2Live()||GV.as||q.t!='C')return f.call(this,dt,...a);
- const s=gvStick();if(s[2])mv(q,q.x+s[0]*5,q.y+s[1]*5,q.spd*.95,dt);else q.vx=q.vy=0}}
+ const s=gvStick();if(s[2])mv(q,q.x+s[0]*5,q.y+s[1]*5,q.spd*.95,dt);else q.vx=q.vy=0}}   // (as yours, game.js; their screen guesses from it where he is)
 {const f=cpuRun;cpuRun=function(c,dt,...a){if(!gp2Live()||GV.as||!c||c.t!='C')return f.call(this,c,dt,...a);
  const s=gvStick();if(s[2])mv(c,c.x+s[0]*5,c.y+s[1]*5,c.spd*.95*(c.jk>0?1.15:1),dt);else c.vx=c.vy=0}}
 {const f=xCpuSlide;xCpuSlide=function(...a){if(gp2Live()&&G.poss=='C')return;return f.apply(this,a)}}
@@ -315,40 +337,40 @@ function gvStick(){
 {const f=mv;mv=function(p,tx,ty,sp,dt,...a){const m=GV.mvp;if(!m||p!==m.p||GV.as)return f.call(this,p,tx,ty,sp,dt,...a);
  // (a play that reads him or fakes him out puts him back where he was and moves him itself, the host's man too: plays4.js)
  if(m.n++)return p.x===m.x0&&p.y===m.y0?f.call(this,p,tx,ty,sp,dt,...a):undefined;return f.call(this,p,p.x+m.x*5,p.y+m.y*5,p.spd*m.k,dt)}}
-if(typeof dvAI=='function'){const f=dvAI;dvAI=function(...a){const c=gp2Live()&&!GV.as&&G.poss=='U'&&GV.pv?GV.pv.cd:null;if(!c)return f.apply(this,a);   // he only dives when told to
- const d=c.dvcd;c.dvcd=99;try{return f.apply(this,a)}finally{c.dvcd=(d||0)-(+a[0]||0)}}}
-// your own defender is left alone by two things the game does for the others, Player 2's too: blockers downfield don't
-// pick him out (wbPost, more3.js), and he isn't sent after the QB when nobody is in his zone (stats2.js; step, below)
+// your own defender is left alone by the things the game does for the others, and so is Player 2's: the game asks ctlD
+// (data.js) before it dives for him, picks his pursuit angle, jumps a pass, sends him after the QB or marks him for a block
 const gvMan=()=>gp2Live()&&!GV.as&&G&&G.poss=='U'&&GV.pv&&P&&P.def&&P.def.includes(GV.pv.cd)?GV.pv.cd:null;
-if(typeof wbPost=='function'){const f=wbPost;wbPost=function(...a){const c=gvMan();if(!c||c.eng||c.gone)return f.apply(this,a);
- c.gone=1;try{return f.apply(this,a)}finally{c.gone=0}}}
+// a fumble: you get your man nearest the ball, and so does Player 2
+{const f=looseStart;looseStart=function(...a){const r=f.apply(this,a);
+ if(gp2Live()&&G.poss=='U'&&P.b&&P.b.st=='loose')gvPv().cd=P.def.filter(p=>!p.fall).reduce((m,p)=>!m||dist(p,P.b)<dist(m,P.b)?p:m,null)||GV.pv.cd;return r}}
 // holding on to the ball (Shift)
 if(typeof mSecure=='function'){const f=mSecure;mSecure=function(p,...a){return gp2Live()&&!GV.as&&p&&p.t=='C'?!!GP2.sh&&feat('secure'):f.call(this,p,...a)}}
 {const f=step;step=function(dt,...a){if(!gp2Live()||GV.as||!P||!P.off)return f.call(this,dt,...a);
- let k=null,t=null;const P0=P;try{k=gvBefore(dt);t=gvTips()}catch(e){console.error(e)}const z=gvMan(),z0=z&&!z.hunt?[z.rush,z.zone,z.cool]:null;
- try{return f.call(this,dt,...a)}finally{GV.mvp=null;if(z0&&z.hunt){[z.rush,z.zone,z.cool]=z0;z.hunt=0}try{gvAfter(dt,k);const u=t&&P===P0?gvTips():null;
+ let k=null,t=null;const P0=P;try{k=gvBefore(dt);t=gvTips()}catch(e){console.error(e)}
+ try{return f.call(this,dt,...a)}finally{GV.mvp=null;try{gvAfter(dt,k);const u=t&&P===P0?gvTips():null;
   if(u)u.forEach((on,i)=>{if(on&&!t[i]){const m=GV_TIPS[i][1]();gvPv().G.msg=m;if(GV_TIPS[i][2])G.msg=m}})}catch(e){console.error(e)}}}}
 function gvBefore(dt){
  gvPv();gvCd();const b=P.b,s=gvStick(),v=GV.pv,O=P.off,q=O[0];
  if(P.kf&&G.poss=='C'){P.kf.cpuD=1;P.koDec=1}   // fair catch, and the knee in the end zone: Player 2's call
  let me=null;
- if(b.st=='loose')me=G.poss=='U'?v.cd:O.filter(p=>!p.gone&&!p.fall).reduce((a,p)=>!a||dist(p,b)<dist(a,b)?p:a,null);else if(G.poss=='U')me=v.cd;
+ if(b.st=='loose')me=G.poss=='U'?v.cd:P.lctl;else if(G.poss=='U')me=v.cd;
  if(me&&s[2]&&!me.fall&&!me.gone&&!me.eng&&!(me.dvd>0)){const df=v.df&&performance.now()<v.df.u?v.df.s||1:1;GV.mvp={p:me,x:s[0],y:s[1],k:b.st=='loose'?1:1.05*(me.hs>0?1.4:1)*df,n:0,x0:me.x,y0:me.y}}
  if(G.poss!='C'||P.kr||!q)return null;
- const f=P.pf||{};if(f.opt&&P.t+dt>=.43)P.optDone=1;if(f.hkl&&P.t+dt>=1.25)P.hklDone=1;
  const at=GV.aim&&performance.now()-GV.aim.t<700&&b.st=='qb'?GV.aim:null;
  // he looks where Player 2 aims, or where he runs
  if(b.st=='qb'&&!P.run)P.look=at?{x:at.x,y:at.y}:s[2]&&P.t>=.9?{x:q.x+s[0]*10,y:q.y+s[1]*10}:null;
  return{q,x:q.x,y:q.y,s,at,bt:P.bt&&b.st=='qb'&&P.t>.9&&(s[2]||at)}}
 function gvAfter(dt,k){
- const v=GV.pv;gvCd();if(!k||!P||G.phase!='play'||P.over)return gvKnee();const q=k.q,b=P.b;
+ const v=GV.pv;gvCd();if(!k||!P||G.phase!='play'||P.over)return gvKnee(dt);const q=k.q,b=P.b;
  if(b.st!='qb'||P.off[0]!==q)return;
  if(k.bt){q.x=k.x;q.y=k.y;if(k.s[2])mv(q,q.x+k.s[0]*5,q.y+k.s[1]*5,q.spd*.95,dt)}   // rolling out: the stick takes over
  if(k.at&&P.t<1.05&&P.dropping!==false){const d=G.dir>0?0:Math.PI;let a=Math.atan2(k.at.y-q.y,k.at.x-q.x)-d;a=Math.atan2(Math.sin(a),Math.cos(a));q.fa=d+clamp(a,-1.3,1.3)}}
-// a kickoff caught in the end zone: backing up takes a knee (tw.js, for you)
-function gvKnee(){
+// a kickoff caught in the end zone: backing up takes a knee (tw.js, for you), and so does standing still (k3Kneel, ko3.js)
+function gvKnee(dt){
  if(!P||!P.koEZ||!P.kr||G.poss!='C'||G.phase!='play'||P.over||!feat('ko2'))return;const c=P.b.st=='carry'?P.b.c:null;if(!c||c.t!='C')return;
- const d=G.dir,s=gvStick();P.koDec=1;if((c.x-(d>0?10:110))*d<0&&P.t>.15&&s[2]&&s[0]*d<-.5)koKneel(c)}
+ const d=G.dir,s=gvStick();P.koDec=1;if((c.x-(d>0?10:110))*d>=0)return;
+ if(s[2]){if(P.t>.15&&s[0]*d<-.5)koKneel(c);else P.k3still=-9;return}
+ if(typeof k3Kneel=='function'&&K3_ON()&&!(P.k3still<0)&&(P.k3still=(P.k3still||0)+dt)>.9)koKneel(c)}
 // a pass comes down near a Player 2 defender who timed an intercept or a swat: decided from their side
 for(const n of['resolve','tipEnd']){const f=globalThis[n];if(typeof f!='function')continue;
  globalThis[n]=function(...a){const c=gp2Live()&&!GV.as&&G.poss=='U'&&GV.pv?GV.pv.cd:null;
@@ -358,7 +380,8 @@ for(const n of['resolve','tipEnd']){const f=globalThis[n];if(typeof f!='function
  if(!gp2Live())return f.apply(this,a);const v=gvPv(),m=G.msg,g=G;if(G.aud>v.aud0)v.G.aud=G.aud;v.aud0=G.aud;   // (new audibles at halftime)
  try{return f.apply(this,a)}finally{if(G===g&&GV.pv===v){if(G.msg!==m)gvShare()}}}}
 for(const n of['snap','callTO']){const f=globalThis[n];globalThis[n]=function(...a){
- const ph=G&&G.phase,to=G&&G.to&&G.to.join(),r=f.apply(this,a);try{if(!GV.as&&gp2Live()&&(G.phase!==ph||G.to.join()!==to)){gvPv();gvShare();if(G.phase=='play'&&GV_MINE.test(G.msg||''))GV.pv.G.msg=''}}catch(e){}return r}}
+ const ph=G&&G.phase,to=G&&G.to&&G.to.join(),r=f.apply(this,a);try{if(!GV.as&&gp2Live()&&(G.phase!==ph||G.to.join()!==to)){gvPv();gvShare();if(G.phase=='play'&&GV_MINE.test(G.msg||''))GV.pv.G.msg='';
+  if(n=='snap'&&ph!='play'&&G.phase=='play'&&G.poss=='U'&&!P.kr&&!P.kk)gvLearn(GV.pv.G,GV.pv.G.stc)}}catch(e){}return r}}
 // the host's own screen has no trace of couch mode's Player 2 (field2.js): its "I J K L" sign is for one keyboard
 // (its play buttons are taken out in gp2HostUI, p2.js)
 {const f=draw;draw=function(...a){if(GOL.role!='host'||!GP2.id||!OPT.p2||!G||G.phase!='pre')return f.apply(this,a);
@@ -459,7 +482,7 @@ gvOver('fcToggle',()=>gp2Send({t:'fc'}));
 for(const n of['callTO','tobCall','tnrCall'])gvOver(n,()=>{gp2Send({t:'btn',d:{a:'to'}})});
 gvOver('pickPlay',([n])=>{gp2Send({t:'play',n});G.pbOpen=false;ui()});
 for(const n of['applyPlay','applyDef','rpStart','suggest','fForm','setup','startKick'])gvOver(n,()=>{});
-gvOver('lobby',()=>{if(G&&G.phase!='play')gvMenu()});gvOver('closeLobby',()=>{$('modal').hidden=true;ui()});
+gvOver('lobby',()=>{if(G&&G.phase!='play')gvMenu()});gvOver('closeLobby',()=>{if($('modal').querySelector('[data-gvh]'))gp2Send({t:'half',k:0});$('modal').hidden=true;ui()});
 gvOver('hit',([k],g,t)=>{
  if(!$('modal').hidden){if(k=='escape')closeLobby();return}
  if(k=='escape'){if($('tip')&&$('tip').style.display=='block')return tipOK();if(G&&G.phase!='play')gvMenu();return}   // (as offline)
@@ -516,11 +539,16 @@ function gvHeld(){
 {const f=gameTick;gameTick=function(...a){if(!gvHeld())return f.apply(this,a)}}
 {const f=snap;snap=function(...a){if(!gvHeld()||GV.as)return f.apply(this,a)}}
 {const f=hit;hit=function(k,...a){if(k!='escape'&&$('modal').hidden&&gvHeld()){if(k=='p')gvPlayOn();return}return f.call(this,k,...a)}}
+// their halftime adjustment or game plan (gvHalfAsk)
+function gvHalfUI(w){const M=$('modal'),up=!M.hidden&&!!M.querySelector('[data-gvh]');if(!w){if(up)M.hidden=true;return}if(!gp2Mine()||!G)return;
+ modal(`<h1 data-gvh="1">${w=='half'?'Halftime':'Game plan'}</h1><p>${w=='half'&&G.sc?G.sc[0]+'-'+G.sc[1]+'. Pick one adjustment for the second half.':'Pick what your team works on for this game.'}</p><div class="grid">${Object.keys(ADJ).map(k=>`<button class="big" onclick="halfPick('${k}')">${ADJ[k][0]}<br><small>${ADJ[k][1]}</small></button>`).join('')}</div>`)}
+gvOver('halfPick',([k])=>{$('modal').hidden=true;gp2Send({t:'half',k})});
+{const f=golP2GuestMsg;golP2GuestMsg=function(m){if(m.t=='half')return gvHalfUI(m.w);return f(m)}}
 {const f=golP2GuestMsg;golP2GuestMsg=function(m){if(m.t=='pzx'){GV.pzS=0;GV.pzI=1;return}return f(m)}}   // (the host plays on)
 setInterval(()=>{
  // the panel's pill steps aside while one of the game's own menus is open in a game
  const mo=!!GOL.role&&!!GOL.mini&&!!G&&!!G.live&&!$('modal').hidden;if(mo!==GV.mo){GV.mo=mo;document.body.classList.toggle('golmo',mo)}
- if(GOL.role=='host'){const o=$('golov'),t=gvHeld()&&$('modal').hidden?gp2Nm()+' is in the menu... (P: play on)':'';if(o&&o._t!==t&&(t||o._t)){o._t=t;o.textContent=t;o.style.display=t?'':'none'}return}
+ if(GOL.role=='host'){const o=$('golov'),t=!$('modal').hidden?'':GV.half?gp2Nm()+' is picking '+(GV.half.w=='half'?'a halftime adjustment...':'a game plan...'):gvHeld()?gp2Nm()+' is in the menu... (P: play on)':'';if(o&&o._t!==t&&(t||o._t)){o._t=t;o.textContent=t;o.style.display=t?'':'none'}return}
  const w=gvMine()&&G&&G.live&&!$('modal').hidden?1:0;if(!w)GV.pzI=0;if(!gvMine()){GV.pzS=0;return}
  if(!GV.pzI&&w!==(GV.pzS||0)){GV.pzS=w;gp2Send({t:'pz',on:w})}},100);
 // the first-time tips: yours to see and to put away (this page saves nothing else)

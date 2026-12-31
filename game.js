@@ -17,7 +17,7 @@ const PLAYS={
 let G,P,sel=-1,cd=null,call='zone',camX=0;
 R.st=R.st||{oc:0,dc:0};
 let LU,LUc;
-const ov=(t,s,i)=>t=='U'?ovr(LU[s][i])+R.st[s=='O'?'oc':'dc']*2:ovr(LUc[s][i]);
+const ov=(t,s,i)=>t=='U'?ovr(LU[s][i])+(G&&G.olf?0:R.st[s=='O'?'oc':'dc']*2):ovr(LUc[s][i]);
 const FOX=[-4,-.5,-.5,-1,-1,-5,-1,-1,-1,-1,-1],FOY=[26.5,8,45,38,33.5,29.5,22,24.3,26.5,28.7,31],FDX=[1,1,1,1,4,4,4,7,7,13,13],FDY=[22,25,28,31,19,26.5,34,8,45,20,33];
 const mkPre=(r,run,ho,mo)=>({run:run||0,ho:ho||5,p:FOX.map((x,i)=>[x,FOY[i],i>0&&i<6?r[i-1]:[],-1,mo&&mo[i]||null])});
 const PRE={};for(const k in PLAYS)PRE[k]=mkPre(PLAYS[k].r,PLAYS[k].run,PLAYS[k].ho,PLAYS[k].mo);
@@ -54,11 +54,11 @@ function snap(){if(G.phase!='pre'||G.ch)return;const u=G.poss=='U',d=G.dir,L=P.L
  if(u&&CAR()&&!qbIsMe()&&G.down==4&&!P.moDone&&!G.at&&coach4th())return;
  if(!u&&G.down==4&&!P.moDone&&cpu4th())return;
  const dp=P.dp;
- D.forEach((p,i)=>{const e=dp.p[i];p.smart=p.t!='C'||rnd()<.3+.7*IQ();p.zf=null;p.sw=null;p.on=null;p.ksafe=0;p.rt2=0;p.zm=null;p.rush=e[2]=='r';p.cover=e[2]=='m'?O[e[3]]:null;p.zone=e[2]=='z'?[L+d*e[3][0],e[3][1]]:null;p.zr=e[2]=='z'?(e[4]||(Math.abs(e[3][0])>=12?10:6.5)):0});
+ D.forEach((p,i)=>{const e=dp.p[i];p.smart=!cpuT(p.t)||rnd()<.3+.7*IQ();p.zf=null;p.sw=null;p.on=null;p.ksafe=0;p.rt2=0;p.zm=null;p.rush=e[2]=='r';p.cover=e[2]=='m'?O[e[3]]:null;p.zone=e[2]=='z'?[L+d*e[3][0],e[3][1]]:null;p.zr=e[2]=='z'?(e[4]||(Math.abs(e[3][0])>=12?10:6.5)):0});
  {const zs=D.filter(p=>p.zone),rs=O.slice(1,6).filter((r,i)=>r.route.length||i<4),pr=[];zs.forEach(p=>rs.forEach(r=>pr.push([dist(p,r),p,r])));pr.sort((a,b)=>a[0]-b[0]);
   const ud=new Set(),ur=new Set();pr.forEach(([dd,p,r])=>{if(ud.has(p)||ur.has(r)||dd>18)return;p.zm=r;ud.add(p);ur.add(r)})}
  if(!P.moDone&&O.some(p=>p.mo&&p.mo.length)){P.moDone=1;P.mt=0;G.phase='motion';G.msg='Motion!';ui();return}
- if(u)D.forEach(p=>{if(p.cover&&Math.abs(p.sx-L)<=3&&(!P.dfrz||Math.abs(p.sy-p.cover.sy)<4)){const r=p.cover;if(rnd()<clamp(.45+(p.o-r.o)/120,.15,.8))r.stun=.6;else p.stun=.4}});
+ if(u||!cpuT('C'))D.forEach(p=>{if(p.cover&&Math.abs(p.sx-L)<=3&&(!P.dfrz||Math.abs(p.sy-p.cover.sy)<4)){const r=p.cover;if(rnd()<clamp(.45+(p.o-r.o)/120,.15,.8))r.stun=.6;else p.stun=.4}});
  const rs=D.filter(p=>p.rush).sort((a,b)=>a.y-b.y),q=O[0],nr=p=>rs.reduce((a,r)=>dist(r,p)<dist(a,p)?r:a);
  O.slice(6).forEach((o,k)=>{o.tg=o.blk>=0&&D[o.blk]?D[o.blk]:rs[Math.round(k*(rs.length-1)/4)]});
  [4,5].forEach(i=>{const o=O[i];o.tg=o.blk>=0&&D[o.blk]?D[o.blk]:rs.filter(r=>!O.slice(6).some(l=>l.tg==r)).reduce((a,r)=>!a||dist(r,q)<dist(a,q)?r:a,null)||undefined});
@@ -79,9 +79,9 @@ function throwAt(tx,ty){const b=P.b,q=P.off[0];if(b.st!='qb'||P.scr||P.run)retur
  {const mp=missPt(q,tx,ty,sc,dd);tx=mp[0];ty=mp[1]}
  const T=Math.max(.3,Math.hypot(tx-q.x,ty-q.y)/thr(q,dd));let tg=null,m=99;
  P.off.forEach((r,i)=>{if(i==0||(i>5&&!r.route.length))return;const e=Math.hypot(r.x+r.vx*T*.5-tx,r.y+r.vy*T*.5-ty)/r.spd;if(e<T+.9&&e<m){m=e;tg=r}});
- Object.assign(b,{st:'air',sx:q.x,sy:q.y,tx,ty,t:0,T,tgt:tg,mis:P.mis||null});P.passer=q;sRec(q,'pa');P.def.forEach(p=>p.rt=(Math.max(.05,.4-p.o*.003)+rnd()*.2)*(p.t=='C'?1.35-.6*IQ():1))}
+ Object.assign(b,{st:'air',sx:q.x,sy:q.y,tx,ty,t:0,T,tgt:tg,mis:P.mis||null});P.passer=q;sRec(q,'pa');P.def.forEach(p=>p.rt=(Math.max(.05,.4-p.o*.003)+rnd()*.2)*(cpuT(p.t)?1.35-.6*IQ():1))}
 function throwTo(r){const q=P.off[0],dd=dist(q,r),T=dd/thr(q,dd);throwAt(r.x+r.vx*T,r.y+r.vy*T)}
-function pump(){const b=P.b;if(b.st!='qb'||P.scr||P.run||P.pump>0)return;P.pump=.5;P.def.forEach(p=>{if(!p.rush&&!p.eng&&rnd()<(.75-PRC(p)*.005)*(p.t=='C'?1.3-.6*IQ():1))p.bite=.4+rnd()*.3});G.msg='Pump fake!'}
+function pump(){const b=P.b;if(b.st!='qb'||P.scr||P.run||P.pump>0)return;P.pump=.5;P.def.forEach(p=>{if(!p.rush&&!p.eng&&rnd()<(.75-PRC(p)*.005)*(cpuT(p.t)?1.3-.6*IQ():1))p.bite=.4+rnd()*.3});G.msg='Pump fake!'}
 function aimT(){const a=P.aim,q=P.off[0];let x=(a.a[0]-a.c[0])/S*3,y=(a.a[1]-a.c[1])/S*3;const m=Math.hypot(x,y),rg=thRange(q);if(m>rg){x*=rg/m;y*=rg/m}return[clamp(q.x+x,1,119),clamp(q.y+y,1,52)]}
 function tip(l){Object.assign(P.b,{st:'tip',tt:0,T2:.8,tx:l.x,ty:l.y,x:l.x,y:l.y});G.msg='Tipped! Ball in the air!'}
 function tipEnd(){const b=P.b,l={x:b.tx,y:b.ty};let r=null,rd=99,dd=null,m=99;
@@ -130,6 +130,7 @@ function step(dt){
   else{
    if(P.t<.9){mv(qb,L-7*d,qb.y,5.5,dt);if(u&&P.aim&&qbIsMe()){const t=aimT();face(qb,Math.atan2(t[1]-qb.y,t[0]-qb.x),4,dt)}else qb.fa=d>0?0:Math.PI}
    else if(u&&im&&qbIsMe())mv(qb,qb.x+ix*5,qb.y+iy*5,qb.spd*.95,dt);
+   else if(u&&qbIsMe()&&twoP())qb.vx=qb.vy=0;   // (two players: both set their feet when they stop, Player 2 in field2.js and online/p2view.js)
    else if((!u||!qbIsMe())&&P.t>.9)cpuQB(dt);
    if(b.st=='qb'&&(qb.x-L)*d>.5){b.st='carry';b.c=qb;P.scr=1;P.rusher=qb;sRec(qb,'ra')}}}
  if(b.st=='qb'&&!P.run&&P.t>=.9){if(P.aim&&u){const t=aimT();face(qb,Math.atan2(t[1]-qb.y,t[0]-qb.x),4,dt)}else if((!u||!qbIsMe())&&P.look)face(qb,Math.atan2(P.look.y-qb.y,P.look.x-qb.x),5,dt);else if(!(u&&im))face(qb,d>0?0:Math.PI,3,dt)}

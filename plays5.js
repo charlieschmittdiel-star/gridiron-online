@@ -52,12 +52,12 @@ p5Load();{const _ot=optT;optT=function(k){_ot(k);if(k=='plays5')p5Load()}}
 // ---------- the fakes and the roll ----------
 // who bites on a fake that goes toward `side` (-1 / +1 across the field): linebackers, safeties and the ends, less often for smart ones
 function p5Bite(side,wide){const D=P.def,d=[];D.forEach((p,i)=>{if(p.rush&&i>3)return;if(!(i<=3||(i>=4&&i<=6)||i>=9)||p.gone)return;
-  const near=Math.sign(p.y-26.5)==side,c=(p.t=='C'?1.3-.6*IQ():1)*clamp(.72-((p.sk&&p.sk.awr)||60)/170+(near?.14:-.06)+(wide?.08:0),.06,.65);if(rnd()<c){p.bite=Math.max(p.bite||0,.55);d.push(p)}});return d}
+  const near=Math.sign(p.y-26.5)==side,c=(cpuT(p.t)?1.3-.6*IQ():1)*clamp(.72-((p.sk&&p.sk.awr)||60)/170+(near?.14:-.06)+(wide?.08:0),.06,.65);if(rnd()<c){p.bite=Math.max(p.bite||0,.55);d.push(p)}});return d}
 {const _sn=snap;snap=function(...a){const was=G&&G.phase,r=_sn.apply(this,a);try{if(was=='pre'&&G.phase=='play'&&P&&!P.kr&&P.pf&&feat('plays5')){const f=P.pf,L=P.L,d=G.dir;P.def.forEach(p=>{p.pl5c=0});
    if(f.boot){const dir=f.boot>0?1:-1;P.bt={dir};P.fk={side:-dir,bit:p5Bite(-dir),wide:0,t:0};
     // the backside end crashes down the line on the fake and the QB runs away from him (unless he is smart)
     const be=P.def.filter((p,i)=>i==0||i==3).filter(p=>Math.sign(p.y-26.5)==-dir||Math.abs(p.y-26.5)<2).sort((a,b)=>Math.abs(b.y-26.5)-Math.abs(a.y-26.5))[0];
-    if(be&&!be.eng&&rnd()<clamp(.55-((be.sk&&be.sk.awr)||60)/200+(be.t=='C'?-.2*IQ():0),.08,.5)){be.pl5c=1;P.fk.bit.push(be)}
+    if(be&&!be.eng&&rnd()<clamp(.55-((be.sk&&be.sk.awr)||60)/200+(cpuT(be.t)?-.2*IQ():0),.08,.5)){be.pl5c=1;P.fk.bit.push(be)}
     if(G.poss=='U'&&(typeof pl4Me!='function'||pl4Me()))G.msg=f.tb?'Boot throwback! Roll out, then look back across the field.':'Bootleg! Fake the handoff and roll out.'}
    else if(f.ctr){const dir=f.ctr>0?1:-1;P.ct={dir,ht:null};P.fk={side:-dir,bit:p5Bite(-dir,1),wide:1,t:0};if(G.poss=='U'&&(typeof pl4Me!='function'||pl4Me()))G.msg='Counter! The back goes one way, then cuts back.'}
    else if(f.fj){P.fk={side:f.fj>0?1:-1,bit:p5Bite(f.fj>0?1:-1,1),wide:1,t:0};if(G.poss=='U'&&(typeof pl4Me!='function'||pl4Me()))G.msg='Fake jet! The sweep is a decoy.'}}}catch(e){console.error(e)}return r}}

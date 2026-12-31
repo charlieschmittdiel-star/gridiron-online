@@ -185,7 +185,7 @@ const S_PX=10;   // game.js's S: pixels per yard
     if(dist(r,l)<2.6&&m>=1.5){b.tx=r.x;b.ty=r.y}}}catch(e){}return _rs.apply(this,a)}}
 // the CPU quarterback throws the screen as soon as the man has turned around (a little later on lower difficulties)
 {const _cq=cpuQB;cpuQB=function(dt,...a){try{const S=P&&P.scx;if(S&&S.kind=='screen'&&feat('scr3')&&P.b.st=='qb'&&!P.scr&&!(G.poss=='U'&&scMe())){
-   const T=S.tg.map(r=>({r,s:Math.min(99,...P.def.filter(p=>!p.fall&&!p.gone&&!(p.rush&&!p.eng&&dist(p,P.off[0])<9)).map(p=>dist(p,r)))})).sort((x,y)=>y.s-x.s)[0],iq=P.off[0].t=='C'?IQ():.8;
+   const T=S.tg.map(r=>({r,s:Math.min(99,...P.def.filter(p=>!p.fall&&!p.gone&&!(p.rush&&!p.eng&&dist(p,P.off[0])<9)).map(p=>dist(p,r)))})).sort((x,y)=>y.s-x.s)[0],iq=cpuT(P.off[0].t)?IQ():.8;
    if(T)P.look=T.r;   // his eyes go straight to the screen man (the "look before you throw" rule needs that)
    const ready=T&&T.r.ri>=T.r.route.length&&P.t>=.95+(1-iq)*.2;
    const rush=P.def.some(p=>p.rush&&!p.eng&&dist(p,P.off[0])<4.5);
@@ -211,7 +211,7 @@ function scJetSteer(c){
    const v=scJetSteer(c);if(!r[2])return[v[0],v[1],1];
    const k=clamp(.3-(P.t-J.ht)*.5,0,.3),x=r[0]*(1-k)+v[0]*k,y=r[1]*(1-k)+v[1]*k,m=Math.hypot(x,y)||1;return[x/m,y/m,1]}}catch(e){}return r}}
 // the CPU's (and your coach's) jet man runs the same arc
-{const _cr=cpuRun;cpuRun=function(c,dt,...a){try{if(scJetWin(c)){const v=scJetSteer(c),iq=c.t=='C'?IQ():.75;mv(c,c.x+v[0]*6,c.y+v[1]*6,c.spd*.97,dt);
+{const _cr=cpuRun;cpuRun=function(c,dt,...a){try{if(scJetWin(c)){const v=scJetSteer(c),iq=cpuT(c.t)?IQ():.75;mv(c,c.x+v[0]*6,c.y+v[1]*6,c.spd*.97,dt);
    const n=P.def.reduce((p,q)=>dist(q,c)<dist(p,c)?q:p);if(!n.eng&&dist(n,c)<2.6&&rnd()<dt*(.6+iq*1.8))aiMove(c,n,iq);return}}catch(e){console.error(e)}return _cr.call(this,c,dt,...a)}}
 // he takes the handoff already facing where he is going (no speed lost turning to face it)
 {const _st=step;step=function(dt,...a){const r=_st.call(this,dt,...a);try{const J=P&&P.jet;if(J&&J.j&&J.ht!=null&&!J.mom&&G.phase=='play'&&P.b.st=='carry'&&P.b.c===J.j&&feat('edge2')){J.mom=1;const c=J.j;if(Math.hypot(c.vx||0,c.vy||0)>1)c.fa=Math.atan2(c.vy,c.vx)}}catch(e){}return r}}

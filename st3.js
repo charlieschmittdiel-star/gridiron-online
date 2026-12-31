@@ -124,7 +124,10 @@ const stMenuOK=()=>G&&G.live&&!CAR()&&!(typeof autoMode=='function'&&autoMode())
   if(!G.stKO&&stMenuOK()){const recv=kt=='C';G.ch={k:recv?'krc':'kc',a:[kind,kt,spot]};G.phase='pre';G.run=false;G.pbOpen=true;
    G.msg=recv?'Kickoff coming: call your return.':'Your kickoff: pick the kick.';ui();return}
   return stDoKick(_sk,kind,kt,spot)}}catch(e){console.error(e)}return _sk(kind,kt,spot)}}
-function stDoKick(_sk,kind,kt,spot){const uk=kt=='U',kc=uk?(G.kcKO||(stMenuOK()?'Deep':stKickSug('U').n)):stCpuKick();
+function stDoKick(_sk,kind,kt,spot){
+ // two players: a deep kick (an onside kick is asked about before this) and the coach's best return, for both teams
+ if(twoP()){G.rcNow=stRetSug(kt=='U'?'C':'U','ko').n;G.kcKO=G.rcKO=G.k3r=G.k3vis=null;G.stKO=0;G.kcNow='Deep';if(kt=='U')G.koOK=1;return _sk(kind,kt,spot)}
+ const uk=kt=='U',kc=uk?(G.kcKO||(stMenuOK()?'Deep':stKickSug('U').n)):stCpuKick();
  G.rcNow=uk?stCpuRet('C','ko'):(G.rcKO||(stMenuOK()?null:stRetSug('U','ko').n));G.kcKO=G.rcKO=null;G.stKO=0;G.kcNow=kc;
  const pl=SK_ALL()[kc]||SK_STOCK.Deep;
  if(pl.t=='onside'&&typeof onside=='function'){G.rcNow=null;return onside(kt)}
@@ -164,7 +167,7 @@ addEventListener('click',e=>{const el=e.target&&e.target.closest&&e.target.close
 function stRetStart(lx,d,kind){if(!P)return;P.stR=null;const kt=G.kTy;G.kTy=null;
  if(kind=='ko'&&P.kf&&kt){const f=P.kf,dist0=Math.abs(f.sx-f.tx);f.ty=kt.ay;if(kt.t=='squib'){f.peak=1.4;f.T=clamp(dist0/19,2.3,3.4);f.sq=1;f.fc=0}else if(kt.t=='sky'){f.peak=16;f.T=4.5;f.sky=1}else{f.T=clamp(dist0/17,2.9,4.4)}P.kTy=kt.t}
  if(!stRetOn())return;const recv=G.poss;let n=null;
- if(kind=='ko'){n=G.rcNow;G.rcNow=null}else if(kind=='punt'){n=recv=='U'?G.rcPunt:stCpuRet('C','punt');G.rcPunt=null}
+ if(kind=='ko'){n=G.rcNow;G.rcNow=null}else if(kind=='punt'){n=recv=='U'?G.rcPunt:couch2()?null:stCpuRet('C','punt');G.rcPunt=null}
  const pl=n&&SR_ALL()[n];if(!pl)return;P.stR={n,pl:clone(pl),d,kind,side:recv,t0:null};
  if(kind=='ko'&&P.kf){const f=P.kf,O=P.off,bl=[0,1,2,3,4,6,7,8,9,10].filter(i=>O[i]),sp=pl.p.map(q=>[f.tx+d*q[0],fyS(q[1],d)]),used=new Set();
   // nearest free spot for each blocker (front men first)
@@ -176,7 +179,7 @@ function stRetStart(lx,d,kind){if(!P)return;P.stR=null;const kt=G.kTy;G.kTy=null
   if(f.sq){b.z=k<.3?4*1.8*(k/.3)*(1-k/.3):1.1*Math.abs(Math.sin((k-.3)/.7*Math.PI*3))*(1-k)+.15;f.fc=0}
   if(f.sq||f.sky){const near=f.sky?2.4:4;P.def.forEach(p=>{if(p.ksafe)return;const tx=f.tx+d*near,ly=f.ty+(p.y-f.ty)*.6,dd=Math.hypot(p.x-tx,p.y-ly);if(dd>.5&&Math.abs(p.x-f.tx)<11)mv(p,tx,ly,p.spd*.35,dt)})}
   // a CPU returner fair-catches a sky kick when the coverage is already on him
-  if(f.sky&&G.poss=='C'&&!f.fc&&k>.75&&P.def.some(p=>Math.hypot(p.x-f.tx,p.y-f.ty)<5.5)&&rnd()<.5+.4*IQ()&&feat('kofc'))f.fc=1}
+  if(f.sky&&G.poss=='C'&&cpuT('C')&&!f.fc&&k>.75&&P.def.some(p=>Math.hypot(p.x-f.tx,p.y-f.ty)<5.5)&&rnd()<.5+.4*IQ()&&feat('kofc'))f.fc=1}
   stRetTick(dt)}catch(e){console.error(e)}return r}}
 const stPh=(x,y)=>({x,y,vx:0,vy:0,eng:null,cool:99,ph:1,spd:0,mt:9});
 function stRetTick(dt){const rp=P&&P.stR;if(!rp||G.phase!='play'||!P.kr||P.over||P.kf)return;const b=P.b,c=b.st=='carry'?b.c:null,O=P.off,D=P.def,d=G.dir;
@@ -222,7 +225,7 @@ function stLaneDraw(){const rp=P&&P.stR;if(!rp||rp.side!='U'||rp.done||!rp.pl.la
 {const _kr=kReturn;kReturn=function(lx,ly,hang){try{const kk=P&&P.kk;if(kk&&kk.fcCall&&kk.kind=='punt'){const d=G.dir,rg=d>0?110:10;G.rcPunt=null;G.next='flip';G.nl=clamp(lx,11,109);G.msg=`Fair catch at the ${Math.round(Math.abs(G.nl-rg))}.`;
   if(typeof xLog=='function')xLog(`${tAbbr(R.lg.t[0].n)}: fair catch at the ${Math.round(Math.abs(G.nl-rg))}.`);G.phase='post';G.pt=2;save();ui();return}}catch(e){console.error(e)}return _kr(lx,ly,hang)}}
 // a CPU punt from close range is a pooch (the smarter the CPU, the more often)
-{const _dp=doPunt;doPunt=function(...a){try{if(G&&G.poss=='C'&&feat('stcoach')&&!G.pooch&&P){const d=G.dir,y=((P.L-(d>0?10:110))*d);if(y>=50&&y<=67&&rnd()<.3+.6*IQ())G.pooch=1}}catch(e){}return _dp.apply(this,a)}}
+{const _dp=doPunt;doPunt=function(...a){try{if(G&&G.poss=='C'&&cpuT('C')&&feat('stcoach')&&!G.pooch&&P){const d=G.dir,y=((P.L-(d>0?10:110))*d);if(y>=50&&y<=67&&rnd()<.3+.6*IQ())G.pooch=1}}catch(e){}return _dp.apply(this,a)}}
 
 // ---------- defensive special calls (when the CPU might kick) ----------
 const STD3={'Punt Block':{k:'fgb',fb:'Goal Line D'},'Punt Return Left':{k:'pr',fb:'Prevent',r:'Return Left'},'Punt Return Right':{k:'pr',fb:'Prevent',r:'Return Right'},'Punt Return Wedge':{k:'pr',fb:'Prevent',r:'Wedge'},'Punt Safe':{k:'ps',fb:'Cover 3',r:'Fair Catch'}};

@@ -49,7 +49,7 @@ function fForm(){if(!feat('form')||!G||G.poss!='U'||!G.form||!FORMS[G.form]||!P)
  for(const k in f){const p=P.off[k];if(!p)continue;const nx=L+d*f[k][0],ny=f[k][1],dx=nx-p.sx,dy=ny-p.sy;p.x=p.sx=nx;p.y=p.sy=ny;
   if(p.route)p.route=p.route.map(w=>[w[0]+dx,clamp(w[1]+dy,1,52)]);if(p.mo)p.mo=p.mo.map(w=>[w[0]+dx,clamp(w[1]+dy,1,52)])}if(P.dp)matchFormation()}
 function fSpecial(){const b=P.b,d=G.dir,L=P.L,O=P.off,D=P.def,q=O[0],f=P.pf;if(!f||P.kr||G.phase!='play')return;const h=P.ho||5,me=G.poss=='U';
- if(f.pa&&!P.paDone&&P.t>.3&&b.st=='qb'){P.paDone=1;D.forEach((p,i)=>{if((i>=4&&i<=6)||i>=9){const c=(p.t=='C'?1.3-.6*IQ():1)*clamp(.8-p.sk.awr/160,.1,.6);if(rnd()<c)p.bite=.6}})}
+ if(f.pa&&!P.paDone&&P.t>.3&&b.st=='qb'){P.paDone=1;D.forEach((p,i)=>{if((i>=4&&i<=6)||i>=9){const c=(cpuT(p.t)?1.3-.6*IQ():1)*clamp(.8-p.sk.awr/160,.1,.6);if(rnd()<c)p.bite=.6}})}
  if(f.opt&&!P.optDone&&b.st=='qb'&&P.t>=.47){P.optDone=1;const rb=O[h],de=[D[0],D[3]].reduce((a,p)=>dist(p,rb)<dist(a,rb)?p:a);
   if(dist(de,rb)<3.8){b.st='carry';b.c=q;P.scr=1;P.rusher=q;sRec(q,'ra');if(me)G.msg='The end crashed - QB keeps it!'}}
  if(f.rpo&&!P.rpoDone&&b.st=='qb'&&P.t>=.42){P.rpoDone=1;const box=D.filter(p=>Math.abs(p.x-L)<6&&p.y>17&&p.y<36).length;if(box>=7){P.run=0;throwTo(O[1]);if(me)G.msg='RPO: they stacked the box, so he threw it!'}}
@@ -68,18 +68,21 @@ function fSetup(){if(!G||!P)return;const d=G.dir,L=P.L,own=d>0?10:110;
 {const _cto=callTO;callTO=function(s){const r=_cto(s);if(r&&feat('fatigue')&&G.stm){for(const k in G.stm)G.stm[k]=Math.min(100,G.stm[k]+20);if(P)P.off.concat(P.def).forEach(p=>p.stm=Math.min(100,(p.stm||0)+20))}return r}}
 // ---------- halftime adjustments ----------
 const ADJ={cover:['Take away their top receiver','Your corners and safeties play a step faster.'],rush:['Pressure the quarterback','Your defensive line gets off the ball faster.'],run:['Commit to the run','Your line and running back play faster on run plays.']};
-{const _qo=quarterOver;quarterOver=function(){const q=G.q,r=_qo();if(q==2&&G.q==3&&G.live&&feat('half')&&!G.chal){G.adjC=rnd()<IQ()?Object.keys(ADJ)[rnd()*3|0]:null;
- if(CAR()||!$('modal').hidden)G.adj=Object.keys(ADJ)[rnd()*3|0];else{G.paused=1;modal(`<h1>Halftime</h1><p>${G.sc[0]}-${G.sc[1]}. Pick one adjustment for the second half.</p><div class="grid">${Object.keys(ADJ).map(k=>`<button class="big" onclick="halfPick('${k}')">${ADJ[k][0]}<br><small>${ADJ[k][1]}</small></button>`).join('')}</div>`)}}return r}}
-function halfPick(k){G.adj=k;G.paused=0;$('modal').hidden=1;G.msg=ADJ[k][0]+'. '+G.msg;ui()}
+const adjAny=()=>Object.keys(ADJ)[rnd()*3|0];
+// (with two players both pick: the CPU's roll of the dice is for the CPU. Online: gvHalfAsk, online/p2view.js)
+{const _qo=quarterOver;quarterOver=function(){const q=G.q,r=_qo();if(q==2&&G.q==3&&G.live&&feat('half')&&!G.chal){G.adjC=cpuT('C')&&rnd()<IQ()?adjAny():null;
+ if(CAR()||!$('modal').hidden){G.adj=adjAny();if(twoP())G.adjC=adjAny()}else{G.paused=1;halfAsk()}}return r}}
+function halfAsk(s){modal(`<h1>Halftime</h1><p>${G.sc[0]}-${G.sc[1]}. ${couch2()?`Player ${s=='C'?2:1}, pick`:'Pick'} one adjustment for the second half.</p><div class="grid">${Object.keys(ADJ).map(k=>`<button class="big" onclick="halfPick('${k}'${s=='C'?",'C'":''})">${ADJ[k][0]}<br><small>${ADJ[k][1]}</small></button>`).join('')}</div>`)}
+function halfPick(k,s){if(s=='C')G.adjC=k;else{G.adj=k;if(couch2())return halfAsk('C')}G.paused=0;$('modal').hidden=1;G.msg=ADJ[k][0]+'. '+G.msg;ui()}
 // ---------- movement modifiers: halftime adjustments, clutch players ----------
 {const _mv=mv;mv=function(p,tx,ty,sp,dt){let f=1;if(G&&G.live&&P){const a=p.t=='U'?G.adj:G.adjC;if(a){const off=P.off.includes(p);
   if(a=='cover'&&!off&&(p.pos=='CB'||p.pos=='S'))f=1.04;else if(a=='rush'&&!off&&(p.pos=='DE'||p.pos=='DT'))f=1.06;else if(a=='run'&&off&&P.run&&p.i>=5)f=1.05}
  if(G.clutch&&G.clutch[p.pid]&&G.q>=4&&Math.abs(G.sc[0]-G.sc[1])<=8&&feat('pers'))f*=1.03}return _mv(p,tx,ty,sp*f,dt)}}
 // ---------- the play loop: special plays, slow motion, 2-player, X-factors ----------
-function fPaused(){if(G.paused&&$('modal').hidden){G.paused=0;if(!G.adj)G.adj=Object.keys(ADJ)[rnd()*3|0]}return G.paused}
+function fPaused(){if(G.paused&&$('modal').hidden){G.paused=0;if(!G.adj)G.adj=adjAny();if(!G.adjC&&couch2())G.adjC=adjAny()}return G.paused}
 {const _st=step;step=function(dt){if(fPaused())return;if(G.slow>0&&feat('slowmo'))dt*=.3;fSpecial();
  const p2d=fP2Def();let sv=null;if(p2d)sv=[p2d.x,p2d.y];_st(dt);
- if(p2d&&G.phase=='play'&&!P.over){const[x,y,m]=p2in();if(m){p2d.x=sv[0];p2d.y=sv[1];mv(p2d,p2d.x+x*5,p2d.y+y*5,p2d.spd*1.05,dt)}if(keys.o&&!(p2d.hcool>0)){p2d.hs=.35;p2d.hcool=1.4}}
+ if(p2d&&G.phase=='play'&&!P.over){const[x,y,m]=p2in();if(m){p2d.x=sv[0];p2d.y=sv[1];mv(p2d,p2d.x+x*5,p2d.y+y*5,p2d.spd*1.05*(p2d.hs>0?1.4:1),dt)}if(keys.o&&!(p2d.hcool>0)){p2d.hs=.35;p2d.hcool=1.4}}
  const me=xfMe('unstop');if(me&&me.eng&&rnd()<dt*.7){const o=me.eng;o.eng=null;me.eng=null;me.cool=.4;me.boost=.5}}}
 {const _ps=postStep;postStep=function(dt){if(G.slow>0&&feat('slowmo'))dt*=.3;_ps(dt)}}
 // slow motion runs out with the game's own time (it used to count down while drawing)
@@ -91,7 +94,7 @@ function fPaused(){if(G.paused&&$('modal').hidden){G.paused=0;if(!G.adj)G.adj=Ob
 const p2on=()=>feat('p2')&&!CAR()&&G&&G.live;
 function p2in(){const x=(keys.l?1:0)-(keys.j?1:0),y=(keys.k?1:0)-(keys.i?1:0),m=Math.hypot(x,y)||1;return[x/m,y/m,!!(x||y)]}
 function fP2Def(){if(!p2on()||G.poss!='U'||G.phase!='play'||P.over)return null;const b=P.b,t=b.st=='carry'?b.c:b;return P.def.filter(p=>!p.gone&&!p.fall).reduce((a,p)=>!a||dist(p,t)<dist(a,t)?p:a,null)}
-{const _cr=cpuRun;cpuRun=function(c,dt){if(p2on()&&c.t=='C'){const[x,y,m]=p2in();if(keys.u&&!(c.jc>0))juke(c);if(m)return mv(c,c.x+x*5,c.y+y*5,c.spd*.95,dt)}return _cr(c,dt)}}
+{const _cr=cpuRun;cpuRun=function(c,dt){if(p2on()&&c.t=='C'){const[x,y,m]=p2in();if(keys.u&&!(c.jc>0))juke(c);if(m)return mv(c,c.x+x*5,c.y+y*5,c.spd*.95*(c.jk>0?1.15:1),dt)}return _cr(c,dt)}}
 {const _cq=cpuQB;cpuQB=function(dt){const q=P.off[0];if(p2on()&&q.t=='C'){for(let k=0;k<5;k++)if(keys['67890'[k]]){keys['67890'[k]]=0;throwTo(P.off[k+1]);return}const[x,y,m]=p2in();if(m)mv(q,q.x+x*5,q.y+y*5,q.spd*.95,dt);else q.vx=q.vy=0;return}return _cq(dt)}}
 // ---------- eras, X-factors ----------
 const ERA={modern:{n:'Modern',acc:0,fum:0,run:0},'90s':{n:'1990s',acc:.3,fum:.003,run:.12},'70s':{n:'1970s',acc:.7,fum:.008,run:.25},leather:{n:'Leather helmet',acc:1.2,fum:.015,run:.4}};

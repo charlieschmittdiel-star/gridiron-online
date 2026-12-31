@@ -38,7 +38,7 @@ function shotKind(e,info){const b=G.b,s=G.dir[e.t],hx=info.hx,d=info.d,sp=Math.h
  const D=onT(opp(e.t)).filter(x=>dist(x,e)<4.2&&((x.x-e.x)*(hx-e.x)+(x.y-e.y)*(25-e.y))>0);
  if(d<12.5&&(toward>5||e.drv>0||D.some(x=>ftOf(x.p)>ftOf(e.p)+.15)))return'float';
  if(d>=8&&d<22&&!info.three&&D.length&&toward<-2)return'fade';
- if(!(e===G.ctl&&!G.auto)&&d>=9&&d<21&&D.length&&e.p.sk.mid>=66&&rnd()<.3)return'fade';
+ if(!userE(e)&&d>=9&&d<21&&D.length&&e.p.sk.mid>=66&&rnd()<.3)return'fade';
  return'jumper'}
 const KINDN={jumper:'Jump shot',layup:'Layup',float:'Floater',fade:'Fadeaway',dunk:'Dunk',finger:'Finger roll',reverse:'Reverse layup',euro:'Euro step'};
 // ---------- the make chance ----------

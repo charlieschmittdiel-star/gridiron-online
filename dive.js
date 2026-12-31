@@ -10,9 +10,9 @@ function dvStart(p,h,user){const lead=.18,tx=h.x+(h.vx||0)*lead,ty=h.y+(h.vy||0)
  p.dv={t:0,dur:.3,ux:dx/m,uy:dy/m,sp:11.5+(p.sk?(p.sk.spd-60)*.05:0),h,user:!!user};p.dvcd=user?1.5:2.2;p.an={k:'dive',t:0,d:.55};p.fa=Math.atan2(dy,dx);p.cool=Math.max(p.cool||0,.4);DV.n++;
  if(user)G.msg='Diving!'}
 function dvAI(dt,h){const d=G.dir;P.def.forEach(p=>{p.dvcd=(p.dvcd||0)-dt;if(p.dv||p.dvd>0||p.eng||p.fall||p.gone||p.dvcd>0||(p.cool||0)>0||(p.stun||0)>0||p.bite>0)return;
- if(G.poss!='U'&&p===cd&&!autoMode())return;if(CAR()&&p.pid===R.me)return;const dd=dist(p,h);if(dd<1.4||dd>2.8)return;
+ if(ctlD(p)&&!autoMode())return;if(CAR()&&p.pid===R.me)return;const dd=dist(p,h);if(dd<1.4||dd>2.8)return;
  const ux=(h.x-p.x)/dd,uy=(h.y-p.y)/dd,away=(h.vx||0)*ux+(h.vy||0)*uy,gl=d>0?110:10,near=(gl-h.x)*d<7,side=h.y<3||h.y>50.3;
- if(!(away>p.spd*.75||near||side))return;const iq=p.t=='C'?.5+.5*IQ():.9;if(rnd()<dt*NF(4.5,1.6)*iq)dvStart(p,h,0)})}
+ if(!(away>p.spd*.75||near||side))return;const iq=cpuT(p.t)?.5+.5*IQ():.9;if(rnd()<dt*NF(4.5,1.6)*iq)dvStart(p,h,0)})}
 function dvPre(dt){P.def.forEach(p=>{if(p.dv||p.dvd>0){p.dvsv=[p.x,p.y,p.fa];p.bite=dt*1.01;p.cool=Math.max(p.cool||0,.15)}else p.dvsv=null})}
 function dvPost(dt){const d=G.dir;P.def.forEach(p=>{if(!p.dvsv)return;const sv=p.dvsv;p.dvsv=null;p.x=sv[0];p.y=sv[1];p.fa=sv[2];p.bite=0;
  if(p.dvd>0){p.dvd-=dt;const f=p.fall;if(f){f.t+=dt;const kk=Math.exp(-4.5*dt);f.vx*=kk;f.vy*=kk;p.x=clamp(p.x+f.vx*dt,.5,119.5);p.y=clamp(p.y+f.vy*dt,.4,52.9)}

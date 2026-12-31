@@ -4,6 +4,7 @@
 // Between games, Player 2 picks the team they want to be (any team in the host's league but the host's own) and
 // presses Ready. The host sees the pick in the panel and starts the friendly when Player 2 is ready. A friendly is
 // played like a challenge game: it doesn't count toward the host's season (no result, no standings, no season stats),
+// neither team's coaches add anything (G.olf: ov in game.js, dev2.js), a coin decides who gets the ball first,
 // and at the end both get the final score, with a rematch button for the host. The host can still start a season or
 // exhibition game from the normal menus instead; Player 2 plays that one as the CPU team, as before.
 //   guest -> host  {t:'lob',tm,r}     Player 2's pick (a team number) and whether they are ready
@@ -30,9 +31,10 @@ const gp2Ready=()=>!!GP2.id&&!GP2.hold;
 // start the friendly: like a challenge game (gm.js chStart), against Player 2's team
 function glbStart(tm){
  const T=glbTeams();if(!(tm>=1&&tm<T.length)||(G&&G.live)||CAR())return;
- const t=T[tm];autoFill(0);autoFill(tm);newGame({n:t.n,r:Math.round(teamR(tm)),i:tm});
- G.live=1;G.olf=1;G.po='';$('modal').hidden=1;GLB.last=tm;GLB.r=0;
- G.msg=`Online friendly vs ${(GOL.guests.get(GP2.id)||{}).name||'Player 2'} (${t.n}). `+G.msg;try{ui()}catch(e){}golUI()}
+ const t=T[tm],nm=(GOL.guests.get(GP2.id)||{}).name||'Player 2',me=rnd()<.5;autoFill(0);autoFill(tm);newGame({n:t.n,r:Math.round(teamR(tm)),i:tm});
+ G.live=1;G.olf=1;G.po='';G.adj=G.adjC=null;$('modal').hidden=1;GLB.last=tm;GLB.r=0;
+ G.recv=me?'U':'C';startKick('ko',me?'C':'U');   // a coin toss: who gets the ball first
+ G.msg=`Online friendly vs ${nm} (${t.n}). ${me?'You won':nm+' won'} the toss. `+G.msg;try{ui()}catch(e){}golUI()}
 // the end of a friendly: the final score, no season bookkeeping
 {const _eg=endGame;endGame=function(...a){if(!(G&&G.olf))return _eg.apply(this,a);
  const a0=G.sc[0],b0=G.sc[1],opp=G.opp.n,tm=G.opp.i,p2=(GOL.guests.get(GP2.id)||{}).name||'Player 2';

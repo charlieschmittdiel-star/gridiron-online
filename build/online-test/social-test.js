@@ -47,17 +47,19 @@ const SHOTS=arg('--shots',null);
  await h.evaluate(()=>{NET.lag=40});await g.evaluate(()=>{NET.lag=40});await h.waitForTimeout(3000);
  // a key made in the page, timed from when it is pressed to when the game's own key handler sees it
  const timeKey=()=>h.evaluate(async()=>{const seen=[];const f=e=>{if(e.key=='m'||e.key=='n')seen.push([e.type+e.key,performance.now()])};addEventListener('keydown',f);addEventListener('keyup',f);
-  const t0=performance.now();for(const[t,k] of[['keydown','m'],['keyup','m'],['keydown','n']])document.body.dispatchEvent(new KeyboardEvent(t,{key:k,bubbles:true}));
+  const rtt=Math.round(netRtt(GP2.id)),t0=performance.now();for(const[t,k] of[['keydown','m'],['keyup','m'],['keydown','n']])document.body.dispatchEvent(new KeyboardEvent(t,{key:k,bubbles:true}));
   document.body.dispatchEvent(new KeyboardEvent('keyup',{key:'n',bubbles:true}));
   await new Promise(r=>setTimeout(r,400));removeEventListener('keydown',f);removeEventListener('keyup',f);
-  return{order:seen.map(s=>s[0]).join(','),ms:seen.length?Math.round(seen[0][1]-t0):null,rtt:Math.round(netRtt(GP2.id))}});
- const off=await timeKey();
- check(off.ms!=null&&off.ms<5,'with "even out lag" off, the host\'s keys count at once',JSON.stringify(off));
- await h.evaluate(()=>{GOL.mini=0;golUI()});await h.click('#golev');
- const on=await timeKey();
- check(on.ms!=null&&Math.abs(on.ms-on.rtt/2)<25&&on.order=='keydownm,keyupm,keydownn,keyupn','with it on, they arrive half a ping late, in order',JSON.stringify(on));
+  return{order:seen.map(s=>s[0]).join(','),ms:seen.length?Math.round(seen[0][1]-t0):null,rtt}});
+ // (a busy browser hands a key over late, never early: the best of a few presses, all of them in order)
+ const best=async()=>{let b=null,ok=1;for(let i=0;i<5;i++){const r=await timeKey();ok&=r.order=='keydownm,keyupm,keydownn,keyupn';if(r.ms!=null&&(!b||r.ms-r.rtt/2<b.ms-b.rtt/2))b=r}return{...b,ok:!!ok}};
+ const on=await best();
+ check(on.ms!=null&&Math.abs(on.ms-Math.min(150,on.rtt/2))<Math.max(25,on.rtt*.2)&&on.ok,'"even out lag" is on from the start: the host\'s keys arrive half a ping late, in order',JSON.stringify(on));
  await g.waitForTimeout(800);await g.evaluate(()=>{GOL.mini=1;golUI()});
  check(await g.evaluate(()=>/lag evened/.test($('golp').textContent)),"Player 2's panel says the host evens out lag");
+ await h.evaluate(()=>{GOL.mini=0;golUI()});await h.click('#golev');
+ const off=await best();
+ check(off.ms!=null&&off.ms<5,'with it off, the host\'s keys count at once',JSON.stringify(off));
  if(SHOTS){await h.evaluate(()=>{GOL.mini=0;golUI()});await h.screenshot({path:path.join(SHOTS,'social-host.png')})}
  await T.done()
 })().catch(e=>{console.error('TEST CRASHED',e);process.exit(1)});

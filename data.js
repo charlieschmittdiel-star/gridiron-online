@@ -22,6 +22,17 @@ const SK=['gp','pc','pa','py','ptd','pi','ra','ry','rtd','rc','ty','tt','tk','sk
 const newSS=()=>SK.map(()=>0);
 const DIFFS=[{n:'Rookie',iq:.15,d:'The CPU makes lots of mistakes and is easy to fool in trades.'},{n:'Pro',iq:.45,d:'A fair CPU that reads situations some of the time.'},{n:'All-Pro',iq:.75,d:'The CPU reads your tendencies and manages the clock well.'},{n:'Legend',iq:.95,d:'The CPU almost always makes the smart call, and is a tough trader.'}];
 const IQ=()=>DIFFS[R&&R.diff!=null?R.diff:1].iq;
+// Does the computer run team t ('U' you, 'C' the other one)? With two players it runs neither, so both teams' other ten
+// play the same: use this, not t=='C', wherever the difficulty changes how a team's players react.
+const twoP=()=>!!(typeof p2on=='function'&&p2on()),cpuT=t=>t=='C'&&!twoP();
+// two players on this one keyboard (online each has their own screen, and picks what follows there)
+const couch2=()=>twoP()&&!(typeof gp2Live=='function'&&gp2Live());
+// Is p a defender somebody steers? Yours, and online your friend's too (gvMan, online/p2view.js). The game leaves him alone.
+const ctlD=p=>!!p&&(G.poss!='U'&&p===cd||typeof gvMan=='function'&&p===gvMan());
+// A friend's quarterback (online, Player 2's offense): the reads and the throws are theirs, not the computer's.
+const p2QB=()=>!!G&&G.poss=='C'&&typeof gp2Live=='function'&&gp2Live();
+// Which way up the offense stands (-1: turned around, online for Player 2's), for a play that goes to one side from the middle.
+const offUp=()=>{const O=P&&P.off;return O&&O[6]&&O[10]&&O[10].sy<O[6].sy?-1:1};
 const MAXROS=46,MINSAL=.8,ROOKIE=[5,2.2,1.1];
 
 // ---------- save system ----------

@@ -51,9 +51,9 @@ function mPost(dt){}
  _sn();
  if(was!='play'&&G.phase=='play'&&P.b.st=='qb'&&!P.over){const D=P.def,O=P.off,L=P.L,d=G.dir,qb=O[0];
   D.forEach((p,i)=>{const e=P.dp&&P.dp.p[i];if(!e)return;if(e[2]=='s'){p.spy=1;p.rush=false;p.cover=null;p.zone=[L+d*5,qb.y];p.zr=6}if(e[2]=='r'&&e[3]=='st'){p.stT=.42;p.stD=p.y<26.5?1:-1}});
-  if(feat('noise')&&!G.two&&!P.kr&&mLoud()&&G.poss!=G.home&&rnd()<.012)penApply({s:'O',n:'False start (crowd noise)',y:5})}}}
+  if(feat('noise')&&!twoP()&&!G.two&&!P.kr&&mLoud()&&G.poss!=G.home&&rnd()<.012)penApply({s:'O',n:'False start (crowd noise)',y:5})}}}
 function mLoud(){if(!G||!G.live)return false;return!!(R.lg.po||(R.riv&&(R.riv[G.opp.i]||0)>=8)||G.night||Math.abs(G.mom||0)>40)}
-{const _cg=chg;chg=function(fn){if(feat('noise')&&G.called&&G.poss=='U'&&G.home!='U'&&mLoud()&&G.aud>0&&rnd()<.25){G.aud--;G.msg="Too loud! Your audible didn't get through.";return}return _cg(fn)}}
+{const _cg=chg;chg=function(fn){if(feat('noise')&&!twoP()&&G.called&&G.poss=='U'&&G.home!='U'&&mLoud()&&G.aud>0&&rnd()<.25){G.aud--;G.msg="Too loud! Your audible didn't get through.";return}return _cg(fn)}}
 // ---------- momentum running, ball security ----------
 {const _mv=mv;mv=function(p,tx,ty,sp,dt){if(!G||!P)return _mv(p,tx,ty,sp,dt);const b=P.b,car=b&&b.st=='carry'&&b.c===p;
  if(car&&mSecure(p))sp*=.9;
@@ -124,7 +124,7 @@ function deSpy(){const q=DE.pl.p[DE.sel];if(!q)return;if(q[2]=='s'){q[2]='z';q[3
 function deStunt(){const q=DE.pl.p[DE.sel];if(!q)return;if(q[2]!='r'){q[2]='r';q.length=3}q[3]=q[3]=='st'?undefined:'st';if(q[3]===undefined)q.length=3;deUI()}
 // ---------- weekly game plan ----------
 const PLANS={cover:'Stop the pass',rush:'Pressure the QB',run:'Run the ball'};
-{const _xn=xNewGame;xNewGame=function(){_xn();try{if(feat('plan')&&!CAR()&&R.plan&&PLANS[R.plan]&&G.live!==undefined){G.adj=R.plan}if(feat('plan')&&rnd()<IQ())G.adjC=Object.keys(PLANS)[rnd()*3|0]}catch(e){}}}
+{const _xn=xNewGame;xNewGame=function(){_xn();try{if(feat('plan')&&!CAR()&&R.plan&&PLANS[R.plan]&&G.live!==undefined){G.adj=R.plan}if(feat('plan')&&(feat('p2')&&!CAR()?!!G.adj:rnd()<IQ()))G.adjC=Object.keys(PLANS)[rnd()*3|0]}catch(e){}}}
 // ---------- practice mode ----------
 function pracUI(){VW.page='prac';if(CAR())return modal(`${nav()}<h1>Practice</h1><p>Practice mode is for franchise mode, where you call the plays.</p>`);const T=R.lg.t,o=VW.pracO||1;
  modal(`${nav()}<h1>Practice</h1><p>Run plays against any defense with no clock. Every play resets to the same spot. Press Esc and quit when you're done.</p>
@@ -146,9 +146,10 @@ function mIntro(){const T=R.lg.t,o=G.opp.i,L0=lineup(0),Lo=lineup(o),top=L=>[L.O
  modal(`<div class="intro"><p class="dim">${G.po||'Week '+(R.lg.wk+1)} · ${wxName(G.wx)}${G.wind&&G.wind.m>=5?', wind '+G.wind.m+' mph':''}${G.night?' · under the lights':''}${(R.riv[o]||0)>=8?' · <b class="l">RIVALRY GAME</b>':''}</p>
  <div class="mvs">${side(0,cu,L0,G.home!='U')}<div class="mvsx">VS</div>${side(o,co,Lo,G.home=='U')}</div>
  ${feat('plan')&&!CAR()?`<p>Game plan: ${Object.keys(PLANS).map(k=>`<button class="${(G.adj||R.plan)==k?'on':''}" onclick="R.plan='${k}';G.adj='${k}';mIntro()">${PLANS[k]}</button>`).join('')}</p>`:''}
+ ${feat('plan')&&couch2()?`<p>Player 2's plan: ${Object.keys(PLANS).map(k=>`<button class="${G.adjC==k?'on':''}" onclick="G.adjC='${k}';mIntro()">${PLANS[k]}</button>`).join('')}</p>`:''}
  ${CAR()?`<div class="grid">${B('mStartPlay()','Kick off','big')}</div>`:`<h3>Coin toss: call it</h3><div class="grid">${B("coin('h')",'Heads','big')}${B("coin('t')",'Tails','big')}</div>`}</div>`)}
 function coin(c){const win=rnd()<.5,f=win?c:(c=='h'?'t':'h');if(win){modal(`<div class="intro"><h1>${f=='h'?'Heads':'Tails'}. You won the toss!</h1><div class="grid">${B('mToss(1)','Receive','big')}${B('mToss(0)','Kick off','big')}</div></div>`)}else{modal(`<div class="intro"><h1>${f=='h'?'Heads':'Tails'}. They won the toss and will receive.</h1><div class="grid">${B('mToss(0)','Kick off','big')}</div></div>`)}}
-function mToss(rec){if(!rec){G.recv='C';startKick('ko','U')}else G.recv='U';mStartPlay()}
+function mToss(rec){if(!rec){G.recv='C';startKick('ko','U')}else{G.recv='U';if(twoP())startKick('ko','C')}mStartPlay()}   // (two players: a kickoff either way)
 function mStartPlay(){G.paused=0;$('modal').hidden=1;ui()}
 // ---------- halftime / postgame stats and player of the game ----------
 function mStats(){const by={},t=[{py:0,ry:0,int:0,sk:0},{py:0,ry:0,int:0,sk:0}];R.pl.forEach(p=>by[p.id]=p);let best=null,bs=-1;

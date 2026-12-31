@@ -56,7 +56,7 @@ if(PL4_ON){
    // the read man: the linebacker or safety nearest the quick throw (blitzers count; they crash for sure)
    let rd=null,bs=1e9;D.forEach((p,i)=>{if(i<4)return;const s=dist(p,t)+(i>=7&&i<=8?6:0);if(s<bs){bs=s;rd=p}});if(!rd)return r;
    const nm=(P.dpn||'').toLowerCase(),runD=/blitz|goal|run/.test(nm),passD=/cover|prevent|tampa|nickel|man|zone/.test(nm)&&!runD,iq=IQ();
-   let pc=rd.rush?1:runD?.72:passD?.3:.5;if(rd.t=='C')pc=clamp(pc+(rnd()-.5)*(1-iq)*.4,0,1);   // smart CPU defenses disguise it better
+   let pc=rd.rush?1:runD?.72:passD?.3:.5;if(cpuT(rd.t))pc=clamp(pc+(rnd()-.5)*(1-iq)*.4,0,1);   // smart CPU defenses disguise it better
    P.rpoR={d:rd,crash:rnd()<pc,tgt:t,sv:null};P.rpoDone=1;   // our read replaces the old box count (yours to pull is still open)
    if(pl4Me())G.msg=`RPO: watch the ringed ${rd.pos}. He crashes on the run? Pull it and throw. He sits? Let the back have it.`}}catch(e){console.error(e)}return r}}
  {const _st=step;step=function(dt,...a){const rp=P&&P.rpoR,live=rp&&!rp.done&&G.phase=='play'&&P.b&&(P.b.st=='qb'||(P.b.st=='carry'&&P.t<.9)||(P.b.st=='air'&&P.rpoX&&!rp.crash));let de=null,sv=null;
@@ -87,7 +87,7 @@ if(PL4_ON){
    // the end on the sweep side plays contain (stays wide instead of crashing inside)
    P.def.forEach((p,i)=>{if(i==0||i==3){if(Math.sign(p.y-26.5)==side)p.pl4c=1}
     // linebackers keying the back lose a beat to the speed motion (smart ones less often)
-    if(i>=4&&i<=6&&!p.rush&&rnd()<clamp(.9-((p.sk&&p.sk.awr)||60)/140-(p.t=='C'?.15*IQ():0),.15,.6))p.bite=.3+rnd()*.15});
+    if(i>=4&&i<=6&&!p.rush&&rnd()<clamp(.9-((p.sk&&p.sk.awr)||60)/140-(cpuT(p.t)?.15*IQ():0),.15,.6))p.bite=.3+rnd()*.15});
    // the back leads the way: he takes the linebacker on the sweep side
    const rb=P.off[5],lb=P.def.filter((p,i)=>i>=4&&i<=6&&!p.rush).sort((a,b)=>Math.abs(a.y-(26.5+side*6))-Math.abs(b.y-(26.5+side*6)))[0];if(rb&&lb&&rb!==j){rb.tg=lb;rb.blk=P.def.indexOf(lb)}}}catch(e){console.error(e)}return r}}
  {const _st=step;step=function(dt,...a){const J=P&&P.jet,on=J&&J.j&&G.phase=='play'&&!P.over;let sv=null,cs=[];
@@ -116,7 +116,7 @@ if(PL4_ON){
     if(P.t<f.t1+.12&&!(G.poss=='U'&&pl4Me()&&P.aim))mv(q,f.mx-d*.3,q.y+(f.my-f.side*.9-q.y)*.5,3.2,dt);
     if(P.t>=f.t1&&!f.mesh){f.mesh=1;P.mesh=rb;P.meshAt=P.t;q.an={k:'hand',t:0,d:.3};
      // who bites: linebackers and safeties with less awareness (smart CPU defenses bite less)
-     P.def.forEach((p,i)=>{if(!((i>=4&&i<=6)||i>=9)||p.rush)return;const c=(p.t=='C'?1.3-.6*IQ():1)*clamp(.85-((p.sk&&p.sk.awr)||60)/150,.12,.6);if(rnd()<c){p.bite=.5;f.bit.push(p)}});
+     P.def.forEach((p,i)=>{if(!((i>=4&&i<=6)||i>=9)||p.rush)return;const c=(cpuT(p.t)?1.3-.6*IQ():1)*clamp(.85-((p.sk&&p.sk.awr)||60)/150,.12,.6);if(rnd()<c){p.bite=.5;f.bit.push(p)}});
      if(G.poss=='U'&&pl4Me())G.msg='Fake handoff...'}
     // biters step up toward the fake instead of standing still
     svB.forEach(([p,x,y])=>{if(p.eng||p.bite<=.2)return;p.x=x;p.y=y;mv(p,L+d*1.5,rb.y+(p.y-rb.y)*.4,p.spd*.55,dt)});
@@ -134,7 +134,7 @@ if(PL4_ON){
   try{if(pre&&G.phase=='play'&&!P.over){const fired=Object.keys(TR_FUM).filter(k=>f[k]&&!pre[k]&&P[k+'Done']);if(pre.hb==null&&f.hbp&&P.hbDone)fired.push('hbp');
     if(fired.length){P.trk=1;
      // good defenders don't fall for it as often
-     P.def.forEach(p=>{if(p.bite>0&&rnd()<clamp(((p.sk&&p.sk.awr)||60)/110-.15+(p.t=='C'?.25*IQ():0),.1,.75))p.bite=0});
+     P.def.forEach(p=>{if(p.bite>0&&rnd()<clamp(((p.sk&&p.sk.awr)||60)/110-.15+(cpuT(p.t)?.25*IQ():0),.1,.75))p.bite=0});
      // and every extra exchange can go on the ground
      const k=fired.find(x=>TR_FUM[x]);if(k&&rnd()<TR_FUM[k]&&typeof looseStart=='function'){const c=P.b.st=='carry'?P.b.c:P.off[0];if(c){G.msg='The exchange is fumbled! LOOSE BALL!';looseStart(c,'lat')}}}}}catch(e){console.error(e)}return r}}
  // hook and lateral: the catcher actually hooks up and waits a beat for the trailer (that's where the risk is: the

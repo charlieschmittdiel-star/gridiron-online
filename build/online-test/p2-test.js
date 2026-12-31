@@ -79,6 +79,7 @@ const SHOTS=arg('--shots',null);
   await h.evaluate(()=>{const n=P.dpn=='Blitz'?'Cover 3':'Blitz';pickPlay(n,false)});await g.waitForTimeout(500);
   check(g0==await g.evaluate(()=>JSON.stringify([P.name,G.called,G.aud,G.ldp,G.lp])),"the host's defense call doesn't change Player 2's calls",g0);
   await h.evaluate(()=>{NET.lag=40});await g.evaluate(()=>{NET.lag=40});await g.waitForTimeout(2500);   // (ping is measured every second or so)
+  await h.evaluate(()=>pickPlay('Prevent',false));   // (against the blitz, about one snap in seven ended in a sack before the checks below)
   await g.keyboard.press('Enter');   // Player 2 snaps (milestone 3)
   await h.waitForFunction(()=>G.phase=='play'&&P.b.st=='qb'&&P.t>1.0,null,{timeout:8000}).catch(()=>{});
   // the guest notes, every frame, where its screen shows its QB (y) and where he would be without moving ahead (iy)
@@ -86,14 +87,14 @@ const SHOTS=arg('--shots',null);
    if(!window._sm&&keys.s&&q)window._sm={t0:n,y0:q.y,iy0:iy,a:null,b:null};const s=window._sm;
    if(s&&q){if(s.a==null&&Math.abs(q.y-s.y0)>.1)s.a=n-s.t0;if(s.b==null&&Math.abs(iy-s.iy0)>.1)s.b=n-s.t0}}});
   const y0=await h.evaluate(()=>P.off[0].y);await g.keyboard.down('s');await g.waitForTimeout(500);
-  const steer=await h.evaluate(()=>({in:gvStick(),y:P.off[0].y,st:P.b.st}));await g.keyboard.up('s');
+  const steer=await h.evaluate(()=>({in:gvStick(),y:P.off[0].y,st:P.b.st,msg:G.msg}));await g.keyboard.up('s');
   const sm=await g.evaluate(()=>({...window._sm,rtt:NET.rtt}));
   // (a busy computer draws fewer pictures and has a longer ping: then the limit is a third of the time without)
   const sb=sm.b==null?500:sm.b;check(sm.a!=null&&sm.a<Math.max(90,sb/3)&&sm.a<sb-80,'your own QB moves at once on your screen',
    `after ${sm.a==null?'-':Math.round(sm.a)} ms; without moving ahead ${sm.b==null?'-':Math.round(sm.b)} ms; ping ${Math.round(sm.rtt)} ms`);
   let hy,gy,ms=0;for(const t0=Date.now();ms<1500;){await g.waitForTimeout(150);hy=await h.evaluate(()=>P.off[0].y);gy=53-await g.evaluate(()=>P.off[0].y);ms=Date.now()-t0;if(Math.abs(hy-gy)<.15)break}   // (their field is the host's, turned around)
   check(Math.abs(hy-gy)<.15,'after you let go, your QB settles where the host has him',`host ${hy.toFixed(2)}, guest ${gy.toFixed(2)}, after ${ms} ms`);
-  check(steer.in[1]<-.9&&steer.y<y0-.5,'Player 2 steers the QB with the keyboard (down on their screen is up on the host\'s)',`QB y ${y0.toFixed(1)} -> ${steer.y.toFixed(1)}, ball ${steer.st}`);
+  check(steer.in[1]<-.9&&steer.y<y0-.5,'Player 2 steers the QB with the keyboard (down on their screen is up on the host\'s)',`QB y ${y0.toFixed(1)} -> ${steer.y.toFixed(1)}, ball ${steer.st}, ${steer.msg}`);
   if(SHOTS){fs.mkdirSync(SHOTS,{recursive:true});await g.screenshot({path:path.join(SHOTS,'p2-offense.png')})}
   if(steer.st=='qb'){await g.keyboard.press('1');await h.waitForFunction(()=>P.b.st!='qb',null,{timeout:3000}).catch(()=>{});
    const th=await h.evaluate(()=>({st:P.b.st,passer:!!P.passer,tgt:P.b.tgt?P.off.indexOf(P.b.tgt):null}));

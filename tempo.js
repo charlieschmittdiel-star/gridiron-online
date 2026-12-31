@@ -79,7 +79,7 @@ if(typeof suggest=='function'){const _sg=suggest;suggest=function(...a){const r=
   try{if(tpLeave())return true}catch(e){console.error(e)}
   return _ca.apply(this,a)}}
 // chew clock: your offense keeps part of the stamina it would lose running the play
-{const _st=step;step=function(dt,...a){const on=P&&P.ccPlay&&G.phase=='play'&&G.poss=='U';const pl=on?P.off.slice():null,sv=on?pl.map(p=>p.stm):null;
+{const _st=step;step=function(dt,...a){const on=P&&P.ccPlay&&G.phase=='play'&&!P.kr;const pl=on?P.off.slice():null,sv=on?pl.map(p=>p.stm):null;
   const r=_st.call(this,dt,...a);
   try{if(on&&P&&P.off)pl.forEach((p,i)=>{const b=sv[i];if(b!=null&&p.stm!=null&&p.stm<b)p.stm=b-(b-p.stm)*(1-TPO.ccStam)})}catch(e){}return r}}
 

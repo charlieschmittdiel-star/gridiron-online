@@ -7,7 +7,9 @@ let G=null;
 const ftOf=p=>p.ht/12;
 const hoopX=s=>s>0?HX[1]:HX[0];                         // attacking direction s=+1 shoots at the right hoop
 // difficulty only changes how smart the CPU team plays; your teammates always play at a solid level
-const IQ=k=>(k===1||(G&&G.auto))?([.45,.7,.88,.98][G&&G.diff!=null?G.diff:(R?R.diff:1)]||.7):.8;
+// two people are playing (the arrow keys on this keyboard, or a friend online): then nothing here is only for one team
+const twoUp=()=>!!(G&&!G.auto&&(G.ctl2||typeof cvOn=='function'&&cvOn()));
+const IQ=k=>(k===1&&!twoUp()||(G&&G.auto))?([.45,.7,.88,.98][G&&G.diff!=null?G.diff:(R?R.diff:1)]||.7):.8;
 function newGame(home,away,opt){opt=opt||{};const tm=[0,home===0?away:home];const ql=(opt.qlen||R.qlen||4)*60;
  G={tm,home,ent:[],sc:[0,0],q:1,clk:ql,ql,shot:24,poss:0,dir:[1,-1],phase:'tip',b:{st:'dead',x:47,y:25,z:4},bx:{},st:{},tf:[0,0],to:[4,4],msg:'',msgT:0,live:1,ot:0,ctl:null,dead:null,
   lastTouch:0,asst:null,stOn:{},log:[],diff:R.diff,bench:[[],[]],pt:0,tipWin:0,ev:[],pauseT:0,secs:{}};

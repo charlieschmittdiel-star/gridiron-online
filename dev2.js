@@ -81,7 +81,7 @@ function dvStaffSeason(){if(!DV_AI_STAFF)return;dvStaffInit();const T=R.lg.t,iq=
 const dvStaff=t=>DV_AI_STAFF&&R&&Array.isArray(R.cst)&&R.cst[t]&&t!==0?R.cst[t]:null;
 {const _tr=teamR;teamR=function(tid){const r=_tr(tid);try{const c=dvStaff(tid);if(c)return r+(c.oc+c.dc)*.5}catch(e){}return r}}
 // in your games the CPU's coordinators add to their players the same way yours do (+2 per level)
-{const _su=setup;setup=function(...a){const r=_su.apply(this,a);try{const c=G&&G.opp&&dvStaff(G.opp.i);if(c&&P&&!G.chal&&!G.prac&&!G.tut&&!G.drill)P.off.concat(P.def).forEach(p=>{if(p.t=='C')p.o+=2*(p.s=='O'?c.oc:c.dc)})}catch(e){console.error(e)}return r}}
+{const _su=setup;setup=function(...a){const r=_su.apply(this,a);try{const c=G&&G.opp&&dvStaff(G.opp.i);if(c&&P&&!G.chal&&!G.olf&&!G.prac&&!G.tut&&!G.drill)P.off.concat(P.def).forEach(p=>{if(p.t=='C')p.o+=2*(p.s=='O'?c.oc:c.dc)})}catch(e){console.error(e)}return r}}
 {const _ns=newSeason;newSeason=function(...a){const ran=!R.aged;const r=_ns.apply(this,a);try{if(DV_ON&&ran)dvAiCamp();dvStaffSeason();R.lg.t.forEach((t,i)=>{t.r=Math.round(teamR(i))});save()}catch(e){console.error(e)}return r}}
 // your coaching staff page shows how the league's coordinators stack up
 if(typeof staff=='function'){const _sf=staff;staff=function(...a){const r=_sf.apply(this,a);try{if(!DV_AI_STAFF||!R.cst)return r;const c=R.cst.slice(1),av=k=>(c.reduce((s,x)=>s+x[k],0)/c.length).toFixed(1),h=$('modal').querySelector('h1');

@@ -13,8 +13,10 @@
 //                  the rest is what the game's own buttons and keys do, sent to the host (gvMsg in p2view.js):
 //                  {t:'snap'}  {t:'play',n} a play or defense by name  {t:'btn',d} a button's data-  {t:'key',k} a key
 //                  {t:'throw',x,y}  {t:'aim',x,y}  {t:'hot',i} hot route  {t:'cd',i} the defender to control
+//                  {t:'half',k} what they picked at halftime, or as their game plan
 //                  {t:'rpo'} pull it  {t:'fc'} fair catch  {t:'ktap',ph,v} the kick meter (ph: pow | acc, v: what it showed)
 //   host -> guests {t:'p2',id,name}       who is Player 2 now (id null: nobody)
+//                  {t:'half',w}         pick an adjustment (w: 'half' or 'plan'; none: too late, the pick is made)
 //                  {t:'p2no',why}         the answer when the seat is taken
 //                  in every 'st': p2 (2: you are Player 2, 1: someone else is) and p2a (couch mode is on right now: not in
 //                  career mode, a game is being played)
@@ -53,6 +55,7 @@ function golP2HostMsg(m,id){
   else if(GP2.id==id)gp2Set(null);return}
  if(id!==GP2.id)return;   // only Player 2 steers
  if(m.t=='in'){const c=v=>{v=+v;return isFinite(v)?Math.max(-1,Math.min(1,v)):0};GP2.x=c(m.x);GP2.y=c(m.y);GP2.sh=m.h?1:0;GP2.t=performance.now();return}
+ if(m.t=='half')return gvHalf(m.k);   // their halftime adjustment or game plan (p2view.js)
  if(m.t=='pz')return gvPz(m.on);   // their menu is open: the game waits (p2view.js)
  // while the host has a menu or a replay open, or waits for a dropped connection, nothing happens in the game
  if(!gp2Live()||!G||!P||!P.off||G.rp||G.paused||GP2.hold||!$('modal').hidden)return;
@@ -86,6 +89,7 @@ function gp2Answer(c){const ch=G&&G.ch;if(!ch||ch.k!='p2')return;const cpu=c==nu
  if(GOL.role=='host'&&G&&G.phase=='pre'&&P&&!P.moDone&&!GP2.snapping){
   if(typeof gp2HoldMsg=='function'&&gp2HoldMsg())return;   // waiting for Player 2 to reconnect (rejoin.js)
   if(gp2Live()&&G.poss=='C'&&!G.ch){G.msg=gp2Nm()+' snaps the ball. Pick your defense.';ui();return}}
+ if(gp2Live()&&!GV.as&&G.poss=='C'&&P&&P.off)return gvOffSnap(()=>f.apply(this,a));   // from their side, like all they do
  return f.apply(this,a)}}
 // the number keys pick plays 6 to 9 too, as on Player 2's page (in couch mode they are the second player's: desk.js)
 {const f=hit;hit=function(k,...a){

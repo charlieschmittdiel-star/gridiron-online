@@ -41,7 +41,7 @@ function rpOff(typ,cd){const a=RP.off[typ];if(!a)return 0;const c=RP.cd;if(!(cd>
    // "Sim the rest" gets a smaller share of the tune-up boost (h-tune.js); give it the rest so it shoots the same
    if(G.auto&&typeof tuneOn=='function'&&tuneOn()&&typeof TUNE!='undefined')p+=(1-TUNE.autoK)*(TUNE.shotK+(r.cd>=6?TUNE.openK:0));
    // your own shot (h-pace.js takes some off it): a good release is the real average
-   if(typeof PACE!='undefined'&&feat('shot3')&&!G.auto&&e.t===0&&e===G.ctl&&info.d<=40)p+=RP.userGood;
+   if(typeof PACE!='undefined'&&feat('shot3')&&userE(e)&&info.d<=40)p+=RP.userGood;
    // a green release at the top of the jump flies true (h-shot3.js): never take that away
    if(feat('jumprel')&&e.relG==='perfect')p=Math.max(p,p0);
    r.p=clamp(p,.02,.98)}catch(err){console.error(err)}return r}}

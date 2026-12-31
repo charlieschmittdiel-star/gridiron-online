@@ -54,6 +54,6 @@ function closeCheck(m){if(!feat('openmt'))return;if(G.mwM!==m){G.mwM=m;G.mwCap=n
 {const _mw=meterWin;meterWin=function(p,k){const w=_mw(p,k);return k!='ft'&&G&&!G.auto&&feat('shot3')?w*PACE.winK:w}}
 // ---------- tougher shooting (your own shots only) ----------
 if(typeof SHT!='undefined'){const g=SHT.G,p0=g[0][2],g0=g[1][2];Object.defineProperty(g[0],2,{get:()=>feat('shot3')?PACE.perfQ:p0,configurable:true});Object.defineProperty(g[1],2,{get:()=>feat('shot3')?PACE.goodQ:g0,configurable:true})}
-{const _mp=makeProb;makeProb=function(e,info,q){const r=_mp(e,info,q);if(!feat('shot3')||!G||G.auto||!e||!e.p||e.t!==0)return r;
-  // only the player you control (CPU teammates shoot as before)
-  if(e!==G.ctl||info.d>40)return r;r.p=clamp(r.p+PACE.userK,.02,.95);return r}}
+{const _mp=makeProb;makeProb=function(e,info,q){const r=_mp(e,info,q);if(!feat('shot3')||!G||G.auto||!e||!e.p)return r;
+  // only the player you control, and couch Player 2's (CPU teammates shoot as before)
+  if(!userE(e)||info.d>40)return r;r.p=clamp(r.p+PACE.userK,.02,.95);return r}}

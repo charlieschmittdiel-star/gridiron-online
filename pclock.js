@@ -79,9 +79,9 @@ addEventListener('keydown',e=>{try{if(e.repeat||e.key.toLowerCase()!='f'||!fcAva
 // a kickoff fair catch still ends the play when the kickoff fair catch switch is off
 {const _st=step;step=function(dt){const f=P&&P.kf;const r=_st(dt);try{if(f&&f.fc&&feat('fcbtn')&&!feat('kofc')&&P&&!P.kf&&P.b&&P.b.st=='carry'&&P.b.c===f.ret&&!P.over&&typeof kofcEnd=='function')kofcEnd(f.ret)}catch(e){console.error(e)}return r}}
 // punts: with the button on, your returner only fair-catches when you call it (no random fair catches for you), and a
-// called fair catch can't be "downed" by the coverage first
+// called fair catch can't be "downed" by the coverage first (with two players: the same for Player 2's returner)
 {const _ke=kEnd;kEnd=function(...a){const kk=P&&P.kk,P0=P;let h=null,pr=null;
- try{if(kk&&kk.kind=='punt'&&feat('fcbtn')&&G.poss=='C'&&!pclAuto()&&fcMine()){if(kk.fcCall){pr=P.prc;P.prc=1}else{h=kk.hang;kk.realHang=h;kk.hang=Math.min(kk.hang,3.35)}}}catch(e){}
+ try{if(kk&&kk.kind=='punt'&&feat('fcbtn')&&!pclAuto()&&(G.poss=='C'?fcMine():twoP())){if(kk.fcCall){pr=P.prc;P.prc=1}else{h=kk.hang;kk.realHang=h;kk.hang=Math.min(kk.hang,3.35)}}}catch(e){}
  try{return _ke.apply(this,a)}finally{if(h!=null&&kk)kk.hang=h;if(pr!=null&&P===P0)P.prc=pr}}}
 {const _kr=kReturn;kReturn=function(lx,ly,hang){try{const kk=P&&P.kk;if(kk&&kk.realHang!=null){hang=kk.realHang;kk.realHang=null}}catch(e){}return _kr(lx,ly,hang)}}
 // the Fair Catch return play and the Punt Safe call come out of the menus (the CPU can still use them)

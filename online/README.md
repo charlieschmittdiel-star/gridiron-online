@@ -126,8 +126,9 @@ Close room, closing the tab) says goodbye first, so nobody waits or retries.
 
 **Chat and lag:** the **💬** button in the panel opens a list of set lines and emoji; they pop up at the right of the field
 for everyone (one every 1.2 seconds each). Everyone is told when a friend joins, leaves or is back. While a friend is
-Player 2, the host can tick **Even out lag**: the host's keys are then held back by half of Player 2's ping (at most
-150 ms), so both wait the same; Player 2's panel says "lag evened". Keyboard only: touch controls aren't held back.
+Player 2, **Even out lag** holds the host's keys back by half of Player 2's ping (at most 150 ms), so both wait the
+same; Player 2's panel says "lag evened". It is on from the start; the host can untick it. Keyboard only: touch controls
+aren't held back.
 
 **Hardwood Lab and Pitch Lab:** the same, on `online/hoops.html` or `online/soccer.html` (or **Play online** in the
 game's sidebar): the host presses **Friends**, **Host a room** and plays as usual; friends type the code and press **Watch**.
@@ -296,6 +297,30 @@ penalty by the host's team. Their kicks have the kick meter, on their screen onl
   carries out the answer; after 20 seconds, or when Player 2 leaves, the CPU answers (`cpuGoFor2`, a deep kick). A
   penalty by the host's team is asked the same way (`G.penQ.p2`, `gvPen`).
 
+### Both players get the same game
+
+Neither player should have an edge the other one hasn't. The rules, and where to look when something new is added:
+
+- **The computer's difficulty is for the computer.** Anything like `p.t=='C'?...IQ()...` in the football files asks
+  `cpuT(p.t)` instead (`data.js`): with two players no team is the computer's, so both teams' other ten are equally sharp.
+  `ctlD(p)` says whether somebody steers a defender (the game leaves him alone), `p2QB()` whether the reads are Player 2's,
+  `couch2()` whether both share one keyboard. In basketball and soccer `twoUp()` does this inside `IQ()`, and `userE(e)`
+  (basketball) is "a player somebody steers", for rules about your own shots.
+- **A snap by Player 2 runs from their side** (`gvOffSnap`), so whatever a play works out (who pulls, who bites, where a zone
+  is) is the same as for the host.
+- **Halftime and the game plan:** both pick. The host's game sends `{t:'half',w}` (`w`: half | plan), Player 2 answers
+  `{t:'half',k}`, and the game waits for both, at most 20 seconds (`gvHalfAsk`, `gvHalf`). On one keyboard Player 2 picks
+  after Player 1.
+- **Kicks:** both teams kick off deep (onside is asked), both get the coach's return on kickoffs, and a punt is only
+  fair-caught when its player calls for it.
+- **Friendlies:** a coin toss decides who receives first, and the host's own coaches don't count (`G.olf`).
+- **Lag:** "Even out lag" is on, see below. What is left: Player 2 sees other people's players about 110 ms plus half a
+  ping late, and a host on a touch screen isn't held back.
+- **On one keyboard** Player 2 has fewer keys in basketball and soccer (no sprint, no aiming, fewer moves). Online both
+  have all of them.
+
+`build/online-test/fair-test.js` plays the same situation once with each player on the ball and compares.
+
 ### Dropped connections (rejoin.js)
 
 - Every page has a rejoin token (`GOL.tok`, 10 letters and numbers), sent in the join `hello` (net.js passes extra hello
@@ -322,9 +347,9 @@ penalty by the host's team. Their kicks have the kick meter, on their screen onl
 - Chat is `{t:'chat',i}`, an index into `GOL_CHAT`; the host checks it and the time since that person's last line, then
   sends `{t:'chat',n,i}` to everyone. Notes are `{t:'note',k,n}` (join, left, back: "back" when a token that dropped
   comes again within a minute). Both show with `textContent` only.
-- Even out lag: a key listener that runs before the game's own (capture, on `window`) stops each host key and sends an
-  identical one (`KeyboardEvent`, bubbling, from the same element) after half of Player 2's ping. Keys keep their order
-  even when the ping changes in between (`GSO.evDue`). The game's key handlers all read `e.key` and listen on the way
+- Even out lag (`GSO.even`, on by default): a key listener that runs before the game's own (capture, on `window`) stops
+  each host key and sends an identical one (`KeyboardEvent`, bubbling, from the same element) after half of Player 2's
+  ping. Keys keep their order even when the ping changes in between (`GSO.evDue`). The game's key handlers all read `e.key` and listen on the way
   back up, so they treat the copies exactly like real keys.
 
 **Not shown to guests:** the host's tutorial tips (they are about the host's controls), highlight reels, and whatever
@@ -383,7 +408,7 @@ the referee's spot and the ball's trail), so they needed no "keep the rules apar
 `same-test.js` sets the same football plays up for both players and compares (turnovers, defenders, blocks, moving with lag),
 `p2view-test.js --part a|b` checks Player 2's screen (turning the game around, lines, kicks, returns, penalties, tips, the menu), `m3-test.js` checks Player 2's snaps and coach's calls
 (milestone 3), `rejoin-test.js` checks dropped connections, `lobby-test.js` the lobby and the friendly, `social-test.js`
-chat, notes and evening out lag, `relay-test.js` checks the relay fallback, relay logins from a web address
+chat, notes and evening out lag, `fair-test.js [--game hoops|soccer]` that neither player has an advantage, `relay-test.js` checks the relay fallback, relay logins from a web address
 (`?iceurl=`) and the "direct / relayed" label with its own local relay (node-turn). `court-test.js --game hoops` and
 `--game soccer` check Hardwood Lab and Pitch Lab: watching, sounds, replays, Player 2, a dropped connection, chat.
 `court-view-test.js hoops|soccer [--shots DIR]` checks that both players see and can do what they would offline: whose team is

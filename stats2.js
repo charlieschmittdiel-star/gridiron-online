@@ -78,7 +78,7 @@ const NFL_DEEP=['Go','Verts','Post Corner','PA Deep'];
 // A short (flat / hook) zone defender with nobody in his zone, while every receiver already has someone on him, comes after the quarterback.
 {const _st=step;step=function(dt){_st(dt);try{if(!FT('zhunt')||!P||G.phase!='play'||P.over||P.run||P.kr||P.b.st!='qb'||P.t<1.5)return;const L=P.L,O=P.off,D=P.def,q=O[0];
  const el=O.filter((r,i)=>i>0&&i<6&&r.route&&r.route.length&&!r.eng);if(!el.length)return;
- D.forEach(p=>{if(p.rush||p.eng||p.fall||p.gone||!p.zone||p.zt||p.zf||p.sw||p.bite>0)return;if(G.poss!='U'&&p===cd&&!autoMode())return;if(CAR()&&p.pid===R.me)return;
+ D.forEach(p=>{if(p.rush||p.eng||p.fall||p.gone||!p.zone||p.zt||p.zf||p.sw||p.bite>0)return;if(ctlD(p)&&!autoMode())return;if(CAR()&&p.pid===R.me)return;
   if(Math.abs(p.zone[0]-L)>=12)return;
   const guarded=el.every(r=>D.some(o=>o!==p&&!(o.rush&&!o.hunt)&&(o.on===r||o.cover===r||dist(o,r)<3.2)));if(!guarded)return;
   if(dist(p,q)>(P.sd?22:16))return;p.rush=true;p.hunt=1;p.zone=null;p.cool=Math.max(p.cool||0,.1)})}catch(e){}}}

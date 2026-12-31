@@ -84,7 +84,7 @@ p3Load();{const _ot=optT;optT=function(k){_ot(k);if(k=='plays3')p3Load()}}
 // ---------- halfback pass fix: hold the back behind the line until he throws ----------
 {const _st=step;step=function(dt){const f=P&&P.pf;let rb=null,sv=null;
  try{if(f&&f.hbp&&!P.hbDone&&!P.kr&&G.phase=='play'&&P.b.st=='carry'&&P.b.c===P.off[P.ho||5]){rb=P.b.c;sv=[rb.x,rb.y]}}catch(e){}
- _st(dt);try{if(rb&&sv&&!P.hbDone&&P.b.st=='carry'&&P.b.c===rb&&G.phase=='play'){const d=G.dir,L=P.L,side=rb.y<26.5?-1:1;rb.x=sv[0];rb.y=sv[1];mv(rb,L-d*3,clamp(rb.y+side*3,3,50),rb.spd*.55,dt)}}catch(e){}}}
+ _st(dt);try{if(rb&&sv&&!P.hbDone&&P.b.st=='carry'&&P.b.c===rb&&G.phase=='play'){const d=G.dir,L=P.L,side=rb.y==26.5?offUp():rb.y<26.5?-1:1;rb.x=sv[0];rb.y=sv[1];mv(rb,L-d*3,clamp(rb.y+side*3,3,50),rb.spd*.55,dt)}}catch(e){}}}
 // ---------- what the coach sees ----------
 {const _sn=snap;snap=function(...a){const r=_sn.apply(this,a);try{if(P&&G.phase=='play'&&!P.kr){if(G.poss=='U'&&P.dpn){G.cdt=G.cdt||{blitz:0,man:0,zone:0};const k=typeof pdKind=='function'&&DALL()[P.dpn]?pdKind(DALL()[P.dpn]).toLowerCase():'zone';G.cdt[k]=(G.cdt[k]||0)+1}
  if(G.poss=='C'){G.cot=G.cot||{};const k=sitKey(),h=G.cot[k]=G.cot[k]||{r:0,p:0};if(P.run)h.r++;else h.p++}}}catch(e){}return r}}

@@ -17,11 +17,11 @@ t2Cat('pass','comeback');
 const ANG={on:0,c:null};
 const angCarrier=()=>{const b=P&&P.b;if(!b)return null;if(b.st=='carry')return b.c||null;if(b.st=='qb'){const q=P.off[0];return q&&Math.hypot(q.vx||0,q.vy||0)>2.5?q:null}return null};
 function angPrep(dt){const c=angCarrier();ANG.c=c;if(!c)return;const k=Math.min(1,dt/.22);c.svx=(c.svx==null?c.vx||0:c.svx)+((c.vx||0)-(c.svx==null?c.vx||0:c.svx))*k;c.svy=(c.svy==null?c.vy||0:c.svy)+((c.vy||0)-(c.svy==null?c.vy||0:c.svy))*k}
-const angMine=p=>{try{if(typeof autoMode=='function'&&autoMode())return false;if(CAR()&&typeof careerMe=='function'&&p===careerMe())return true;return G.poss!='U'&&typeof cd!='undefined'&&p===cd}catch(e){return false}};
+const angMine=p=>{try{if(typeof autoMode=='function'&&autoMode())return false;if(CAR()&&typeof careerMe=='function'&&p===careerMe())return true;return typeof cd!='undefined'&&ctlD(p)}catch(e){return false}};
 function angAim(p,tx,ty,sp){const c=ANG.c;if(!c||p===c||p.s===c.s||p.eng||p.fall||p.gone||!(sp>0))return null;
  const vx=c.vx||0,vy=c.vy||0,v=Math.hypot(vx,vy),near=1.2+v*1.1,sx=c.svx==null?vx:c.svx,sy=c.svy==null?vy:c.svy,s=sp*.92,Dx=c.x-p.x,Dy=c.y-p.y,dc=Math.hypot(Dx,Dy);
  // smarter CPU = better angles; a good pursuit rating helps too (when player skills are on)
- let lf=p.t=='C'?.45+.55*IQ():.8;try{if(typeof DS2=='function'&&DS2()&&typeof fs=='function')lf*=clamp(.75+.25*fs(p,'pur')/85,.7,1.05)}catch(e){}
+ let lf=cpuT(p.t)?.45+.55*IQ():.8;try{if(typeof DS2=='function'&&DS2()&&typeof fs=='function')lf*=clamp(.75+.25*fs(p,'pur')/85,.7,1.05)}catch(e){}
  const fw=P.off.includes(c)?G.dir:-G.dir,gl=fw>0?110:10;
  // kick coverage far from the returner stays in its lane but runs to where he'll be, not where he is
  if(P.kr&&Math.abs(tx-c.x)<.05&&dc>13&&!angMine(p)){let ax=c.x+sx*Math.min(1.6,dc/Math.max(1,s))*lf;if((ax-gl)*fw>0)ax=gl;return[ax,ty]}

@@ -54,7 +54,7 @@ simAdj=function(o,d){let a=teamEdge(o)-teamDef(d);if(feat('plan')&&(o===0||d===0
  return a};
 simPace=function(a,b){if(!feat('plan')||(a!==0&&b!==0))return 0;return R.plan=='slow'?-7:R.plan=='run'?7:0};
 simUse=function(t,p){if(!feat('plan')||t!==0)return 1;if(R.plan=='star'){const top=teamPl(0).slice().sort((a,b)=>ovr(b)-ovr(a))[0];return p===top?1.35:.97}if(R.plan=='bombs')return 1+(p.sk.thr-62)/60;if(R.plan=='paint')return 1+(p.sk.lay+p.sk.post-124)/90;return 1};
-{const _sa=shotAdj;shotAdj=function(e,typ,info){let a=_sa(e,typ,info);if(!G||G.viewer)return a;const k=e.t,tid=G.tm[k];a+=teamEdge(tid)-teamDef(G.tm[opp(k)]);if(feat('morale')&&tid===0&&e.p.mor!=null)a+=(e.p.mor-60)*.0005;return a}}
+{const _sa=shotAdj;shotAdj=function(e,typ,info){let a=_sa(e,typ,info);if(!G||G.viewer||twoUp())return a;const k=e.t,tid=G.tm[k];a+=teamEdge(tid)-teamDef(G.tm[opp(k)]);if(feat('morale')&&tid===0&&e.p.mor!=null)a+=(e.p.mor-60)*.0005;return a}}
 {const _ng=newGame;newGame=function(...a){const g=_ng.apply(this,a);try{if(feat('plan')&&g.calls&&!g.auto){const P=R.plan;if(P=='paint')g.calls[0].o='post';else if(P=='bombs')g.calls[0].o='spread';else if(P=='slow')g.calls[0].o='slow';else if(P=='run')g.calls[0].o='push';else if(P=='star')g.calls[0].o='iso';if(P=='lock')g.calls[0].d='tight'}if(feat('riv')&&g.tm.includes(R.riv)){g.riv=1;g.hype=1}}catch(e){}return g}}
 // ---------- finances, hype and the arena ----------
 const SEASONF=()=>82/Math.max(10,R.slen);

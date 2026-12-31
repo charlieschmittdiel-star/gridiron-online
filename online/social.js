@@ -8,12 +8,12 @@
 //   host -> guests {t:'note',k,n}           k: join | left | back, n: their name
 // Both show for a few seconds at the right of the field (plain text: textContent). The guest's panel says how many are
 // in the room.
-// EVEN OUT LAG (the host's choice, off by default): the host's game runs on the host's computer, so the host's keys
+// EVEN OUT LAG (on unless the host turns it off): the host's game runs on the host's computer, so the host's keys
 // count at once while Player 2's take half a ping to arrive. With this on, the host's keys are held back by that same
 // half ping (at most 150 ms) while a friend is Player 2, so both wait the same. Keyboard only: touch controls aren't held.
 const GOL_CHAT=['Nice!','Nice catch!','What a hit!','Good game','Unlucky','Wow','lol','Let’s go!','Oops','🔥','😂','👏','😮','🙈'];
 const GOL_CHAT_MS=1200,GOL_EVEN_MAX=150;
-const GSO={open:0,last:new Map(),gone:new Map(),even:0,evDue:0,mine:new WeakSet()};
+const GSO={open:0,last:new Map(),gone:new Map(),even:1,evDue:0,mine:new WeakSet()};
 
 // ---------- the notes at the right of the field ----------
 function golToast(text,kind){

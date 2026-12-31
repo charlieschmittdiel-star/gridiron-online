@@ -42,7 +42,7 @@ function wbPost(dt){const c=wbOn(),d=G.dir,O=P.off,D=P.def;
   if(gone){if(t&&t.eng===r)t.eng=null;if(t){t.cool=.5}r.eng=null;r.cool=.6;r.wb=null;return}
   const k=Math.hypot(t.x-c.x,t.y-c.y)||1,ux=(t.x-c.x)/k,uy=(t.y-c.y)/k;t.x=clamp(t.x+ux*.9*dt,.5,119.5);t.y=clamp(t.y+uy*.9*dt,.4,52.9);r.x=t.x-ux*1.1;r.y=t.y-uy*1.1;r.fa=Math.atan2(uy,ux)});
  if(!c){O.forEach(r=>r.wbsv=null);return}
- P.wbT=(P.wbT||0)-dt;if(P.wbT<=0){P.wbT=.2;const bl=O.filter((r,i)=>wbMine(r,i,c)&&!r.eng),thr=D.filter(p=>!p.eng&&!p.fall&&!p.gone&&!(G.poss!='U'&&p===cd)&&!(CAR()&&p.pid===R.me)&&dist(p,c)<14&&(p.x-c.x)*d>-3),pairs=[];
+ P.wbT=(P.wbT||0)-dt;if(P.wbT<=0){P.wbT=.2;const bl=O.filter((r,i)=>wbMine(r,i,c)&&!r.eng),thr=D.filter(p=>!p.eng&&!p.fall&&!p.gone&&!ctlD(p)&&!(CAR()&&p.pid===R.me)&&dist(p,c)<14&&(p.x-c.x)*d>-3),pairs=[];
   bl.forEach(r=>thr.forEach(p=>{const dd=dist(r,p);if(dd<16)pairs.push([dd+.5*dist(p,c),r,p])}));pairs.sort((a,b)=>a[0]-b[0]);const ur=new Set(),up=new Set();bl.forEach(r=>r.wbt=null);
   pairs.forEach(([,r,p])=>{if(ur.has(r)||up.has(p))return;ur.add(r);up.add(p);r.wbt=p})}
  O.forEach(r=>{if(!r.wbsv)return;const sv=r.wbsv;r.wbsv=null;if(r.eng)return;const t=r.wbt;if(!t||t.eng||t.fall){return}

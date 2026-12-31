@@ -36,7 +36,8 @@ function gp2Release(){
  GP2.mine=null;cvOff()}
 // every frame on the host (court.js; rejoin.js wraps it for the seat it keeps when a friend drops)
 function gameTick(){
- if(gp2Live()){const c=G.ctl2;if(!c||c.t!==1||!G.ent.includes(c)||c.off)G.ctl2=gp2Pick();GP2.mine=G;cvTurnOn()}
+ if(gp2Live()){const c=G.ctl2,no=!c||c.t!==1||!G.ent.includes(c)||c.off;if(no)G.ctl2=gp2Pick();GP2.mine=G;cvTurnOn();
+  if(no&&G.b){const p=G.ctl2;G.ctl2=null;try{setCtl()}finally{if(!G.ctl2)G.ctl2=p}}}   // the one the game would give you there
  else if(GP2.mine&&(!GP2.id||GP2.mine!==G||!gp2On()))gp2Release()}
 function golP2HostMsg(m,id){
  if(m.t=='p2'){

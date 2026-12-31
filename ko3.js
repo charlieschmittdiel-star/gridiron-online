@@ -148,7 +148,7 @@ function k3Tick(dt){const k=P.k3;if(!k||!P.kr||P.over||P.kf)return;const b=P.b,D
  if(k.t=='rev'||k.t=='fake'){if(!r2.eng&&!r2.fall)mv(r2,c.x-d*.5,c.y,r2.spd*.97,dt);
   if(dist(r2,c)<1.9&&el>.2){k.done=1;
    if(k.t=='rev'){k3Hand(c,r2,'REVERSE!');k.after={c:r2,t:P.t}}
-   else{let n=0;D.forEach(p=>{if(!p.eng&&!p.fall&&dist(p,r2)<11&&rnd()<.5+.35*(c.t=='U'?IQ():.6)){p.bite=.7;p.cool=Math.max(p.cool||0,.6);n++}});k.decoy={p:r2,t:P.t};G.msg=n?'Fake reverse! They bit on it.':'Fake reverse!'}}
+   else{let n=0;D.forEach(p=>{if(!p.eng&&!p.fall&&dist(p,r2)<11&&rnd()<.5+.35*(cpuT(p.t)?IQ():.6)){p.bite=.7;p.cool=Math.max(p.cool||0,.6);n++}});k.decoy={p:r2,t:P.t};G.msg=n?'Fake reverse! They bit on it.':'Fake reverse!'}}
   else if(el>2.6)k.done=1}
  else if(k.t=='tb'){if(!r2.eng&&!r2.fall)mv(r2,ret.x-d*2,k.wy,r2.spd*.55,dt);
   if(!k.user&&(el>1.5||(el>.6&&D.some(p=>!p.eng&&!p.fall&&dist(p,c)<2.6))))k3Throw();
