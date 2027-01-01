@@ -76,7 +76,7 @@ function gvLeague(log){
 
 // ---------- what each side keeps to itself ----------
 const GV_OWN=['called','aud','form','tt','tempo','hurry','stPre','st4','lp','ldp','dsg','cdi','stc','stcN','rcall','pooch','fake','lastCall','lastDCall','lastDef',
- 'pbOpen','pbF','pbD','msg','sugC','dl','cdt','cot','otd','dtd','pl4rp'];
+ 'pbOpen','pbF','pbD','msg','guess','sugC','dl','cdt','cot','otd','dtd','pl4rp'];
 function gvPv(){
  if(!GV.pv||GV.g!==G){GV.g=G;GV.pv={G:{aud:G.aud,called:0,tt:'n',hurry:0,pbOpen:true,msg:G.ch?'':gvTr(G.msg)||''},cd:null,sel:-1,df:null,aud0:G.aud};GV.arm=null;GV.aim=null;GV.rc=null}
  return GV.pv}
@@ -97,7 +97,7 @@ function gvSeeKick(){const s=G.poss=='U'&&G.stPre&&G.stPre.u?G.stPre:null,g=GV.p
 // ---------- messages, from the other side ----------
 // A line written for "you" (one team), in the words of the other team's player. null: only for the player it was
 // written for (what a play is about to do, a move, a menu tip), so the other side keeps the line they have.
-const GV_MINE=/^(Screen!|Trick play again|RPO|Read option|Fake (handoff|jet|reverse|punt!|field)|\d+ bit on|Nobody bit|Boot|Counter!|Jet sweep|Double pass|Flea flicker|Good read|Uh oh|Caught it! Follow|Run play:|Rush moves|Hot route|Audible|No audibles|Too loud|Normal tempo|No huddle: (after|you)|Chew clock: slow|Controlling|Now covering|Disguise|Throw:|Pump|Stiff arm|Hit stick|Swat|Time (it|the)|Hands up|Intercept|Diving|Dive|Missed the (dive|swat)|Stumbled|You kept|(Bull rush|Swim move|Rip move|Spin move)|Pressing|Nobody behind|(Punt|Pooch punt|Field goal) (team|unit)|Fair catch called|Pick |You already|They (snap|need)|Juke!|Hurdle!|Ran him over|Stiff-armed|(Jammed|Beaten) at the line|Already pressed|No receiver in reach|Recovering|Halfback pass|He (crashed|sat back)|Pulled it|Handed off right|(Perfect|Good) timing|Pooch punt:|Punt coming|Too far away|The play is called)/;
+const GV_MINE=/^(Screen!|Called it!|Guessed wrong|Trick play again|RPO|Read option|Fake (handoff|jet|reverse|punt!|field)|\d+ bit on|Nobody bit|Boot|Counter!|Jet sweep|Double pass|Flea flicker|Good read|Uh oh|Caught it! Follow|Run play:|Rush moves|Hot route|Audible|No audibles|Too loud|Normal tempo|No huddle: (after|you)|Chew clock: slow|Controlling|Now covering|Disguise|Throw:|Pump|Stiff arm|Hit stick|Swat|Time (it|the)|Hands up|Intercept|Diving|Dive|Missed the (dive|swat)|Stumbled|You kept|(Bull rush|Swim move|Rip move|Spin move)|Pressing|Nobody behind|(Punt|Pooch punt|Field goal) (team|unit)|Fair catch called|Pick |You already|They (snap|need)|Juke!|Hurdle!|Ran him over|Stiff-armed|(Jammed|Beaten) at the line|Already pressed|No receiver in reach|Recovering|Halfback pass|He (crashed|sat back)|Pulled it|Handed off right|(Perfect|Good) timing|Pooch punt:|Punt coming|Too far away|The play is called)/;
 const GV_LINE=[
  [/^Timeout! .*/,nm=>nm+' called a timeout. The clock is stopped.'],
  [/^FUMBLE RECOVERY! Run it back!/,'They recovered the fumble - chase him down!'],[/^They recovered the fumble.*/,'FUMBLE RECOVERY! Run it back!'],
@@ -209,7 +209,7 @@ function gvClick(d){const b=document.createElement('button');for(const k in d)b.
 {const f=setup;setup=function(...a){const w=G&&G.wk,r=f.apply(this,a);try{if(gp2Live()&&!GV.as)gvDown(w)}catch(e){console.error(e)}return r}}
 function gvDown(w){
  const v=gvPv(),g=v.G;
- Object.assign(g,{called:0,pbOpen:true,pooch:0});for(const k of['stPre','st4','stc','stcN','rcall','fake'])delete g[k];
+ Object.assign(g,{called:0,pbOpen:true,pooch:0});for(const k of['stPre','st4','stc','stcN','rcall','fake','guess'])delete g[k];
  v.sel=-1;v.df=null;v.cd=P.def[g.cdi==null?5:g.cdi];GV.arm=null;GV.aim=null;GV.rc=null;GV.mvp=null;GV.base='';
  if(G.phase!='pre'||G.ch){gvShare();return}
  const nm=GOL.name||'CPU';
@@ -242,7 +242,7 @@ if(typeof stpArm=='function'){const f=stpArm;stpArm=function(...a){
 // ---------- host: the snap and the kicks ----------
 // Everything the snap decides (which guard pulls, which way a fake goes, who bites, the penalties, the clock) is worked
 // out from the offense's side: yours is, so Player 2's is too, a snap after their motion included.
-function gvOffSnap(fn){const P0=P,c=G.stc;gvAs(fn);if(P===P0&&G.phase=='play'&&!P.kr&&!P.kk)gvLearn(G,c)}
+function gvOffSnap(fn){const P0=P,c=G.stc;gvAs(fn);if(P===P0&&G.phase=='play'&&!P.kr&&!P.kk){gvLearn(G,c);if(typeof dgStart=='function')dgStart()}}
 // both coaches keep count of what the other offense runs (plays3.js), and hear that a kicking down became a real play
 const GV_GO={pr:'Your punt return unit is on the field.',ps:'Your Punt Safe team is in a Cover 3.',fgb:'Your block team is on the field.'};
 function gvLearn(g,c){try{g.cot=g.cot||{};const k=sitKey(),h=g.cot[k]=g.cot[k]||{r:0,p:0};if(P.run)h.r++;else h.p++;if(GV_GO[c])g.msg='They are going for it! '+GV_GO[c]}catch(e){}}
@@ -375,6 +375,13 @@ function gvKnee(dt){
 for(const n of['resolve','tipEnd']){const f=globalThis[n];if(typeof f!='function')continue;
  globalThis[n]=function(...a){const c=gp2Live()&&!GV.as&&G.poss=='U'&&GV.pv?GV.pv.cd:null;
   if(c&&P.def.includes(c)&&(c.hawk>0||c.swat>0))return gvAs(()=>f.apply(this,a));return f.apply(this,a)}}
+// guessing the play (dguess.js): Player 2's defense goes by their guess (up on their screen is down on the host's), they
+// are told how it went, and somebody only watching has nothing to guess
+if(typeof dgCall=='function'){
+ {const f=dgCall;dgCall=function(...a){if(!gp2Live()||G.poss!='U')return f.apply(this,a);const g=gvPv().G.guess||'';return g=='u'?'d':g=='d'?'u':g}}
+ {const f=dgSay;dgSay=function(t,...a){if(gp2Live()&&G.poss=='U')gvPv().G.msg=t;else f.call(this,t,...a)}}
+ {const f=dgHand;dgHand=function(p,...a){return!!(GV.mvp&&GV.mvp.p===p)||f.call(this,p,...a)}}
+ {const f=dgOK;dgOK=function(...a){return(GOL.role!='guest'||gvMine())&&f.apply(this,a)}}}
 // lines that come up while the game runs belong to both sides
 {const f=gameTick;gameTick=function(...a){
  if(!gp2Live())return f.apply(this,a);const v=gvPv(),m=G.msg,g=G;if(G.aud>v.aud0)v.G.aud=G.aud;v.aud0=G.aud;   // (new audibles at halftime)
@@ -390,7 +397,7 @@ for(const n of['snap','callTO']){const f=globalThis[n];globalThis[n]=function(..
 // ---------- host: what Player 2 sends (golP2HostMsg in p2.js) ----------
 // the buttons they can press, and the keys of the game that do something in a play or before the snap
 const GV_A=new Set(['to','to0','punt','fg','pooch','fakep','fakefg','tt','form','hurry','dsg','sug','spike','kneel']),GV_ASK={xp:'xp',two:'xp',deep:'ko',onside:'ko'};
-const GV_KEY=/^([acdefghioqrstvxz1-5 ]|l|dshl|dshr|dshu|dshd|dbp|pump)$/;
+const GV_KEY=/^([acdefghioqrstvxz1-5 ]|l|dshl|dshr|dshu|dshd|dbp|pump|dg[pmudt0])$/;
 function gvMsg(m){
  const off=G.poss=='C',pre=G.phase=='pre'&&!G.ch,play=G.phase=='play'&&!P.over,num=(v,a,b)=>{v=+v;return isFinite(v)?clamp(v,a,b):null};
  const has=(o,k)=>typeof k=='string'&&!!o&&Object.hasOwn(o,k);
