@@ -8,7 +8,7 @@
 // fight over a key. The Neighborhood keeps its own keys. Wraps ctlPage and kbSet. Load it last.
 const FKM_ROWS=()=>[['KeyW',['Move up']],['KeyA',['Move left']],['KeyS',['Move down','Replay: slow motion']],['KeyD',['Move right']],
  ['Enter',['Snap','Kick: stop the meter','Replay: leave it']],['KeyB',['Open the playbook']],['KeyO',['Change formation (your QB)']],['KeyH',['Hurry-up / tempo']],
- ['KeyX',['Defensive disguise (before the snap)']],['KeyP',['Watch the last play again','Replay: leave it']],['KeyY',['Call a timeout']],['Tab',['Change the camera (with the camera views on)']],
+ ['KeyX',['Defensive disguise (before the snap)']],['KeyG',['Guess the play (defense, before the snap)']],['KeyP',['Watch the last play again','Replay: leave it']],['KeyY',['Call a timeout']],['Tab',['Change the camera (with the camera views on)']],
  ['Digit1',['Pick play 1','Throw to receiver 1','Bull rush (blocked pass rusher)']],['Digit2',['Pick play 2','Throw to receiver 2','Swim move (blocked pass rusher)']],
  ['Digit3',['Pick play 3','Throw to receiver 3','Rip move (blocked pass rusher)']],['Digit4',['Pick play 4','Throw to receiver 4','Spin move (blocked pass rusher)']],
  ['Digit5',['Pick play 5','Throw to receiver 5']]];

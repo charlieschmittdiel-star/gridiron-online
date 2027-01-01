@@ -22,6 +22,11 @@ save is damaged, small damage is mended, damaged custom plays are left out (`pla
 doesn't come up, the player gets a screen to restore, download, import or start over (`saveRescue`). While that screen is up nothing is
 saved (`SAVE_HOLD`). If you change the shape of the save or of a play, change these checks too.
 
+**Guessing the play (football defense).** `dguess.js`: before the snap, G or "Guess play" opens a menu in the bottom right (A pass,
+D middle, W / S outside runs, T trick play; C takes it back). A right guess makes the defense react much quicker, a wrong one costs
+them a step. How much is in `DGC` at the top. It never rolls the game's dice, and with no guess a play is exactly what it was. New
+kinds of plays have to be told apart in `dgTruth`.
+
 Access codes are checked against the owner's Google Sheet (`sheetlock.js`, settings at the top).
 `owner-tools/` holds the script that goes in that Sheet. It is not part of the game download.
 
