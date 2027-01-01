@@ -14,10 +14,14 @@
 //    Linebackers who bite step up toward the line instead of just freezing.
 // 5) Trick plays are a gamble now: defenders with good awareness don't fall for them as often, every extra exchange can
 //    be fumbled, and a non-quarterback's throw is a lot less accurate.
+//    And they work once: after a team's first trick play of the game the defense expects every other one (any of them),
+//    see TRK_ below. The same for you, the CPU and a friend online.
 // Loaded at the end. Wraps coachSug0, snap, step, motionStep, cpuRun, throwAt and drawField; nothing else changes.
 const PL4_ON=1,RPO_PULL_ON_CRASH=1;
 const pl4IsRun=v=>!!(v&&v.run&&!(v.flea||v.hbp||v.wrp||v.hkl||v.rev));
 const pl4Trick=v=>!!(v&&(v.flea||v.hbp||v.wrp||v.hkl||v.rev));
+// has side t ('U' you, 'C' the other team) run a trick play this game? (section 5)
+const trkSeen=t=>!!(G&&G.trkN&&G.trkN[t=='U'?0:1]),TRK_MSG='Trick play again: they have seen one from you, and the whole defense is ready for it.';
 
 // ---------- 1) the coach likes to run, when it makes sense ----------
 function pl4RunBias(side){const d=G.dir,dg=Math.round(((d>0?110:10)-(P?P.L:G.los))*d),lead=side=='U'?G.sc[0]-G.sc[1]:G.sc[1]-G.sc[0],dn=G.down,y=G.ytg,q=G.q,c=G.clk;let b=0,why='';
@@ -37,6 +41,7 @@ if(PL4_ON){
    const h=hist[n];let rec='';if(h&&h[0]>=3){const r=h[2]/h[0];sc+=(r-.45)*2.2;rec=`worked ${h[2]} of ${h[0]} times`}
    if(off&&s.dg<=3&&!v.run&&!tg.includes('Goal line'))sc-=.4;if(n==(off?G.lastCall:G.lastDCall))sc-=.8;if(!tg.length)sc-=.5;
    const why=hit.map(t=>s.why[t]);
+   if(off&&pl4Trick(v)&&trkSeen(side))sc-=4;
    if(off&&!pl4Trick(v)){const rn=pl4IsRun(v),part=rn?(v.rpo||v.opt?.7:1):0;if(rn){sc+=rb.b*part;if(rb.b>.4&&rb.why)why.unshift(rb.why)}else sc-=Math.max(0,rb.b)*.35}
    return{n,sc:sc+rnd()*.35,hit,rec,why,run:off&&pl4IsRun(v)}}).sort((a,b)=>b.sc-a.sc);
   // when running makes sense, at least one run is in the top three
@@ -129,14 +134,37 @@ if(PL4_ON){
 // ---------- 5) trick plays are a gamble ----------
 if(PL4_ON){
  const TR_FUM={flea:.09,rev:.06,hkl:.09,wrp:.06};
+ // after the first one: chance that the exchange is fumbled, how much wilder the throw is, chance a rusher comes free
+ const TRK_FUM={flea:.33,rev:.25,hkl:.7,wrp:.3,hbp:.28},TRK_ERR=3,TRK_FREE=.8;
+ // count them when the ball is snapped: G.trkN = [yours, theirs] (turned around online: gvFlip, online/p2view.js)
+ {const _sn=snap;snap=function(...a){const r=_sn.apply(this,a);try{if(G.phase=='play'&&P&&!P.kr&&!P.trkC&&pl4Trick(P.pf)&&!G.prac&&!G.tut&&!G.drill){
+   const n=G.trkN=G.trkN||[0,0],i=G.poss=='U'?0:1;P.trkC=1;P.trkR=n[i]++;if(P.trkR&&!i&&pl4Me())G.msg=TRK_MSG}}catch(e){console.error(e)}return r}}
+ // told when you pick one; the CPU and the coaches leave them alone
+ {const _ap=applyPlay;applyPlay=function(...a){const r=_ap.apply(this,a);try{if(G.phase=='pre'&&G.poss=='U'&&P&&trkSeen('U')&&pl4Trick(P.pf))G.msg=TRK_MSG}catch(e){}return r}}
+ const trkNot=(f,t)=>function(...a){let n=f.apply(this,a);try{for(let i=0;i<8&&trkSeen(t)&&pl4Trick(allP()[n]);i++)n=f.apply(this,a)}catch(e){}return n};
+ cpuPlay=trkNot(cpuPlay,'C');coachPlay=trkNot(coachPlay,'U');
+ // the defense stays home: until the throw, whoever is in coverage keeps on top of his man or his zone instead of coming up
+ // for the run, and on a reverse the linebackers go with the receiver who is coming around
+ {const _st=step;step=function(dt,...a){const f=P&&P.pf;let sv=null;
+  try{if(f&&P.trkR&&G.phase=='play'&&!P.over&&P.b.st!='air'&&(f.rev?P.run&&!P.revDone:(f.flea||f.hbp||f.wrp)&&(P.run||P.b.st=='qb')))
+   sv=P.def.filter((p,i)=>!p.eng&&!p.fall&&!p.gone&&!(p.stun>0)&&!ctlD(p)&&(f.rev?i>=4&&i<=6:!p.rush)).map(p=>[p,p.x,p.y])}catch(e){}
+  const r=_st.call(this,dt,...a);
+  try{if(sv&&G.phase=='play'&&!P.over&&P.b.st!='air'&&!P.revDone){const d=G.dir,L=P.L;sv.forEach(([p,x,y])=>{if(p.eng||p.fall)return;p.x=x;p.y=y;p.bite=0;
+    const v=f.rev?P.off[f.rev]:p.cover||p.zm,z=p.zone;
+    if(f.rev)mv(p,L+d*1.5,v.y,p.spd*.95,dt);
+    else if(v){mv(p,v.x+(v.vx||0)*.3+d*((v.vx||0)*d>3?3:1.4),v.y+(v.vy||0)*.3,p.spd,dt);p.cx=v.x;p.cy=v.y}
+    else if(z)mv(p,z[0],z[1],p.spd*.9,dt)})}}catch(e){console.error(e)}return r}}
  {const _st=step;step=function(dt,...a){const f=P&&P.pf,pre=f&&G.phase=='play'&&!P.over?{flea:P.fleaDone,rev:P.revDone,hkl:P.hklDone,wrp:P.wrpDone,hb:P.hbDone,b:P.b&&P.b.c}:null;
   const r=_st.call(this,dt,...a);
   try{if(pre&&G.phase=='play'&&!P.over){const fired=Object.keys(TR_FUM).filter(k=>f[k]&&!pre[k]&&P[k+'Done']);if(pre.hb==null&&f.hbp&&P.hbDone)fired.push('hbp');
     if(fired.length){P.trk=1;
      // good defenders don't fall for it as often
-     P.def.forEach(p=>{if(p.bite>0&&rnd()<clamp(((p.sk&&p.sk.awr)||60)/110-.15+(cpuT(p.t)?.25*IQ():0),.1,.75))p.bite=0});
+     P.def.forEach(p=>{if(p.bite>0&&(P.trkR||rnd()<clamp(((p.sk&&p.sk.awr)||60)/110-.15+(cpuT(p.t)?.25*IQ():0),.1,.75)))p.bite=0});
+     // the second time nobody falls for it, and the lineman nearest the ball slips his block
+     if(P.trkR){const b=P.b.st=='carry'?P.b.c:P.off[0],t=P.def.filter(p=>p.eng).sort((a,c)=>dist(a,b)-dist(c,b))[0];P.def.forEach(p=>{if(!p.eng)p.boost=Math.max(p.boost||0,1)});
+      if(t&&rnd()<TRK_FREE){const o=t.eng;if(t.helper){t.helper.help=null;t.helper=null}o.eng=t.eng=null;t.cool=.25;t.boost=1.2;o.cool=.9;o.stun=.4;o.rt=0}}
      // and every extra exchange can go on the ground
-     const k=fired.find(x=>TR_FUM[x]);if(k&&rnd()<TR_FUM[k]&&typeof looseStart=='function'){const c=P.b.st=='carry'?P.b.c:P.off[0];if(c){G.msg='The exchange is fumbled! LOOSE BALL!';looseStart(c,'lat')}}}}}catch(e){console.error(e)}return r}}
+     const F=P.trkR?TRK_FUM:TR_FUM,k=fired.find(x=>F[x]);if(k&&rnd()<F[k]&&typeof looseStart=='function'){const c=P.b.st=='carry'?P.b.c:P.off[0];if(c){G.msg='The exchange is fumbled! LOOSE BALL!';looseStart(c,'lat')}}}}}catch(e){console.error(e)}return r}}
  // hook and lateral: the catcher actually hooks up and waits a beat for the trailer (that's where the risk is: the
  // defense closes in while he waits) instead of just turning it into a free deep catch-and-run
  {const _st=step;step=function(dt,...a){let c=null,sv=null;try{const f=P&&P.pf;if(f&&f.hkl&&!P.hklDone&&G.phase=='play'&&P.b&&P.b.st=='carry'){const k=P.off[f.hkl[0]];if(k&&P.b.c===k&&P.rec===k){P.hkW=(P.hkW||0)+dt;if(P.hkW<.5){c=k;sv=[k.x,k.y]}}}}catch(e){}
@@ -145,5 +173,5 @@ if(PL4_ON){
  // a CPU quarterback (or your coach) running hook and lateral throws to the hook man, not straight to the trailer
  {const _tt=throwTo;throwTo=function(t,...a){try{const f=P&&P.pf;if(f&&f.hkl&&!P.hklDone&&!pl4Me()&&t===P.off[f.hkl[1]]&&P.off[f.hkl[0]])t=P.off[f.hkl[0]]}catch(e){}return _tt.call(this,t,...a)}}
  // throws by a non-quarterback, or after the trick, are less accurate
- {const _ta=throwAt;throwAt=function(tx,ty,...a){try{if(P&&P.trk&&P.b&&P.b.st=='qb'){const q=P.off[0],dd=Math.hypot(tx-q.x,ty-q.y),notQB=q.pos!='QB'&&q.pos!='H',e=(.6+dd*.035)*(notQB?1.7:1);tx+=gauss()*e;ty=clamp(ty+gauss()*e,1,52)}}catch(e){}return _ta.call(this,tx,ty,...a)}}
+ {const _ta=throwAt;throwAt=function(tx,ty,...a){try{if(P&&P.trk&&P.b&&P.b.st=='qb'){const q=P.off[0],dd=Math.hypot(tx-q.x,ty-q.y),notQB=q.pos!='QB'&&q.pos!='H',e=(.6+dd*.035)*(notQB?1.7:1)*(P.trkR?TRK_ERR:1);tx+=gauss()*e;ty=clamp(ty+gauss()*e,1,52)}}catch(e){}return _ta.call(this,tx,ty,...a)}}
 }

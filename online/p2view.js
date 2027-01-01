@@ -39,7 +39,7 @@ function gvFlip(log){
   else if(once(v)){X(v,'x');Y(v,'y')}}};
  const on=(o,f)=>{if(once(o))try{f(o)}catch(e){console.error(e)}};
  on(G,g=>{S(g,'poss','home','recv','dPoss','koPen');N(g,'dir','mom');X(g,'los','nl');
-  for(const k of['sc','to'])if(Array.isArray(g[k])&&g[k].length==2)put(g,k,[g[k][1],g[k][0]]);
+  for(const k of['sc','to','trkN'])if(Array.isArray(g[k])&&g[k].length==2)put(g,k,[g[k][1],g[k][0]]);
   if('adj' in g||'adjC' in g){const a=g.adj;put(g,'adj',g.adjC);put(g,'adjC',a)}
   on(g.wind,w=>N(w,'x','y'));on(g.flag,f=>{X(f,'x');Y(f,'y')});on(g.wk,w=>{S(w,'poss');N(w,'dir');X(w,'L')});
   if(g.stm){const s={};for(const k in g.stm)s[gvSide(k[0])+k.slice(1)]=g.stm[k];put(g,'stm',s)}
@@ -97,7 +97,7 @@ function gvSeeKick(){const s=G.poss=='U'&&G.stPre&&G.stPre.u?G.stPre:null,g=GV.p
 // ---------- messages, from the other side ----------
 // A line written for "you" (one team), in the words of the other team's player. null: only for the player it was
 // written for (what a play is about to do, a move, a menu tip), so the other side keeps the line they have.
-const GV_MINE=/^(Screen!|RPO|Read option|Fake (handoff|jet|reverse|punt!|field)|\d+ bit on|Nobody bit|Boot|Counter!|Jet sweep|Double pass|Flea flicker|Good read|Uh oh|Caught it! Follow|Run play:|Rush moves|Hot route|Audible|No audibles|Too loud|Normal tempo|No huddle: (after|you)|Chew clock: slow|Controlling|Now covering|Disguise|Throw:|Pump|Stiff arm|Hit stick|Swat|Time (it|the)|Hands up|Intercept|Diving|Dive|Missed the (dive|swat)|Stumbled|You kept|(Bull rush|Swim move|Rip move|Spin move)|Pressing|Nobody behind|(Punt|Pooch punt|Field goal) (team|unit)|Fair catch called|Pick |You already|They (snap|need)|Juke!|Hurdle!|Ran him over|Stiff-armed|(Jammed|Beaten) at the line|Already pressed|No receiver in reach|Recovering|Halfback pass|He (crashed|sat back)|Pulled it|Handed off right|(Perfect|Good) timing|Pooch punt:|Punt coming|Too far away|The play is called)/;
+const GV_MINE=/^(Screen!|Trick play again|RPO|Read option|Fake (handoff|jet|reverse|punt!|field)|\d+ bit on|Nobody bit|Boot|Counter!|Jet sweep|Double pass|Flea flicker|Good read|Uh oh|Caught it! Follow|Run play:|Rush moves|Hot route|Audible|No audibles|Too loud|Normal tempo|No huddle: (after|you)|Chew clock: slow|Controlling|Now covering|Disguise|Throw:|Pump|Stiff arm|Hit stick|Swat|Time (it|the)|Hands up|Intercept|Diving|Dive|Missed the (dive|swat)|Stumbled|You kept|(Bull rush|Swim move|Rip move|Spin move)|Pressing|Nobody behind|(Punt|Pooch punt|Field goal) (team|unit)|Fair catch called|Pick |You already|They (snap|need)|Juke!|Hurdle!|Ran him over|Stiff-armed|(Jammed|Beaten) at the line|Already pressed|No receiver in reach|Recovering|Halfback pass|He (crashed|sat back)|Pulled it|Handed off right|(Perfect|Good) timing|Pooch punt:|Punt coming|Too far away|The play is called)/;
 const GV_LINE=[
  [/^Timeout! .*/,nm=>nm+' called a timeout. The clock is stopped.'],
  [/^FUMBLE RECOVERY! Run it back!/,'They recovered the fumble - chase him down!'],[/^They recovered the fumble.*/,'FUMBLE RECOVERY! Run it back!'],
@@ -255,7 +255,7 @@ function gvSnap(){
  // the reads are Player 2's: the CPU doesn't make them
  P.rpoDone=1;if(P.rpoR){P.rpoR.dec=1;P.rpoR.p2=1}   // (p2: their screen shows the ring on him, gvState)
  const S=P.scx,f=P.pf||{},n=S&&S.kind=='screen'&&S.tg&&S.tg[0]?P.off.indexOf(S.tg[0]):0;
- g.msg=n>0?`Screen! Throw to #${n} (pull toward him, tap him or press ${n}). Blockers are going to the lane.`
+ g.msg=P.trkR?TRK_MSG:n>0?`Screen! Throw to #${n} (pull toward him, tap him or press ${n}). Blockers are going to the lane.`
   :P.rpoR&&P.rpoR.d?`RPO: watch the ringed ${P.rpoR.d.pos}. He crashes on the run? Pull it and throw. He sits? Let the back have it.`
   :f.rpo?'RPO: pull back on the field (or press 1-5) before the handoff to keep it and throw, or let him run.'
   :f.opt?'Read option: watch the end. Press Space to keep it with the QB, or do nothing to hand off.'

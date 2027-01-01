@@ -8,7 +8,9 @@ function fgDist(){return Math.round(((G.dir>0?110:10)-P.L)*G.dir+17)}
 // Defense lines up against the offense's formation: a defender over each wide receiver, DL over OL gaps, safeties shaded.
 function matchFormation(){const dp=P&&P.dp;if(!dp||dp.fm===0||!P.off)return;const d=G.dir,L=P.L,O=P.off,D=P.def,Y=i=>O[i].sy;
  const set=(i,x,y)=>{D[i].x=D[i].sx=x;D[i].y=D[i].sy=clamp(y,1.5,51.5)};
- set(0,D[0].x,Y(6)-2);set(1,D[1].x,(Y(7)+Y(8))/2);set(2,D[2].x,(Y(8)+Y(9))/2);set(3,D[3].x,Y(10)+2);set(4,D[4].x,Y(7)-1);set(5,D[5].x,Y(8));set(6,D[6].x,Y(9)+1);
+ // (online the other offense stands turned around, its left tackle on the other side: go by where the linemen stand, or both ends line up inside the guards)
+ const[lt,lg,rg,rt]=offUp()<0?[10,9,7,6]:[6,7,9,10];
+ set(0,D[0].x,Y(lt)-2);set(1,D[1].x,(Y(lg)+Y(8))/2);set(2,D[2].x,(Y(8)+Y(rg))/2);set(3,D[3].x,Y(rt)+2);set(4,D[4].x,Y(lg)-1);set(5,D[5].x,Y(8));set(6,D[6].x,Y(rg)+1);
  const wide=i=>Math.abs(Y(i)-26.5)>6,Lw=[1,2,3,4,5].filter(i=>Y(i)<26.5&&wide(i)).sort((a,b)=>Y(a)-Y(b)),Rw=[1,2,3,4,5].filter(i=>Y(i)>=26.5&&wide(i)).sort((a,b)=>Y(b)-Y(a)),used=[];
  [[Lw,[7,6,9]],[Rw,[8,6,10]]].forEach(([ws,ds])=>{let k=0;ws.forEach(ri=>{while(ds[k]!=null&&used.includes(ds[k]))k++;const j=ds[k++];if(j==null)return;used.push(j);
   const x=j==6?L+d*4.5:j>8?L+d*Math.max(8,Math.abs(D[j].x-L)):D[j].x,e=dp.p[j];set(j,x,Y(ri)+(26.5-Y(ri))*.12);
