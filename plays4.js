@@ -46,7 +46,7 @@ if(PL4_ON){
    return{n,sc:sc+rnd()*.35,hit,rec,why,run:off&&pl4IsRun(v)}}).sort((a,b)=>b.sc-a.sc);
   // when running makes sense, at least one run is in the top three
   if(off&&rb.b>.3&&!out.slice(0,3).some(x=>x.run)){const i=out.findIndex(x=>x.run);if(i>2){const r=out.splice(i,1)[0];if(rb.why&&!r.why.includes(rb.why))r.why.unshift(rb.why);out.splice(rb.b>1.5?0:2,0,r)}}
-  return out.slice(0,6)};
+  return out.slice(0,40)};
  // count your recent runs and passes (for "keep them honest")
  {const _sn=snap;snap=function(...a){const was=G&&G.phase;const r=_sn.apply(this,a);try{if(was=='pre'&&G.phase=='play'&&P&&!P.kr&&G.poss=='U'){const k=G.pl4rp=G.pl4rp||{r:0,p:0};if(P.run){k.r++;k.p=0}else{k.p++;if(k.p>=8)k.r=0}}}catch(e){}return r}}
 }

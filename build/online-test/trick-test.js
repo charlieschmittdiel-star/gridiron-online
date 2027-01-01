@@ -6,6 +6,7 @@
 //   ... --n 120 (more plays)   --src (the .js files instead of the built bundle)
 //
 // Player 1 and Player 2 run every trick play by the same simple rules, as the first one of the game and as the third.
+// (A flag before the snap is no play, so it does not count as a trick play either.)
 const {setup,arg}=require('./lib.js'),fs=require('fs'),path=require('path');
 const N=+arg('--n',50),ROOT=path.resolve(__dirname,'..','..'),SRC=process.argv.includes('--src');
 (async()=>{const T=await setup(),{check}=T,c0=await T.open('sim',{goName:'Hosty'}),br=c0.context().browser();await c0.context().close();
@@ -37,10 +38,10 @@ const N=+arg('--n',50),ROOT=path.resolve(__dirname,'..','..'),SRC=process.argv.i
        if(s)gvMsg({t:'throw',x:Math.max(1,Math.min(119,120-x)),y:Math.max(1,Math.min(52,53-y))});else throwAt(x,Math.max(1,Math.min(52,y)))}}}
      gameTick(DT)}
     const lost=/INTERCEPT|FUMBLE|DOWNS|recover/i.test(G.msg)&&G.next=='flip'||G.poss!=poss;
-    return{loose,y:lost?0:Math.max(-15,Math.min(65,(G.nl-los)*d)),lost,td:/TOUCHDOWN/.test(G.msg),n:G.trkN&&G.trkN[s],info:[play,def,n,Math.round((G.nl-los)*d),'fired',+!!(P.fleaDone||P.hbDone||P.hklDone||P.wrpDone||P.revDone),'loose',loose,G.msg,'t',P.t.toFixed(1)].join(' ')}}});return h};
+    return{loose,ran:P.t>0,y:lost?0:Math.max(-15,Math.min(65,(G.nl-los)*d)),lost,td:/TOUCHDOWN/.test(G.msg),n:G.trkN&&G.trkN[s],info:[play,def,n,Math.round((G.nl-los)*d),'fired',+!!(P.fleaDone||P.hbDone||P.hklDone||P.wrpDone||P.revDone),'loose',loose,G.msg,'t',P.t.toFixed(1)].join(' ')}}});return h};
  const TR=['Flea Flicker','HB Pass','Reverse','Double Pass','Hook and Lateral'],DF=['Cover 2 Zone','Cover 3','Cover 4','Man Free','Cover 1'],BASE=['Curls','Slants','Inside Zone','Outside Run'];
  const res=(await Promise.all([...TR,'normal plays'].map(async t=>{const h=await page();return h.evaluate(([t,N,DF,BASE])=>{const o={t};
-  for(const n of t=='normal plays'?[0]:[0,2])for(const s of[0,1]){let y=0,l=0,big=0,cnt=1,lo=0;for(let i=0;i<N;i++){const r=tp(4000+i,s,t=='normal plays'?BASE[i%4]:t,DF[i%5],n);y+=r.y;if(r.lost)l++;lo+=r.loose;if(r.y>=20||r.td)big++;if(r.n!==n+1)cnt=0;if(!s)(o.log=o.log||[]).push(r.info)}o[n+'_'+s]={y:y/N,l:l/N*100,big:big/N*100,lo:lo/N*100,cnt}}return o},[t,N,DF,BASE])})));
+  for(const n of t=='normal plays'?[0]:[0,2])for(const s of[0,1]){let y=0,l=0,big=0,cnt=1,lo=0;for(let i=0;i<N;i++){const r=tp(4000+i,s,t=='normal plays'?BASE[i%4]:t,DF[i%5],n);y+=r.y;if(r.lost)l++;lo+=r.loose;if(r.y>=20||r.td)big++;if(r.n!==n+1&&r.ran)cnt=0;if(!s)(o.log=o.log||[]).push(r.info)}o[n+'_'+s]={y:y/N,l:l/N*100,big:big/N*100,lo:lo/N*100,cnt}}return o},[t,N,DF,BASE])})));
  const f=q=>q?`${q.y.toFixed(1).padStart(5)} yds ${q.big.toFixed(0).padStart(3)}% big ${q.lo.toFixed(0).padStart(3)}% fumbled`:'';console.log('  '+''.padEnd(18)+['first, Player 1','first, Player 2','third, Player 1','third, Player 2'].map(x=>x.padEnd(33)).join(''));
  for(const o of res)console.log('  '+o.t.padEnd(18)+['0_0','0_1','2_0','2_1'].map(k=>f(o[k]).padEnd(33)).join(''));
  if(process.argv.includes('--list'))res.forEach(o=>o.log.forEach(l=>console.log('#',l)));

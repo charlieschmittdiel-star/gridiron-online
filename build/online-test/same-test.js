@@ -64,7 +64,8 @@ const {setup}=require('./lib.js');
  for(const p of[h,g])await p.evaluate(()=>{NET.lag=60});await h.waitForTimeout(500);const hop=[],off=[];
  for(let n=0;n<4;n++){await setUp('U','Slants');await h.evaluate(()=>snap());await h.waitForFunction(()=>P.t>.4||G.phase!='play',null,{timeout:3000}).catch(()=>{});
   await h.evaluate(()=>{const c=GV.pv.cd,t0=Date.now();window.HP=[];const f=()=>{HP.push([Date.now(),120-c.x]);if(Date.now()-t0<1400)requestAnimationFrame(f)};f()});
-  await key(g,'d','keydown');const r=await g.evaluate(async()=>{const e=gp2Who(),up=()=>document.body.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyD',key:'d',bubbles:true}));if(!e)return up();
+  await key(g,'d','keydown');const r=await g.evaluate(async()=>{const e=gp2Who(),up=()=>document.body.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyD',key:'d',bubbles:true}));if(!e){up();return null}   // (a flag before the snap: no play)
+  
    const L=[],t0=performance.now();let x=e.x,t=t0,big=0,u=0;while(performance.now()-t0<1000){await new Promise(r=>requestAnimationFrame(r));if(G.phase!='play'||P.over||e.eng||e.fall||gp2Who()!==e){up();return L.length>20?{L,big}:null}
     const n=performance.now();big=Math.max(big,Math.abs(e.x-x)-e.spd*1.3*(n-t)/1000);x=e.x;t=n;L.push([Date.now(),x]);if(!u&&n-t0>500){u=1;up()}}return{L,big}});
   await h.waitForTimeout(300);const H=await h.evaluate(()=>HP);if(r){hop.push(r.big);off.push(Math.max(...r.L.map(([t,x])=>Math.abs(x-H.reduce((a,b)=>Math.abs(b[0]-t-75)<Math.abs(a[0]-t-75)?b:a)[1]))))}await over()}

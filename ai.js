@@ -87,7 +87,7 @@ function cpuQB(dt){const iq=P.off[0].t=='C'?IQ():.8,d=G.dir,L=P.L,O=P.off,D=P.de
    const open=iq*Math.min(sep+.4,lane*1.2)+(1-iq)*(nv-.5),prog=(cx-L)*d;
    return{r,open,prog,sc:(CAR()&&r.pid===R.me?.7:0)+open+(need&&prog>=need?1.5*iq:0)+prog*NF(.04,.012)*(late?2.5:1)-(dd>32?2:0)-NF(0,Math.max(0,prog-14)*.07)+NF(0,prog<9?.9:0)-coneOff(qb,cx,cy)*3*iq}});
  const nr=Math.max(1,Math.min(reads.length,1+Math.floor((P.t-.9)*(.8+iq*3.2))));
- const avail=reads.sort((a,b)=>O.indexOf(a.r)-O.indexOf(b.r)).slice(0,nr),best=avail.reduce((a,b)=>!a||b.sc>a.sc?b:a,null);
+ const avail=reads.sort((a,b)=>qrPos(a.r)-qrPos(b.r)).slice(0,nr),best=avail.reduce((a,b)=>!a||b.sc>a.sc?b:a,null);
  P.look=best?best.r:null;const want=1.1+iq*1.2-Math.max(0,P.t-2.4)*.8;
  if(best&&best.open>=want&&P.t>1.15)return throwTo(best.r);
  if(dn<2.6&&P.t>1){if(best&&rnd()<dt*5*(1-iq))return throwTo(best.r);if(rnd()<dt*6*iq){if(best&&best.open>.9)return throwTo(best.r);return throwAway()}}
