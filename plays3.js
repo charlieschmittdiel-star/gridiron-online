@@ -108,7 +108,7 @@ function coachSug0(off,side){const s=coachSit(off,side),all=off?allP():DALL(),hi
  const out=Object.keys(all).map(n=>{const tg=off?offTags(n):defTags(n);let sc=0;const hit=[];tg.forEach(t=>{const v=s.w[t]||0;sc+=v;if(v>0&&s.why[t])hit.push(t)});
   const h=hist[n];let rec='';if(h&&h[0]>=3){const r=h[2]/h[0];sc+=(r-.45)*2.2;rec=`worked ${h[2]} of ${h[0]} times`}
   if(off&&s.dg<=3&&!all[n].run&&!tg.includes('Goal line'))sc-=.4;if(n==(off?G.lastCall:G.lastDCall))sc-=.8;if(!tg.length)sc-=.5;
-  return{n,sc:sc+rnd()*.35,hit,rec,why:hit.map(t=>s.why[t])}}).sort((a,b)=>b.sc-a.sc);return out.slice(0,6)}
+  return{n,sc:sc+rnd()*.35,hit,rec,why:hit.map(t=>s.why[t])}}).sort((a,b)=>b.sc-a.sc);return out.slice(0,40)}
 {const _ap=applyPlay;applyPlay=function(n,...a){const r=_ap.call(this,n,...a);try{if(G.poss=='U')G.lastCall=n}catch(e){}return r}}
 {const _ad=applyDef;applyDef=function(n,...a){const r=_ad.call(this,n,...a);try{if(G.poss!='U')G.lastDCall=n}catch(e){}return r}}
 // the CPU coaches with the same brain (more often the smarter the difficulty)

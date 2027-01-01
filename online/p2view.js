@@ -508,7 +508,7 @@ function gvTapKick(){const kk=P&&P.kk;if(!kk||!kk.u||G.phase!='kick')return;cons
 // Clicks on the game's buttons come here first (the little script in football.html). Menus open and close here; a call
 // goes to the host.
 function golClickFirst(e){
- if(!gvMine()||!e.target||!e.target.closest)return;
+ if(!gvMine()||!e.target||!e.target.closest||e.target.closest('.pb6s'))return;   // (.pb6s: the star on a playbook card, this screen's own)
  const sn=e.target.closest('#snap'),b=sn||e.target.closest('#plays button,#pb button,#pb [data-p],#pb [data-d]');if(!b)return;const d={...b.dataset};
  if(sn){e.stopImmediatePropagation();snap();return}
  if(d.a=='pb'||d.a=='dassign'||b.hasAttribute('onclick'))return;   // the playbook's own tabs, and what is drawn on this screen

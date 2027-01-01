@@ -32,6 +32,17 @@ need a moment to see that it is a run, and a CPU back hits the hole instead of r
 the top. Aim for 3 to 5 yards a carry with a median around 3: a few long touchdowns move the average a lot, so look at both, and
 try more than one league. Passes don't go through it.
 
+**The playbook (football).** 234 plays and 82 defenses. `plays6.js` has the big batch of offense: one line a play in `P6OFF` (formation,
+five routes in words, the order of the reads, tags, one sentence, flags); the top of the file explains every part, and `P6F`, `P6R` and
+`P6T` are the formations, route words and tags you can use. `def6.js` does the same for defense (`D6DEF`, eleven jobs a line). The
+CPU picks a play the way it always did and then often swaps it for a new one of the same kind (`P6SWAP`, `p6Cousin`, `d6Cousin`), so more plays
+don't change how much it runs, throws or blitzes. `reads.js` is the quarterback's reads (1st, 2nd, 3rd...): the numbers on the cards, the
+pills on the field, the order the CPU quarterback looks in, and the "Quarterback reads" card in the play designer. A play's own
+order is `rd` (five receivers, first read first); the older plays have theirs in `QR_STOCK`, and a play without one gets a guess from
+its routes (`qrAuto`). `pbook6.js` is the groups, menus, favorites and the info strip. Blitzes are touchy: the five linemen pick rushers up in
+order, so a yard of depth can turn 0% sacks into 79%. Try a new one a few hundred times before you keep it. Names matter too: the run
+arrows, the guessing menu and the run game read words like Toss, Sweep, Stretch, Screen, Lt and Rt.
+
 Access codes are checked against the owner's Google Sheet (`sheetlock.js`, settings at the top).
 `owner-tools/` holds the script that goes in that Sheet. It is not part of the game download.
 
