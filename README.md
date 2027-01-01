@@ -27,6 +27,11 @@ D middle, W / S outside runs, T trick play; C takes it back). A right guess make
 them a step. How much is in `DGC` at the top. It never rolls the game's dice, and with no guess a play is exactly what it was. New
 kinds of plays have to be told apart in `dgTruth`.
 
+**The run game (football).** `rungame.js`: after a handoff the quarterback steps aside, everybody without the ball blocks, defenders
+need a moment to see that it is a run, and a CPU back hits the hole instead of running along the line. How much of each is in `RGC` at
+the top. Aim for 3 to 5 yards a carry with a median around 3: a few long touchdowns move the average a lot, so look at both, and
+try more than one league. Passes don't go through it.
+
 Access codes are checked against the owner's Google Sheet (`sheetlock.js`, settings at the top).
 `owner-tools/` holds the script that goes in that Sheet. It is not part of the game download.
 
