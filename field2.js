@@ -91,7 +91,10 @@ function fPaused(){if(G.paused&&$('modal').hidden){G.paused=0;if(!G.adj)G.adj=ad
 {const _at=autoTick;autoTick=function(dt){if(fPaused())return;return _at(dt)}}
 {const _rt=ragTackle;ragTackle=function(p,h){_rt(p,h);if(feat('slowmo')&&(p.hs>0||h.trk>0)&&$('modal').hidden&&!(CAR()&&autoMode())){G.slow=.9;G.bigHit=1.2}}}
 // ---------- 2-player couch mode ----------
-const p2on=()=>feat('p2')&&!CAR()&&G&&G.live;
+// (online everybody has their own computer: an offline couch-mode setting must not put a second player on this keyboard.
+// There it only counts while a friend really is Player 2, or on that friend's own page: online/p2.js, p2view.js)
+const p2Off=()=>typeof ONBOX!='undefined'&&!(typeof GP2!='undefined'&&(GP2.id||GOL.role=='guest'));
+const p2on=()=>feat('p2')&&!p2Off()&&!CAR()&&G&&G.live;
 function p2in(){const x=(keys.l?1:0)-(keys.j?1:0),y=(keys.k?1:0)-(keys.i?1:0),m=Math.hypot(x,y)||1;return[x/m,y/m,!!(x||y)]}
 function fP2Def(){if(!p2on()||G.poss!='U'||G.phase!='play'||P.over)return null;const b=P.b,t=b.st=='carry'?b.c:b;return P.def.filter(p=>!p.gone&&!p.fall).reduce((a,p)=>!a||dist(p,t)<dist(a,t)?p:a,null)}
 {const _cr=cpuRun;cpuRun=function(c,dt){if(p2on()&&c.t=='C'){const[x,y,m]=p2in();if(keys.u&&!(c.jc>0))juke(c);if(m)return mv(c,c.x+x*5,c.y+y*5,c.spd*.95*(c.jk>0?1.15:1),dt)}return _cr(c,dt)}}
