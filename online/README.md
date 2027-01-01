@@ -316,6 +316,11 @@ Neither player should have an edge the other one hasn't. The rules, and where to
 - **Friendlies:** a coin toss decides who receives first, and the host's own coaches don't count (`G.olf`).
 - **Lag:** "Even out lag" is on, see below. What is left: Player 2 sees other people's players about 110 ms plus half a
   ping late, and a host on a touch screen isn't held back.
+- **Which way up the offense stands.** Online the other player's offense is turned around, its left tackle on the other
+  side. Anything that lines up on it by a lineman's number has to ask `offUp()` (`data.js`), as `matchFormation`
+  (`special.js`) does: without it both defensive ends lined up inside the guards and a tackle came through free.
+- **Trick plays** work once per team and game (flea flicker, halfback pass, reverse, double pass, hook and lateral,
+  counted together in `G.trkN`, which `gvFlip` turns around; `plays4.js`, section 5, has the numbers: `TRK_`).
 - **On one keyboard** Player 2 has fewer keys in basketball and soccer (no sprint, no aiming, fewer moves). Online both
   have all of them.
 
@@ -408,7 +413,7 @@ the referee's spot and the ball's trail), so they needed no "keep the rules apar
 `same-test.js` sets the same football plays up for both players and compares (turnovers, defenders, blocks, moving with lag),
 `p2view-test.js --part a|b` checks Player 2's screen (turning the game around, lines, kicks, returns, penalties, tips, the menu), `m3-test.js` checks Player 2's snaps and coach's calls
 (milestone 3), `rejoin-test.js` checks dropped connections, `lobby-test.js` the lobby and the friendly, `social-test.js`
-chat, notes and evening out lag, `fair-test.js [--game hoops|soccer]` that neither player has an advantage, `relay-test.js` checks the relay fallback, relay logins from a web address
+chat, notes and evening out lag, `fair-test.js [--game hoops|soccer]` that neither player has an advantage, `dline-test.js` how often a steered lineman gets to the quarterback, `trick-test.js` what trick plays gain the first time and after that (both take `--src` to try a change without building), `relay-test.js` checks the relay fallback, relay logins from a web address
 (`?iceurl=`) and the "direct / relayed" label with its own local relay (node-turn). `court-test.js --game hoops` and
 `--game soccer` check Hardwood Lab and Pitch Lab: watching, sounds, replays, Player 2, a dropped connection, chat.
 `court-view-test.js hoops|soccer [--shots DIR]` checks that both players see and can do what they would offline: whose team is
