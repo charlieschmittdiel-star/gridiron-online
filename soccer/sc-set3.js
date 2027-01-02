@@ -23,7 +23,7 @@ try{const c=FCATS.find(x=>x[0]=='set');['sp3','pen3'].forEach(k=>{if(c&&!c[2].sp
 const SP3=()=>feat('sp3')&&feat('spaim')&&feat('sp2');
 const S3FT=CanvasRenderingContext2D.prototype.fillText;
 // the key names for the scheme in use (Shift to shoot is the default)
-function keyNames3(){return feat('shiftsh')?{sh:'Right Shift',pa:'Space',sp:'Left Shift',shs:'R Shift',pas:'Space'}:{sh:'Space',pa:'E',sp:'Left Shift',shs:'Space',pas:'E'}}
+function keyNames3(){return shOK()?{sh:'Right Shift',pa:'Space',sp:'Left Shift',shs:'R Shift',pas:'Space'}:{sh:'Space',pa:'E',sp:'Left Shift',shs:'Space',pas:'E'}}
 const s3On=sp=>!!(sp&&SP3()&&sp.user&&sp.placed&&sp.s3&&G&&G.sp===sp);
 
 // ---------- the options ----------
@@ -157,7 +157,7 @@ function s3HUD(sp){const S3=sp.s3,t=S3.tg[S3.i],K=keyNames3(),s=G.dir[sp.k],gx=g
 // ---------- penalties ----------
 const PEN3=()=>feat('pen3')&&feat('pen2');
 const PEN3Y=[GY0+.6,34-1.9,34,34+1.9,GY1-.6];
-const p3User=pn=>!!(pn&&pn.fc&&PEN3()&&pn.user=='shoot');
+const p3User=pn=>!!(pn&&pn.fc&&(PEN3()||pn.c2)&&pn.user=='shoot');
 {const _pf=penFC;penFC=function(pn){const r=_pf(pn);try{if(p3User(pn)){pn.s3i=2;pn.ay=PEN3Y[2]}}catch(err){}return r}}
 {const _ps=fcPenStep;fcPenStep=function(dt){const pn=G.pen;if(!p3User(pn)||pn.st!='wait')return _ps(dt);if(pn.s3i==null)pn.s3i=2;try{return _ps(dt)}finally{pn.ay=PEN3Y[pn.s3i]}}}
 {const _pk=penKey;penKey=function(code,down){const pn=G.pen;if(p3User(pn)&&pn.st=='wait'&&(code=='KeyW'||code=='ArrowUp'||code=='KeyS'||code=='ArrowDown')){if(down&&!pn.hold){if(pn.s3i==null)pn.s3i=2;pn.s3i=clamp(pn.s3i+(code=='KeyW'||code=='ArrowUp'?-1:1),0,4);pn.ay=PEN3Y[pn.s3i]}return}return _pk(code,down)}}

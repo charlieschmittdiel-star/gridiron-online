@@ -13,6 +13,32 @@ const offline=async(T,o)=>{const c=await T.browser.newContext({viewport:{width:1
  await p.goto(T.PAGE.replace(/online\/.*/,(GAME=='football'?'':GAME+'/')+'index.html'));await p.waitForTimeout(1500);
  await p.evaluate(()=>[...document.body.children].forEach(e=>{if(+getComputedStyle(e).zIndex>=100)e.remove()}));return p};   // (the access-code screen would get the keys)
 
+// soccer's penalties with two at the keyboard: each shoots and dives for their own team, with their own keys only
+const pens=async(T,o)=>{const {check}=T;
+ // a penalty for team k, ready to be taken (the game stands still: steps are made by hand)
+ const pen=(k,x={})=>o.evaluate(([k,x])=>{Object.assign(OPT,{pen2:1,pen3:1,pencam:1,shiftsh:1},x);if(!window._st){window._st=hStep;hStep=()=>{}}
+   G.so=null;G.sp=null;G.dead=null;G.cel=null;G.koHold=null;G.half=1;G.phase='live';penStart(onT(k).find(e=>e.pos!='GK'));for(let i=0;i<90;i++)_st(1/60);const q=G.pen;return{t:q.e.t,u:q.user,kp:q.kp,st:q.st}},[k,x]);
+ const st=()=>o.evaluate(()=>{const q=G.pen;return{s:q.s3i,dv:q.dv==null?null:q.dv,hold:!!q.hold,st:q.st,d:G.dir[q.e.t],cam:c4PenDir()}});
+ const words=()=>o.evaluate(()=>{const f=CX.fillText,t=[];CX.fillText=function(s,...a){t.push(String(s));return f.call(this,s,...a)};try{hDraw()}finally{delete CX.fillText}return t});
+ const press=async(...c)=>{for(const k of c)await o.keyboard.press(k)},K=[['KeyA','KeyD','Space','KeyW','KeyS'],['ArrowLeft','ArrowRight','Slash','ArrowUp','ArrowDown']];
+ for(const k of[0,1]){const A=K[k],B=K[1-k],n=`Player ${k+1}`;
+  for(const x of[{},{pencam:0},{pen3:0},{pen2:0}]){const r=await pen(k,x),w=Object.keys(x)[0]||'all on';
+   await press(A[x.pencam===0?3:0]);const a=await st(),want=a.cam?2-a.d:1;   // (the camera looks at the goal: left is up or down the goal line)
+   await press(B[x.pencam===0?4:1]);const b=await st();await press(B[x.pencam===0?3:0]);const b2=await st(),dv=a.cam?a.d:1;
+   await o.keyboard.down(A[2]);const h=await st();await o.evaluate(()=>{for(let i=0;i<24;i++)_st(1/60)});await o.keyboard.up(A[2]);const e=await o.evaluate(()=>({st:G.pen.st,ph:G.phase,by:G.b.lt===G.pen.e,dive:G.pen.gk.dive?Math.sign(G.pen.gk.dive.ty-34):0,on:G.pen.on}));
+   check(r.t===k&&r.u=='shoot'&&r.kp===1-k&&a.s===want&&a.dv===null&&b.s===want&&b.dv===dv&&b2.dv===dv&&h.hold&&e.st!='wait'&&e.by&&e.dive===dv,`${n} shoots and Player ${2-k} dives, each with their own keys (${w}${x.pen3===0||x.pen2===0||x.pencam===0?' off':''})`,JSON.stringify({r,a,b,h,e}))}
+  // Player's own screen words: both people's keys, and nobody's choice
+  await pen(k);const t0=(await words()).filter(t=>/^Player \d/.test(t));await press(A[0],B[1]);const t1=(await words()).filter(t=>/^Player \d/.test(t));
+  check(t0.length===2&&t0[0].startsWith(n+' shoots')&&t0.some(t=>/the \/ key (for|to stay)/.test(t))&&t0.some(t=>/hold Space|, Space to/.test(t))&&t1.some(t=>/ready/.test(t)),`${n}'s penalty: both see their keys, and no choice is shown`,JSON.stringify([t0,t1]));
+  if(SHOTS){await o.evaluate(()=>hDraw());await o.screenshot({path:path.join(SHOTS,`pen-${k+1}.png`)})}}
+ // no key from the keeper: held direction, else the middle; and a save is possible, as is a goal
+ const odds=await o.evaluate(()=>{const R0={};for(const k of[0,1])for(const c of[1,0])for(const d of[-1,0,1]){let g=0,n=250;for(let i=0;i<n;i++){G.so=null;G.phase='live';penStart(onT(k).find(e=>e.pos!='GK'));const q=G.pen;q.wait=0;q.s3i=c;q.ay=PEN3Y[c];q.hold={t:PEN_PT*.6};q.dv=d;penGo();if(q.goal)g++}R0[k+(c?':':':corner ')+d]=g/n}return R0});
+ check([0,1].every(k=>odds[k+':corner -1']>.2&&odds[k+':corner -1']<odds[k+':corner 1']&&odds[k+':-1']<.75&&odds[k+':1']>.75&&odds[k+':1']>odds[k+':-1']+.2),'the right dive saves, the wrong one does not, for both',JSON.stringify(odds));
+ // couch mode off: the computer shoots and keeps, as before
+ const off=await o.evaluate(()=>{const c=G.ctl2;G.ctl2=null;const u=[];for(const k of[0,1]){G.phase='live';penStart(onT(k).find(e=>e.pos!='GK'));u.push([G.pen.user,G.pen.c2||0]);G.pen=null}G.ctl2=c;G.phase='live';return u});
+ check(JSON.stringify(off)=='[["shoot",0],["keep",0]]','one player: penalties as before',JSON.stringify(off));
+ await o.evaluate(()=>{hStep=_st;delete window._st;G.pen=null;G.phase='live'})};
+
 const court=async()=>{const T=await setup(),{check}=T,base=T.PAGE,key=GAME+'_opt',opt={[key]:JSON.stringify({p2:1})};console.log(GAME+':');
  // start a game and look at it: is there a second player, is couch mode's line on the screen, is its switch on the features page
  const play=p=>p.evaluate(()=>{if(!R){startUI();newLeagueGo()}playGame();closeModal();G.paused=false;G.intro=0});
@@ -27,10 +53,12 @@ const court=async()=>{const T=await setup(),{check}=T,base=T.PAGE,key=GAME+'_opt
   // arrows move Player 2's man, and not yours
   const mv=await o.evaluate(()=>{G.phase='live';G.dead=null;G.sp=null;G.koHold=null;const e=G.ctl2;e.x=40;e.y=34;e.vx=e.vy=0;give(e);return{x:e.x,y:e.y}});await o.keyboard.down('ArrowUp');await o.waitForTimeout(500);
   const at=await o.evaluate(()=>{const e=G.ctl2;return{x:e.x,y:e.y,t:e.t,up:G.ctl?G.ctl.ty:0}});await o.keyboard.up('ArrowUp');check(at.t===1&&at.y<mv.y-1.5&&Math.abs(at.x-mv.x)<1.5,"the arrows steer Player 2's man",`${(mv.y-at.y).toFixed(1)} m up`);
-  // a draw: the shootout is played to its end, and the cup goes on
+  await pens(T,o);
+  // a draw: the shootout is played to its end by both, and the cup goes on
   const so=await o.evaluate(()=>{const rd=R.cup.rd;G.phase='live';G.dead=null;G.sp=null;G.half=2;G.sc=[1,1];endHalf();if(!G.so)return{so:0};
-   for(let i=0;i<60*400&&!G.so.done;i++){const q=G.pen;if(q&&q.user=='shoot'&&q.st=='wait'&&!(q.wait>0)){if(!q.hold)hKey('Space',true);else if(q.hold.t>.4)hKey('Space',false)}hStep(1/60)}return{so:1,done:G.so.done,pens:G.pens,rd}});
-  check(so.so&&so.done&&so.pens[0]!==so.pens[1],'a drawn cup match: the shootout is played to its end',JSON.stringify(so.pens));
+   const by=[0,0];let cpu=0,last=null;for(let i=0;i<60*400&&!G.so.done;i++){const q=G.pen;if(q&&q!==last){last=q;if(q.user!='shoot'||q.kp!==1-q.e.t)cpu++}
+    if(q&&q.st=='wait'&&!(q.wait>0)){const c=q.e.t?'Slash':'Space';if(!q.hold){const K=[['KeyW','KeyS','Space'],['ArrowUp','ArrowDown','Slash']],d=i%3;if(d<2)for(let j=0;j<=i%2;j++)hKey(K[q.e.t][d],true);hKey(K[1-q.e.t][(i>>1)%3],true);hKey(c,true)}else if(q.hold.t>.4){hKey(c,false);by[q.e.t]++}}hStep(1/60)}return{so:1,done:G.so.done,pens:G.pens,rd,by,cpu}});
+  check(so.so&&so.done&&so.pens[0]!==so.pens[1]&&so.by[0]>2&&so.by[1]>2&&so.pens[0]+so.pens[1]>1&&!so.cpu,'a drawn cup match: both take their own penalties in the shootout, to its end',JSON.stringify(so));
   await o.waitForFunction(()=>/Penalties/.test($('modal').textContent)&&!$('modal').hidden,null,{timeout:9000}).catch(()=>{});
   check(await o.evaluate(rd=>{const t=/Penalties/.test($('modal').textContent);doneGame();return t&&R.cup.res.some(r=>r.rd===rd&&(r.a===0||r.b===0)&&r.pens)},so.rd),'... and the result counts in the cup')}
 

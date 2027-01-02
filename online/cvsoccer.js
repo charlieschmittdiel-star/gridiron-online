@@ -185,11 +185,6 @@ let CVS=null;
 {const f=penGo;penGo=function(...a){
  const n=G.pen,two=cvOn()&&n&&n.st=='wait'&&n.user=='shoot'&&n._ou=='keep',r=f.apply(this,a);if(!two||n.st=='wait')return r;
  // the game picked a dive for a computer keeper: this one dives where his person says (no key: his stick, else he stays)
- const b=G.b,S=b.shot,gk=n.gk,T=n.T,ty=34+b.vy*T,tz=.1+b.vz*T-4.9*T*T,o=ty-34,hi=Math.max(0,tz-1.55);let d=n.dv;
+ let d=n.dv;
  if(d==null){const m=cvIn(CVW.f^1,()=>moveVec());d=m&&Math.abs(m[1])>.5?Math.sign(m[1]):0}
- let goal=false;
- if(n.on){if(d===0)goal=!(Math.abs(o)<1.05+(T>.5?.4:0)&&tz<2);
-  else if(Math.sign(o)===d&&Math.abs(o)>=.6)goal=Math.abs(o)>1.7+(gk.p.sk.div||60)/100*1.3+Math.max(0,T-.38)*2.4-hi*1.1;
-  else goal=!(Math.abs(o)<.7&&T>.55&&rnd()<.35)}
- n.goal=goal;if(S){S.goal=goal;S.user3=0}   // (it is settled now, so the check at the line trusts it)
- gk.dive=d?{ty:n.on&&!goal&&Math.sign(o)===d?ty:34+d*2.9,T:.42,t:0}:null;return r}}
+ penSave(n,d);return r}}   // (soccer/sc-pen2p.js, couch mode has the same rule)

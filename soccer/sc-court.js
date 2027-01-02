@@ -17,7 +17,7 @@ const COUCH=typeof GOL_SPORT=='undefined';
  ['On the pitch','rules2','Advantage','The referee lets play go on after a foul if the fouled team keeps the ball.'],
  ['Controls','pad','Gamepad','Play with an Xbox or PlayStation controller.'],
  ['Controls','touch','Touch controls','A joystick and buttons on touch screens.'],
- ['Controls','p2','2-player couch mode','A friend controls the other team on the same keyboard (arrows, / shoot or slide, . pass or tackle, , through ball or switch). Off by default.'],
+ ['Controls','p2','2-player couch mode','A friend controls the other team on the same keyboard (arrows, / shoot or slide, . pass or tackle, , through ball or switch). Each takes the penalties and dives in goal for their own team. Off by default.'],
  ['Help','keyhint','Key hints','Short reminders of the right key at the right moment.']];
  if(!COUCH)add.splice(add.findIndex(a=>a[1]=='p2'),1);
  add.forEach(a=>{if(HFEATS.some(f=>f[1]==a[1]))return;let i=-1;HFEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});HFEATS.splice(i<0?HFEATS.length:i+1,0,a)})}
