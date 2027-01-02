@@ -10,7 +10,8 @@
 const {setup,arg}=require('./lib.js'),path=require('path'),SHOTS=arg('--shots',null),GAME=arg('--game','football');
 const offline=async(T,o)=>{const c=await T.browser.newContext({viewport:{width:1100,height:700}}),p=await c.newPage();p.on('pageerror',e=>T.errs.push('offline: '+e.message));
  await p.addInitScript(o=>{for(const k in o)localStorage.setItem(k,o[k])},{...o,gddev:'TEST-ABCD'});
- await p.goto(T.PAGE.replace(/online\/.*/,(GAME=='football'?'':GAME+'/')+'index.html'));await p.waitForTimeout(1500);return p};
+ await p.goto(T.PAGE.replace(/online\/.*/,(GAME=='football'?'':GAME+'/')+'index.html'));await p.waitForTimeout(1500);
+ await p.evaluate(()=>[...document.body.children].forEach(e=>{if(+getComputedStyle(e).zIndex>=100)e.remove()}));return p};   // (the access-code screen would get the keys)
 
 const court=async()=>{const T=await setup(),{check}=T,base=T.PAGE,key=GAME+'_opt',opt={[key]:JSON.stringify({p2:1})};console.log(GAME+':');
  // start a game and look at it: is there a second player, is couch mode's line on the screen, is its switch on the features page
@@ -20,6 +21,18 @@ const court=async()=>{const T=await setup(),{check}=T,base=T.PAGE,key=GAME+'_opt
  const sw=p=>p.evaluate(()=>{if(!R){startUI();newLeagueGo()}const u=$('ui'),h=u.hidden;featUI();const r=/2-player couch/.test(u.textContent);u.hidden=h;return r});
  const o=await offline(T,opt);check(await sw(o),'offline: the couch switch is on the Game features page');await play(o);let r=await see(o);check(r.ctl2&&r.sign,'offline: couch mode works',JSON.stringify(r));
  const before=await o.evaluate(()=>{const e=G.ctl2;return e.t});check(before===1,'offline: Player 2 has the other team');
+ // soccer's cup matches start in their own way (cupPlay): draw a round with your club in it, and press Play
+ const cup=p=>p.evaluate(()=>{const C=R.cup;G=null;R.day=C.days[C.rd];do cupDraw();while(!cupMine());homeUI();const b=[...document.querySelectorAll('#ui button')].find(b=>b.textContent=='Play the cup match');if(b)b.click();closeModal();G.paused=false;G.intro=0;return!!b&&!!G.cupTie});
+ if(GAME=='soccer'){check(await cup(o),'offline: a cup match starts');r=await see(o);check(r.ctl2&&r.sign,'offline: couch mode works in the cup',JSON.stringify(r));
+  // arrows move Player 2's man, and not yours
+  const mv=await o.evaluate(()=>{G.phase='live';G.dead=null;G.sp=null;G.koHold=null;const e=G.ctl2;e.x=40;e.y=34;e.vx=e.vy=0;give(e);return{x:e.x,y:e.y}});await o.keyboard.down('ArrowUp');await o.waitForTimeout(500);
+  const at=await o.evaluate(()=>{const e=G.ctl2;return{x:e.x,y:e.y,t:e.t,up:G.ctl?G.ctl.ty:0}});await o.keyboard.up('ArrowUp');check(at.t===1&&at.y<mv.y-1.5&&Math.abs(at.x-mv.x)<1.5,"the arrows steer Player 2's man",`${(mv.y-at.y).toFixed(1)} m up`);
+  // a draw: the shootout is played to its end, and the cup goes on
+  const so=await o.evaluate(()=>{const rd=R.cup.rd;G.phase='live';G.dead=null;G.sp=null;G.half=2;G.sc=[1,1];endHalf();if(!G.so)return{so:0};
+   for(let i=0;i<60*400&&!G.so.done;i++){const q=G.pen;if(q&&q.user=='shoot'&&q.st=='wait'&&!(q.wait>0)){if(!q.hold)hKey('Space',true);else if(q.hold.t>.4)hKey('Space',false)}hStep(1/60)}return{so:1,done:G.so.done,pens:G.pens,rd}});
+  check(so.so&&so.done&&so.pens[0]!==so.pens[1],'a drawn cup match: the shootout is played to its end',JSON.stringify(so.pens));
+  await o.waitForFunction(()=>/Penalties/.test($('modal').textContent)&&!$('modal').hidden,null,{timeout:9000}).catch(()=>{});
+  check(await o.evaluate(rd=>{const t=/Penalties/.test($('modal').textContent);doneGame();return t&&R.cup.res.some(r=>r.rd===rd&&(r.a===0||r.b===0)&&r.pens)},so.rd),'... and the result counts in the cup')}
 
  T.PAGE=base.replace('football.html',GAME+'.html');const h=await T.open('host',{goName:'Hosty',...opt}),g=await T.open('guest',{goName:'Guesty',...opt});
  check(!await sw(h),'online: no couch switch on the Game features page');await play(h);r=await see(h);
@@ -30,6 +43,7 @@ const court=async()=>{const T=await setup(),{check}=T,base=T.PAGE,key=GAME+'_opt
  await g.evaluate(()=>netSend({t:'p2',on:0}));await h.waitForFunction(()=>!GP2.id,null,{timeout:5000});r=await see(h);
  check(r.live&&!r.ctl2&&!r.sign,'the friend goes back to watching: the computer has its team again',JSON.stringify(r));
  check(await h.evaluate(()=>{const a=G.ctl2;p2Key('Comma',true);return !a&&!G.ctl2}),"couch mode's keys do nothing");
+ if(GAME=='soccer'){await cup(h);r=await see(h);check(r.live&&!r.ctl2&&!r.sign,'online cup match: one player',JSON.stringify(r))}
  check(await h.evaluate(k=>{featAll(1);return JSON.parse(localStorage.getItem(k)).p2===1},key),'the offline setting is left as it was, also by "All on"');
  // the league page
  T.PAGE=base.replace('football.html',GAME+'-league.html');const l=await T.open('league',{goName:'Hosty',...opt});l.setDefaultTimeout(9000);

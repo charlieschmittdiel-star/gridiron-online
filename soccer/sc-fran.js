@@ -61,7 +61,7 @@ function cupDue(){const C=R.cup;return feat('cup')&&C&&C.s===R.season&&!R.stage&
 function cupTick(){if(!cupDue())return;const C=R.cup;if(!C.ties)cupDraw();if(C.rd>=cupNR())return;if(C.pend)return;C.ties.forEach(([a,b])=>cupSimTie(a,b));cupRoundEnd()}
 function cupMine(){const C=R.cup;return C&&C.ties?C.ties.find(t=>t[0]===0||t[1]===0):null}
 function cupSimMine(){const C=R.cup;if(!C||!C.pend)return;C.ties.forEach(([a,b])=>cupSimTie(a,b));cupRoundEnd();homeUI()}
-function cupPlay(){const t=cupMine();if(!t)return;newGame(t[0],t[1],{hlen:R.hlen});G.diff=R.diff;G.cupTie=t;G.cupName=cupName(R.cup.rd);$('ui').hidden=true;$('gamewrap').hidden=false;closeModal();hResize();try{if(feat('intro'))G.intro=6;rotCheck()}catch(e){}runLoop()}
+function cupPlay(){const t=cupMine();if(!t)return;newGame(t[0],t[1],{hlen:R.hlen});G.diff=R.diff;G.cupTie=t;G.cupName=cupName(R.cup.rd);$('ui').hidden=true;$('gamewrap').hidden=false;closeModal();hResize();playersIn();try{if(feat('intro'))G.intro=6;rotCheck()}catch(e){}runLoop()}
 {const _fg=finishGame;finishGame=function(){if(!G||!G.cupTie)return _fg();const {a,b,res}=gameResult();res.cup=G.cupName;if(G.pens)res.pens=G.pens;recGame(a,b,res,true);
   // the other ties in this round
   const C=R.cup;cupRecord(a,b,res);C.ties.forEach(([x,y])=>{if(x===0||y===0)return;cupSimTie(x,y)});cupRoundEnd();hSave();return res}}

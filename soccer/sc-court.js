@@ -79,7 +79,9 @@ function touchSetup(){if($('tch'))return;const d=document.createElement('div');d
  const end=e=>{for(const t of e.changedTouches)if(t.identifier===id){id=null;TOUCHV=null;knob.style.transform=''}};stk.addEventListener('touchend',end);stk.addEventListener('touchcancel',end);
  d.querySelectorAll('#tbtn button').forEach(b=>{const c=b.dataset.c;b.addEventListener('touchstart',e=>{e.preventDefault();KEYS[c]=1;hKey(c,true)},{passive:false});b.addEventListener('touchend',e=>{e.preventDefault();KEYS[c]=0;hKey(c,false)},{passive:false})})}
 function touchShow(){const on=feat('touch')&&('ontouchstart' in window||navigator.maxTouchPoints>0);if(on)touchSetup();const t=$('tch');if(t)t.hidden=!on;HIDEHELP=on}
-{const _pg=playGame;playGame=function(...a){const r=_pg.apply(this,a);try{touchShow();if(G&&COUCH&&feat('p2')&&!G.auto){G.ctl2=onT(1).filter(e=>e.pos!='GK')[0]}}catch(e){}return r}}
+// a match you play has just started, league or cup (cupPlay in sc-fran.js): the touch buttons, and couch mode's Player 2
+function playersIn(){try{touchShow();if(G&&COUCH&&feat('p2')&&!G.auto){G.ctl2=onT(1).filter(e=>e.pos!='GK')[0]}}catch(e){}}
+{const _pg=playGame;playGame=function(...a){const r=_pg.apply(this,a);playersIn();return r}}
 // ---------- 2-player couch mode ----------
 const P2DIR={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 function p2Vec(){let x=0,y=0;for(const k in P2DIR)if(KEYS[k]){x+=P2DIR[k][0];y+=P2DIR[k][1]}const l=Math.hypot(x,y);return l?[x/l,y/l]:null}
