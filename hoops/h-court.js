@@ -2,6 +2,10 @@
 // On-court depth: a playbook (offensive sets and defenses) with the coach's suggestion, timeouts, end-of-game strategy,
 // pump fakes and post moves, in-game injuries, hot streaks, momentum, halftime adjustments, more rules,
 // gamepad and touch controls, and 2-player couch mode. Each part has its own switch on the Game features page.
+// 2-player couch mode is for offline games only.
+// (online everybody has their own computer: an offline couch-mode setting puts nobody on this keyboard, and its switch is
+// not on the Game features page. A friend who plays gets G.ctl2 from online/cp2.js)
+const COUCH=typeof GOL_SPORT=='undefined';
 {const add=[['Playbook','plays','Playbook','Call offensive sets (pick and roll, isolation, post up...) and defenses (man, 2-3 zone, press...). Press C to change your set and V your defense. The other team calls its own.'],
  ['Playbook','coach','Coach suggestions','Your coach suggests a set and a defense from the matchups on the floor. Press X to use them.'],
  ['On the court','tout','Timeouts','Press T to call a timeout (when you have the ball or it is dead): your players get a rest and, late in games, the ball moves up the court. The CPU calls them to stop runs.'],
@@ -15,6 +19,7 @@
  ['Controls','pad','Gamepad','Play with an Xbox or PlayStation controller.'],
  ['Controls','touch','Touch controls','A joystick and buttons on touch screens.'],
  ['Controls','p2','2-player couch mode','A friend controls the other team on the same keyboard (arrows, / shoot, . pass or steal, , lob or switch, ; crossover). Off by default.']];
+ if(!COUCH)add.splice(add.findIndex(a=>a[1]=='p2'),1);
  add.forEach(a=>{if(HFEATS.some(f=>f[1]==a[1]))return;let i=-1;HFEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});HFEATS.splice(i<0?HFEATS.length:i+1,0,a)})}
 // ---------- the playbook ----------
 const OSETS={motion:{n:'Motion',d:'Move the ball and take the open shot.',m:{}},
@@ -149,7 +154,7 @@ function touchSetup(){if($('tch'))return;const d=document.createElement('div');d
  d.querySelectorAll('#tbtn button').forEach(b=>{const c=b.dataset.c;const code=()=>G&&G.poss===1&&(c=='KeyR'||c=='KeyQ')?'Tab':c;
   b.addEventListener('touchstart',e=>{e.preventDefault();const k=code();KEYS[k]=1;hKey(k,true)},{passive:false});b.addEventListener('touchend',e=>{e.preventDefault();const k=code();KEYS[k]=0;hKey(k,false)},{passive:false})})}
 function touchShow(){const on=feat('touch')&&('ontouchstart' in window||navigator.maxTouchPoints>0);if(on)touchSetup();const t=$('tch');if(t)t.hidden=!on;HIDEHELP=on}
-{const _pg=playGame;playGame=function(...a){const r=_pg.apply(this,a);try{touchShow();if(G&&feat('p2')&&!G.auto){G.ctl2=onT(1)[0];if(G.b.st=='held'&&G.b.h.t===1)G.ctl2=G.b.h}}catch(e){}return r}}
+{const _pg=playGame;playGame=function(...a){const r=_pg.apply(this,a);try{touchShow();if(G&&COUCH&&feat('p2')&&!G.auto){G.ctl2=onT(1)[0];if(G.b.st=='held'&&G.b.h.t===1)G.ctl2=G.b.h}}catch(e){}return r}}
 // ---------- 2-player couch mode ----------
 const P2DIR={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 function p2Vec(){let x=0,y=0;for(const k in P2DIR)if(KEYS[k]){x+=P2DIR[k][0];y+=P2DIR[k][1]}const l=Math.hypot(x,y);return l?[x/l,y/l]:null}

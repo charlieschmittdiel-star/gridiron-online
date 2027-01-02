@@ -259,6 +259,10 @@ screen: the tap carries what the meter showed (`ktap`), and the host uses that v
   and drops it after a second without news.
 - Couch mode is switched on for the session only. If the host's settings get saved meanwhile, they are saved with the
   host's own couch-mode choice, and it is put back when Player 2 leaves or the room closes.
+- The **offline** couch-mode setting counts for nothing online, in all three games: `p2Off` / `p2Set` in `field2.js`, `COUCH`
+  in `hoops/h-court.js` and `soccer/sc-court.js`. Its switch isn't on the Game features page there. New code that asks "are
+  there two players?" should use those (or `twoP()`), not `feat('p2')`. Test: `couch-test.js --game football|hoops|soccer`.
+  Soccer penalties with two at one keyboard are in `soccer/sc-pen2p.js`. Online has its own (`cvsoccer.js`); both use its `penSave`.
 - On the guest, every key comes to the online code first (a little script in `football.html` runs ahead of the game's
   own key handlers); while only watching, none reach the guest's own game.
 - Lobby and Esc open the game's own menu on Player 2's side, without what belongs to the host's league (`gvMenu`, `gvTrim`).

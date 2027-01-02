@@ -28,7 +28,8 @@ addEventListener('keydown',k3Down,true);addEventListener('keyup',k3Up,true);
 const k3On=()=>feat('hints2')&&!(G&&G._k3h);
 function k3Items(){if(!G||G.auto||G.paused||G.rp||G.viewer||!G.live||G.intro>0||G.waitSub||G.drill||G.tut)return null;const K=keyNames3(),b=G.b,e=G.ctl;
  const car=typeof CAREER=='function'&&CAREER(),me=car&&typeof myEnt=='function'?myEnt():null;
- if(G.phase=='pen'){const pn=G.pen;if(!pn)return null;if(pn.fc){if(pn.user=='shoot')return feat('pen3')?[['W/S','pick a spot'],['hold '+K.shs,'power, let go to shoot']]:[['hold W/S','aim'],['hold '+K.shs,'power, let go to shoot']];if(pn.user=='keep')return[['W / S','dive (after the run-up)'],[K.shs,'stay up']];return null}
+ if(G.phase=='pen'){const pn=G.pen;if(!pn||pn.c2)return null;   // (two people: sc-pen2p.js says both their keys)
+  if(pn.fc){if(pn.user=='shoot')return feat('pen3')?[['W/S','pick a spot'],['hold '+K.shs,'power, let go to shoot']]:[['hold W/S','aim'],['hold '+K.shs,'power, let go to shoot']];if(pn.user=='keep')return[['W / S','dive (after the run-up)'],[K.shs,'stay up']];return null}
   if(pn.e&&pn.e.t===0)return[['hold '+K.shs,'power'],['W/S','side']];return null}
  if(G.sp&&G.phase=='dead'){const sp=G.sp;if(!sp.placed)return null;
   if(sp.user){if(sp.s3){const g=(sp.s3.tg[sp.s3.i]||{}).k=='goal';return[['W A S D','pick target'],['Tab','next target'],[K.pas,sp.kind=='throw'?'throw':g?'low shot':'pass'],['R',sp.kind=='throw'?'long throw':g?'curler':'cross'],['Q',g?'low driven shot':'driven'],...(spCanShoot(sp)?[[K.shs,'shoot (hold = harder)']]:[])]}

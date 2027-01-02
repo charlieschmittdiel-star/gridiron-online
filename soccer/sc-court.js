@@ -2,6 +2,10 @@
 // On the pitch: tactics (mentality, pressing, width, passing style) with the coach's suggestion, finesse and chip
 // shots, end-of-match strategy, in-game injuries, hot streaks, momentum, the halftime team talk, the advantage rule,
 // gamepad, touch and 2-player controls, and key hints. Each part has its own switch.
+// 2-player couch mode is for offline games only.
+// (online everybody has their own computer: an offline couch-mode setting puts nobody on this keyboard, and its switch is
+// not on the Game features page. A friend who plays gets G.ctl2 from online/cp2.js)
+const COUCH=typeof GOL_SPORT=='undefined';
 {const add=[['Tactics','tact','Tactics','Set your mentality (park the bus to all-out attack), pressing, width and passing style. C changes mentality and V pressing during a match; the other team sets its own.'],
  ['Tactics','coach','Coach suggestions','Your coach suggests tactics from the matchups on the pitch. Press X to use them.'],
  ['On the pitch','late','End-of-match strategy','Teams that are ahead late keep the ball and slow the game down; teams that are behind throw everyone forward.'],
@@ -13,8 +17,9 @@
  ['On the pitch','rules2','Advantage','The referee lets play go on after a foul if the fouled team keeps the ball.'],
  ['Controls','pad','Gamepad','Play with an Xbox or PlayStation controller.'],
  ['Controls','touch','Touch controls','A joystick and buttons on touch screens.'],
- ['Controls','p2','2-player couch mode','A friend controls the other team on the same keyboard (arrows, / shoot or slide, . pass or tackle, , through ball or switch). Off by default.'],
+ ['Controls','p2','2-player couch mode','A friend controls the other team on the same keyboard (arrows, / shoot or slide, . pass or tackle, , through ball or switch). Each takes the penalties and dives in goal for their own team. Off by default.'],
  ['Help','keyhint','Key hints','Short reminders of the right key at the right moment.']];
+ if(!COUCH)add.splice(add.findIndex(a=>a[1]=='p2'),1);
  add.forEach(a=>{if(HFEATS.some(f=>f[1]==a[1]))return;let i=-1;HFEATS.forEach((f,j)=>{if(f[0]==a[0])i=j});HFEATS.splice(i<0?HFEATS.length:i+1,0,a)})}
 HDEFOFF.add('p2');
 // ---------- tactics ----------
@@ -74,7 +79,9 @@ function touchSetup(){if($('tch'))return;const d=document.createElement('div');d
  const end=e=>{for(const t of e.changedTouches)if(t.identifier===id){id=null;TOUCHV=null;knob.style.transform=''}};stk.addEventListener('touchend',end);stk.addEventListener('touchcancel',end);
  d.querySelectorAll('#tbtn button').forEach(b=>{const c=b.dataset.c;b.addEventListener('touchstart',e=>{e.preventDefault();KEYS[c]=1;hKey(c,true)},{passive:false});b.addEventListener('touchend',e=>{e.preventDefault();KEYS[c]=0;hKey(c,false)},{passive:false})})}
 function touchShow(){const on=feat('touch')&&('ontouchstart' in window||navigator.maxTouchPoints>0);if(on)touchSetup();const t=$('tch');if(t)t.hidden=!on;HIDEHELP=on}
-{const _pg=playGame;playGame=function(...a){const r=_pg.apply(this,a);try{touchShow();if(G&&feat('p2')&&!G.auto){G.ctl2=onT(1).filter(e=>e.pos!='GK')[0]}}catch(e){}return r}}
+// a match you play has just started, league or cup (cupPlay in sc-fran.js): the touch buttons, and couch mode's Player 2
+function playersIn(){try{touchShow();if(G&&COUCH&&feat('p2')&&!G.auto){G.ctl2=onT(1).filter(e=>e.pos!='GK')[0]}}catch(e){}}
+{const _pg=playGame;playGame=function(...a){const r=_pg.apply(this,a);playersIn();return r}}
 // ---------- 2-player couch mode ----------
 const P2DIR={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 function p2Vec(){let x=0,y=0;for(const k in P2DIR)if(KEYS[k]){x+=P2DIR[k][0];y+=P2DIR[k][1]}const l=Math.hypot(x,y);return l?[x/l,y/l]:null}

@@ -41,7 +41,9 @@ function shUp(e){try{const to=SHMAP[e.code];if(!to||!feat('shiftsh')||!G||G.ctl2
 addEventListener('keydown',shDown,true);addEventListener('keyup',shUp,true);
 // the words on screen: swap the three key names everywhere they show (help, hints, controls page)
 const SHW={Space:'Shift',Shift:'E',E:'Space'};
-const shText=s=>typeof s=='string'&&feat('shiftsh')?s.replace(/\b(Space|Shift|E)\b/g,m=>SHW[m]):s;
+// (in couch mode these keys are off, so the words stay too)
+const shOK=()=>feat('shiftsh')&&!(COUCH&&G&&G.ctl2);
+const shText=s=>typeof s=='string'&&shOK()?s.replace(/\b(Space|Shift|E)\b/g,m=>SHW[m]):s;
 {const _kh=keysHTML;keysHTML=function(){const h=_kh();if(!feat('shiftsh'))return h;return h.replace(/<kbd>([^<]*)<\/kbd>/g,(m,t)=>`<kbd>${shText(t)}</kbd>`).replace(/<td>([^<]*)<\/td>/g,(m,t)=>/\b(hold|Hold) (Space|E|Shift)\b/.test(t)?`<td>${shText(t)}</td>`:m)}}
 {const _dh=drawHUD;drawHUD=function(){if(!feat('shiftsh')||!CX)return _dh();const ft=CX.fillText;CX.fillText=function(s,...a){return ft.call(this,shText(s),...a)};try{return _dh()}finally{CX.fillText=ft}}}
 {const _dp=drawPlayer;drawPlayer=function(e){if(!feat('shiftsh')||!CX)return _dp(e);const ft=CX.fillText;CX.fillText=function(s,...a){return ft.call(this,/\b(Space|Shift)\b/.test(s)?shText(s):s,...a)};try{return _dp(e)}finally{CX.fillText=ft}}}
