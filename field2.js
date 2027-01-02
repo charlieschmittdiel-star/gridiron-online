@@ -25,6 +25,7 @@
  ['Franchise','ach','Achievements','Unlock achievements for big moments (pop-up when you get one).'],
  ['Career','events','Off-field choices','Endorsements, interviews and other choices between games.'],
  ['Career','xf','X-factor abilities','Unlock a signature ability once your key rating reaches 80.']];
+ if(typeof ONBOX!='undefined')add.splice(add.findIndex(a=>a[1]=='p2'),1);   // (online there is no couch mode to switch: p2Off, below)
  const i=FEATS.findIndex(f=>f[0]=='Help');FEATS.splice(i<0?FEATS.length:i,0,...add.filter(a=>!FEATS.some(f=>f[1]==a[1])))}
 // camera mode lives with the controls
 {const _fu=featUI;featUI=function(){_fu();const m=OPT.cam||'b',h=[...$('modal').querySelectorAll('h3')].find(e=>e.textContent=='Controls');
@@ -94,7 +95,7 @@ function fPaused(){if(G.paused&&$('modal').hidden){G.paused=0;if(!G.adj)G.adj=ad
 // (online everybody has their own computer: an offline couch-mode setting must not put a second player on this keyboard.
 // There it only counts while a friend really is Player 2, or on that friend's own page: online/p2.js, p2view.js)
 const p2Off=()=>typeof ONBOX!='undefined'&&!(typeof GP2!='undefined'&&(GP2.id||GOL.role=='guest'));
-const p2on=()=>feat('p2')&&!p2Off()&&!CAR()&&G&&G.live;
+const p2Set=()=>feat('p2')&&!p2Off()&&!CAR(),p2on=()=>p2Set()&&G&&G.live;   // (p2Set: also before the game is live)
 function p2in(){const x=(keys.l?1:0)-(keys.j?1:0),y=(keys.k?1:0)-(keys.i?1:0),m=Math.hypot(x,y)||1;return[x/m,y/m,!!(x||y)]}
 function fP2Def(){if(!p2on()||G.poss!='U'||G.phase!='play'||P.over)return null;const b=P.b,t=b.st=='carry'?b.c:b;return P.def.filter(p=>!p.gone&&!p.fall).reduce((a,p)=>!a||dist(p,t)<dist(a,t)?p:a,null)}
 {const _cr=cpuRun;cpuRun=function(c,dt){if(p2on()&&c.t=='C'){const[x,y,m]=p2in();if(keys.u&&!(c.jc>0))juke(c);if(m)return mv(c,c.x+x*5,c.y+y*5,c.spd*.95*(c.jk>0?1.15:1),dt)}return _cr(c,dt)}}

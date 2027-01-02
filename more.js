@@ -124,7 +124,7 @@ function deSpy(){const q=DE.pl.p[DE.sel];if(!q)return;if(q[2]=='s'){q[2]='z';q[3
 function deStunt(){const q=DE.pl.p[DE.sel];if(!q)return;if(q[2]!='r'){q[2]='r';q.length=3}q[3]=q[3]=='st'?undefined:'st';if(q[3]===undefined)q.length=3;deUI()}
 // ---------- weekly game plan ----------
 const PLANS={cover:'Stop the pass',rush:'Pressure the QB',run:'Run the ball'};
-{const _xn=xNewGame;xNewGame=function(){_xn();try{if(feat('plan')&&!CAR()&&R.plan&&PLANS[R.plan]&&G.live!==undefined){G.adj=R.plan}if(feat('plan')&&(feat('p2')&&!CAR()?!!G.adj:rnd()<IQ()))G.adjC=Object.keys(PLANS)[rnd()*3|0]}catch(e){}}}
+{const _xn=xNewGame;xNewGame=function(){_xn();try{if(feat('plan')&&!CAR()&&R.plan&&PLANS[R.plan]&&G.live!==undefined){G.adj=R.plan}if(feat('plan')&&(p2Set()?!!G.adj:rnd()<IQ()))G.adjC=Object.keys(PLANS)[rnd()*3|0]}catch(e){}}}
 // ---------- practice mode ----------
 function pracUI(){VW.page='prac';if(CAR())return modal(`${nav()}<h1>Practice</h1><p>Practice mode is for franchise mode, where you call the plays.</p>`);const T=R.lg.t,o=VW.pracO||1;
  modal(`${nav()}<h1>Practice</h1><p>Run plays against any defense with no clock. Every play resets to the same spot. Press Esc and quit when you're done.</p>

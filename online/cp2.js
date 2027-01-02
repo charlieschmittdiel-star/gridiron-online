@@ -29,10 +29,9 @@ function gp2Set(id){
 function gp2Pick(){
  const b=G.b,h=b&&(b.h||b.own),T=G.ent.filter(e=>e.t===1&&!e.off);
  if(h&&h.t===1&&h.pos!='GK'&&G.ent.includes(h))return h;return T.filter(e=>e.pos!='GK')[0]||T[0]||null}
-// a friend stops (or the game ends): their team goes back to the CPU, or to the host's own couch Player 2 if the host
-// has couch mode on (someone on the same keyboard)
+// a friend stops (or the game ends): their team goes back to the CPU, also if the host has couch mode on offline
 function gp2Release(){
- if(G&&GP2.mine===G&&G.ctl2&&!(typeof feat=='function'&&feat('p2')))G.ctl2=null;
+ if(G&&GP2.mine===G&&G.ctl2)G.ctl2=null;
  GP2.mine=null;cvOff()}
 // every frame on the host (court.js; rejoin.js wraps it for the seat it keeps when a friend drops)
 function gameTick(){

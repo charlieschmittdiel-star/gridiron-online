@@ -14,7 +14,7 @@ async function setup(){
  const app=express(),broker=await new Promise(ok=>{const s=app.listen(0,'127.0.0.1',()=>ok(s))});app.use('/',ExpressPeerServer(broker,{path:'/'}));
  const PAGE=`${BASE}/online/football.html?solo=1&broker=127.0.0.1:${broker.address().port}`;
  const b=await chromium.launch(),errs=[];let failed=0;
- const T={errs,PAGE,
+ const T={errs,PAGE,browser:b,
   check(ok,what,extra){console.log((ok?'  ok   ':'  FAIL ')+what+(extra?'  ('+extra+')':''));if(!ok)failed++},
   // query: more page-address settings (e.g. '&relay=1')
   async open(tag,store,query){const c=await b.newContext({viewport:{width:1100,height:700}});
